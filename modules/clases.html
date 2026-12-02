@@ -322,6 +322,9 @@ render();
 if(QCLASES.cfg().url)QCLASES.refresh(false).then(r=>{if(!r.cached)render();});
 setInterval(render,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();QCLASES.refresh(false).then(r=>{if(!r.cached)render();});}});
+/* Para el inicio: ¿se puede recargar sola si llegan cambios del otro aparato? Solo en la vista normal,
+   sin la configuración ni ajustes ni «añadir tarea» abiertos */
+window.__crisCanReload=()=>document.getElementById('setup').hidden&&['subsBox','cfgBox'].every(id=>{const b=document.getElementById(id);return !b||b.hidden;})&&!OPEN_ADD;
 </script>
 </body>
 </html>

@@ -8,7 +8,7 @@ const ROOT=path.resolve(__dirname,'..'),LANGS=['es','en','fr'];
 const EMOJI=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}\u{1F1E6}-\u{1F1FF}]/gu;
 const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>typeof v==='string'?v.replace(EMOJI,'').replace(/\s{2,}/g,' ').replace(/^\s+|\s+$/g,''):v));
 (async()=>{
-  const b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome'});
+  const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
   const p=await b.newPage();
   const open=async(f,lang)=>{await p.goto('file://'+ROOT+'/modules/'+f);await p.evaluate(l=>{localStorage.clear();localStorage.setItem('cris_lang',l);},lang);await p.reload();};
   const out={langs:{},figs:{}};
