@@ -1,0 +1,25 @@
+/* Calistenia: el circuito de lunes a viernes se hace UNA vez (lo pidió ella; antes eran dos),
+   sin textos de «Ronda 1 de 1» ni «×2 rondas», en los tres idiomas */
+const { abrir, igual, cierto } = require('./lib.cjs');
+
+module.exports = async ({ browser, base, fail, ok }) => {
+  for (const lang of ['es', 'en', 'fr']) {
+    const { ctx, page, errs } = await abrir(browser, { time: '2026-12-02T10:00:00+01:00', lang });
+    await page.goto(base + 'modules/ejercicios-hiit.html');
+    const r = await page.evaluate(() => [0, 1, 2, 3, 4].map((i) => {
+      const d = buildDay(i), main = d.items.filter((x) => x.sec === 'main');
+      return { main: main.length, slots: WEEK[i].circuit.length, rondas: [...new Set(main.map((x) => x.rounds))], rep: main.some((x) => x.repeat), mins: d.mins };
+    }));
+    r.forEach((d, i) => {
+      igual(fail, `${lang}: día ${i + 1}, el circuito se hace una vez`, [d.main, d.rondas, d.rep], [d.slots, [1], false]);
+    });
+    await page.evaluate(() => openDay(0));
+    const txt = await page.textContent('#ex-list');
+    cierto(fail, `${lang}: la lista no habla de dos rondas`, !/×2 (rondas|rounds|tours)|2 (rondas|rounds|tours)/.test(txt));
+    const lbl = await page.evaluate(() => secLabel(CUR.items.find((x) => x.sec === 'main')));
+    cierto(fail, `${lang}: en la sesión no pone «Ronda 1 de 1» (${lbl})`, !/1 (de|of|sur) 1/.test(lbl.split('·')[0]));
+    if (lang === 'es') ok(`sesiones de ${r.map((d) => d.mins).join(', ')} min`);
+    if (errs.length) fail(`${lang}: errores: ` + errs.join(' | '));
+    await ctx.close();
+  }
+};
