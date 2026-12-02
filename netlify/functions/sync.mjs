@@ -76,7 +76,12 @@ export default async (req) => {
     if ((+b.rev || 0) !== (cur.rev || 0)) return json(409, { rev: cur.rev || 0 }); // otro dispositivo guardó antes: que mezcle y vuelva
     const rev = (cur.rev || 0) + 1;
     const w = await data.setJSON(b.k, { rev, t: now, iv: b.iv, ct: b.ct }, etag ? { onlyIfMatch: etag } : cur.rev ? {} : { onlyIfNew: true });
-    if (w && w.modified === false) return json(409, { rev: cur.rev || 0 });
+    if (w && typeof w.modified === 'boolean') { if (!w.modified) return json(409, { rev: cur.rev || 0 }); }
+    else {
+      // versión de la librería sin escrituras condicionales: se relee; si lo que hay no es lo nuestro, otro escribió encima
+      const after = await data.get(b.k, { type: 'json' });
+      if (!after || after.rev !== rev || after.iv !== b.iv) return json(409, { rev: (after && after.rev) || 0 });
+    }
     return json(200, { rev });
   }
   if (b.a === 'forget') {

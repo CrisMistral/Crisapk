@@ -81,6 +81,9 @@ module.exports = async ({ browser, base, fail, ok }) => {
     await q.page.clock.runFor(100e3);
     cierto(fail, 'sin permiso de avisos, la alarma de dormir pita en pantalla', await q.page.evaluate(() => document.getElementById('alarmBox').classList.contains('show')));
     igual(fail, 'con botón para empezar la rutina', await q.page.textContent('#alGo'), await q.page.evaluate(() => t('al_go_n')));
+    await q.page.clock.runFor(5.5 * 60e3);
+    cierto(fail, 'si nadie toca, a los 5 min el cartel se quita (no se queda encendido toda la noche)', !(await visible(q.page, 'alarmBox')));
+    await q.page.evaluate(() => alarmRing('n', t('notif_n_title'), '', () => openModule('modules/rutina-nocturna.html')));
     await q.page.click('#alGo');
     cierto(fail, 'que abre la rutina nocturna', await q.page.evaluate(() => modIs('rutina-nocturna')));
     if (q.errs.length) fail('C: errores: ' + q.errs.join(' | '));
@@ -114,6 +117,9 @@ module.exports = async ({ browser, base, fail, ok }) => {
     cierto(fail, 'de día no se oscurece', !(await q.page.evaluate(() => document.getElementById('nightClock').classList.contains('show'))));
     await q.page.clock.setSystemTime(new Date(`${DIA}T23:30:00+01:00`)); await q.page.clock.runFor(10e3);
     cierto(fail, 'de noche sí', await q.page.evaluate(() => document.getElementById('nightClock').classList.contains('show')));
+    await q.page.evaluate(() => openModule('modules/limpieza.html')); await q.page.evaluate(() => { _lastTouch = 0; pantTick(); });
+    cierto(fail, 'con un módulo abierto, el reloj de noche no lo tapa', !(await visible(q.page, 'nightClock')));
+    await q.page.evaluate(() => { closeViewer(); _lastTouch = 0; pantTick(); });
     await q.page.mouse.click(200, 400);
     cierto(fail, 'un toque la vuelve a encender', !(await q.page.evaluate(() => document.getElementById('nightClock').classList.contains('show'))));
     await q.page.evaluate(() => togglePantalla());

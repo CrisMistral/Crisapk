@@ -1280,8 +1280,9 @@ function renderNotif(){
   b.classList.toggle('on',!!n.on);
   b.textContent=n.on?t('notifbtn_on'):t('notifbtn_off');
   document.getElementById('notifTimes').style.display=n.on?'block':'none';
-  if(n.m)document.getElementById('nt-m').value=n.m;
-  if(n.n)document.getElementById('nt-n').value=n.n;
+  const ae=document.activeElement;
+  if(n.m&&ae!==document.getElementById('nt-m'))document.getElementById('nt-m').value=n.m;
+  if(n.n&&ae!==document.getElementById('nt-n'))document.getElementById('nt-n').value=n.n;
   const al=alarmOn(n),sw=document.getElementById('nt-al');
   sw.classList.toggle('on',al);sw.textContent=al?t('al_yes'):t('al_no');sw.setAttribute('aria-pressed',al);
   document.getElementById('nt-al-note').style.display=al?'block':'none';
@@ -1394,7 +1395,7 @@ window.addEventListener('pageshow',()=>{ if(_shownDay&&todayLocal()!==_shownDay)
 setInterval(homeTick,1000);
 
 /* ── PANEL HOY (lee el progreso real de cada módulo en localStorage) ── */
-const PILATES={1:['🦵','Piernas y glúteos','20 min'],2:['💪','Pecho, hombros y brazos','20 min'],3:['🎯','Abdomen y core','20 min'],4:['🌿','Espalda y postura','20 min'],5:['🔥','Cuerpo completo','20 min'],6:['🧘','Estiramientos de cadera','15 min'],0:['☀️','Estiramientos de espalda','15 min']};
+const PILATES={1:['🦵','Piernas y glúteos','10-15 min'],2:['💪','Pecho, hombros y brazos','10-15 min'],3:['🎯','Abdomen y core','10-15 min'],4:['🌿','Espalda y postura','10-15 min'],5:['🔥','Cuerpo completo','10-15 min'],6:['🧘','Estiramientos de cadera','15 min'],0:['☀️','Estiramientos de espalda','15 min']};
 const ZONES={1:['🍳','Cocina','cocina'],2:['🛁','Baño','bano'],3:['🛋️','Salón','salon'],4:['🛏️','Dormitorio','dormitorio'],5:['🚪','Zonas Comunes','comunes']};
 
 /* Catálogo de módulos que pueden aparecer en el día. `def`: si está de serie.
@@ -1529,7 +1530,7 @@ function alarmRing(kind,title,body,act){
   // en iPhone/iPad, que suene aunque el interruptor de silencio esté puesto (solo mientras pita)
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
   const tick=()=>{if(!_ringKind)return;
-    if(Date.now()>=_ringEnd){_ringEnd=0;try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch(e){}return;} // se calla; el cartel sigue
+    if(Date.now()>=_ringEnd){alarmStop();pantTick();return;} // se calla y se quita (sin darla por vista: siguen las repeticiones)
     if(!document.hidden){beepTones(Math.min(.45,.12+(Date.now()-t0)/30000*.33));if('vibrate' in navigator)try{navigator.vibrate([400,150,400]);}catch(e){}}
     _ringT=setTimeout(tick,1600);};
   tick();
@@ -1566,7 +1567,8 @@ function renderPantalla(){const b=document.getElementById('pantBtn'),on=pantOn()
 function isNight(){const n=getNotifCfg(),a=minsOf(n.n||'23:00'),b=minsOf(n.m||'08:00'),d=new Date(),x=d.getHours()*60+d.getMinutes();
   return a>b?(x>=a||x<b):(x>=a&&x<b);}
 function pantTick(){
-  const el=document.getElementById('nightClock'),show=pantOn()&&!document.hidden&&!_ringKind&&isNight()&&Date.now()-_lastTouch>3*60e3;
+  const el=document.getElementById('nightClock'),show=pantOn()&&!document.hidden&&!_ringKind&&isNight()&&Date.now()-_lastTouch>3*60e3
+    &&!document.body.classList.contains('mod-open')&&!document.getElementById('tmToast').classList.contains('show'); // con un módulo abierto (rutina…), él lleva su pantalla
   if(show){const lg=crisLang()==='en'?'en-GB':crisLang();el.textContent=new Date().toLocaleTimeString(lg,{hour:'2-digit',minute:'2-digit'});}
   el.classList.toggle('show',show);
 }
@@ -1952,26 +1954,29 @@ window.addEventListener('quico-sync',e=>{ // llegaron cambios del otro aparato: 
   if(ks.includes('cris_lang'))setLang(crisLang());
   else{applyStaticI18n();buildModuleList();setGreeting();renderCfg();renderNotif();renderPantalla();
     if(!document.body.classList.contains('mod-open'))renderToday();
-    if(document.getElementById('daySheet').classList.contains('open'))renderDayEdit();}
+    const ds=document.getElementById('daySheet'),ae=document.activeElement;
+    if(ds.classList.contains('open')&&!(ae&&ds.contains(ae)&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))renderDayEdit();}
   const c=getCfg();document.documentElement.classList.toggle('calm',c.calm===true);document.documentElement.classList.toggle('simple',c.explain!==true);
   if(document.body.classList.contains('mod-open'))_modStale=true; // el módulo abierto se recarga cuando no lo esté usando
   pushSync(); // p. ej. citas nuevas o avisos apagados en el otro dispositivo
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(window.QSYNC&&QSYNC.linked()&&QSYNC.pending())syncSoon(true);pushSync(false,true);}
-  else syncSoon();
+  if(document.hidden){if(window.QSYNC&&QSYNC.linked()&&QSYNC.pending())QSYNC.flush().then(r=>{if(!r.ok)syncSoon(true);});pushSync(false,true);}
+  else{_lastTouch=Date.now();syncSoon();}
 });
 window.addEventListener('online',()=>syncSoon());
 window.addEventListener('pageshow',e=>{if(e.persisted)syncSoon();});
 setInterval(()=>{if(document.hidden)return;const using=Date.now()-_lastTouch<5*60e3;if(Date.now()-_lastSyncTry>=(using?45e3:120e3)-1000)syncSoon();},15000);
 setTimeout(syncSoon,2500);
-/* Módulo abierto con datos viejos: se recarga solo si lleva 45 s sin tocarse y no está «ocupado»
-   (pantalla encendida pedida = rutina, ejercicio, meditación o temporizador en marcha; hablando; escribiendo) */
+/* Módulo abierto con datos viejos: se recarga solo si lleva 45 s sin tocarse y el propio módulo dice que se
+   puede (window.__crisCanReload: solo las pantallas de consulta, como calendario y clases, en reposo).
+   Los demás (rutinas, ejercicio, cocina, limpieza, botiquín…) nunca se recargan solos: se ven al día al reabrirlos */
 function modWatchBusy(fr){try{const w=fr.contentWindow,wl=w.navigator.wakeLock;w.__wlN=0;
   if(wl&&wl.request){const o=wl.request.bind(wl);wl.request=async(...a)=>{const x=await o(...a);w.__wlN++;let off=false;x.addEventListener('release',()=>{if(!off){off=true;w.__wlN--;}});return x;};}}catch(e){}
   _modStale=false;}
 function modBusy(){try{const w=document.getElementById('moduleFrame').contentWindow,a=w.document.activeElement;
-  return w.__wlN>0||!!(w.speechSynthesis&&w.speechSynthesis.speaking)||!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable));}catch(e){return true;}}
+  if(w.__wlN>0||(w.speechSynthesis&&w.speechSynthesis.speaking)||(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)))return true;
+  return !(typeof w.__crisCanReload==='function'&&w.__crisCanReload()===true);}catch(e){return true;}}
 function modRefresh(){
   if(!_modStale)return;if(!document.body.classList.contains('mod-open')){_modStale=false;return;}
   if(document.hidden||Date.now()-_lastTouch<45e3||modBusy())return;

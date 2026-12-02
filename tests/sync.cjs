@@ -9,8 +9,9 @@ const { abrir, igual, cierto } = require('./lib.cjs');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Netlify Blobs de mentira, con etag y escritura condicional (onlyIfMatch / onlyIfNew) */
-function blobs() {
+function blobs(modo) {
   const stores = new Map(); let n = 0;
+  blobs.viejo = false;
   globalThis.__quicoBlobs = { getStore({ name }) {
     if (!stores.has(name)) stores.set(name, new Map());
     const m = stores.get(name);
@@ -18,6 +19,7 @@ function blobs() {
       async get(k, o) { await sleep(2); const v = m.get(k); return v == null ? null : (o && o.type === 'json' ? JSON.parse(v.d) : v.d); },
       async getWithMetadata(k, o) { await sleep(2); const v = m.get(k); return v == null ? null : { data: o && o.type === 'json' ? JSON.parse(v.d) : v.d, etag: v.e }; },
       async setJSON(k, v, o = {}) { await sleep(5); const cur = m.get(k);
+        if (blobs.viejo) { m.set(k, { d: JSON.stringify(v), e: 'e' + (++n) }); return undefined; } // como @netlify/blobs 8.x: ni condición ni respuesta
         if ((o.onlyIfMatch && (!cur || cur.e !== o.onlyIfMatch)) || (o.onlyIfNew && cur)) return { modified: false };
         m.set(k, { d: JSON.stringify(v), e: 'e' + (++n) }); return { modified: true }; },
       async delete(k) { m.delete(k); },
@@ -191,6 +193,59 @@ module.exports = async ({ ROOT, browser, base, fail, ok }) => {
     igual(fail, 'objetos: cada campo de su lado', m3({ a: 1, b: 1 }, { a: 2, b: 1 }, { a: 1, b: 3 }, true), { a: 2, b: 3 });
     igual(fail, 'mismo campo en los dos: el más reciente', m3({ a: 1 }, { a: 2 }, { a: 3 }, false), { a: 3 });
   }
+  // 13. Con una librería de almacenamiento sin escrituras condicionales, dos subidas a la vez tampoco se pisan
+  { blobs.viejo = true; const { m, t } = await pareja();
+    m.set('cris_p2', 'móvil'); t.set('cris_q2', 'tablet');
+    await Promise.all([m.Q.sync(), t.Q.sync()]); await m.Q.sync(); await t.Q.sync(); await m.Q.sync();
+    igual(fail, 'sin escritura condicional: las dos subidas llegan igual', [m.get('cris_q2'), t.get('cris_p2'), m.get('cris_p2'), t.get('cris_q2')], ['tablet', 'móvil', 'móvil', 'tablet']);
+    blobs.viejo = false;
+  }
+
+  // 14. Listas sin id: días de regla (por su inicio) y volcado de ideas (por contenido)
+  { const { m, t } = await pareja();
+    m.set('cris_cal_x', JSON.stringify({ ev: [], per: [{ s: '2030-01-01', e: null }] })); m.set('cris_volcado_x', JSON.stringify([{ t: 'idea A' }]));
+    await m.Q.sync(); await t.Q.sync();
+    m.set('cris_cal_x', JSON.stringify({ ev: [], per: [{ s: '2030-01-01', e: null }, { s: '2030-01-29', e: null }] }));
+    m.set('cris_volcado_x', JSON.stringify([{ t: 'idea A' }, { t: 'idea móvil' }]));
+    t.set('cris_cal_x', JSON.stringify({ ev: [], per: [{ s: '2030-01-01', e: '2030-01-05' }] }));
+    t.set('cris_volcado_x', JSON.stringify([{ t: 'idea A' }, { t: 'idea tablet' }]));
+    await m.Q.sync(); await t.Q.sync(); await m.Q.sync();
+    igual(fail, 'regla: el fin corregido en la tablet y la regla nueva del móvil, las dos', JSON.parse(t.get('cris_cal_x')).per, [{ s: '2030-01-01', e: '2030-01-05' }, { s: '2030-01-29', e: null }]);
+    igual(fail, 'volcado: las ideas de los dos', JSON.parse(m.get('cris_volcado_x')).map((x) => x.t).sort(), ['idea A', 'idea móvil', 'idea tablet']);
+  }
+
+  // 15. Mi día con un aparato aún en el día de ayer: lo de ayer va a pendientes, nunca a «hoy», y sin duplicados
+  { const { m, t } = await pareja();
+    m.dia({ day: '2000-01-01', items: [item('v', 'De ayer')], pending: [item('p', 'Pendiente')] }); await m.Q.sync(); await t.Q.sync();
+    const dm = m.leeDia(); dm.items.push(item('y2', 'Apuntada ayer en el móvil')); m.dia(dm); // el móvil sigue en ayer
+    t.D.items(); const dt = t.leeDia(); dt.items.push(item('n', 'Hoy')); dt.items.push({ ...dt.pending.find((i) => i.id === 'p') }); dt.pending = dt.pending.filter((i) => i.id !== 'p'); t.dia(dt);
+    await t.Q.sync(); await m.Q.sync(); await t.Q.sync();
+    const d = t.leeDia();
+    igual(fail, 'lo apuntado ayer en el móvil va a pendientes, no a hoy', [d.items.map((i) => i.id).sort(), d.pending.map((i) => i.id).sort()], [['n', 'p'], ['v', 'y2']]);
+  }
+
+  // 16. Al cerrar la app: subida rápida (sin preguntar antes), pequeña y con keepalive
+  { const { m, t } = await pareja();
+    await m.Q.sync(); m.set('cris_rapida', 'antes de cerrar'); m.gets.length = 0;
+    const r = await m.Q.flush();
+    igual(fail, 'al cerrar sube sin preguntar antes y con keepalive', [r.ok, m.gets.length, m.puts[m.puts.length - 1].keepalive], [true, 0, true]);
+    cierto(fail, 'y no queda nada pendiente', !m.Q.pending());
+    await t.Q.sync(); igual(fail, 'la tablet lo recibe', t.get('cris_rapida'), 'antes de cerrar');
+    t.set('cris_rapida', 'tablet'); await t.Q.sync(); m.set('cris_otra2', '1');
+    igual(fail, 'si el otro subió entretanto, la rápida no pisa nada (409)', (await m.Q.flush()).ok, false);
+    await m.Q.sync(); igual(fail, 'y se junta en la siguiente', [m.get('cris_rapida'), t.get('cris_rapida')], ['tablet', 'tablet']);
+  }
+
+  // 17. Contraseña cambiada en otro aparato: al volver a entrar, lo que no había subido aquí no se pierde
+  { const email = 'cambio@ejemplo.com', m = aparato(ROOT, handler, 'móvil'), t = aparato(ROOT, handler, 'tablet');
+    await m.Q.login(email, 'contrasena-uno', true); await t.Q.login(email, 'contrasena-uno', false);
+    t.set('cris_sin_subir', 'tablet'); t.hooks.fallaPut = true; await t.Q.sync(); t.hooks.fallaPut = false;
+    igual(fail, 'cambiar la contraseña en el móvil', (await m.Q.changePassword('contrasena-dos')).ok, true);
+    igual(fail, 'la tablet se entera de que hay que volver a entrar', (await t.Q.sync()).err, 'relogin');
+    await t.Q.login(email, 'contrasena-dos', false); await m.Q.sync();
+    igual(fail, 'al volver a entrar, lo no subido de la tablet llega al móvil', m.get('cris_sin_subir'), 'tablet');
+  }
+
   // 12. En el inicio: marcas de avisos solo de este aparato, repintado al recibir y módulo abierto que se pone al día
   { const { ctx, page, errs } = await abrir(browser, { storage: { cris_onboarded: '1', cris_notif: JSON.stringify({ on: true, m: '07:00', n: '22:30', lastM: '2026-11-30' }) } });
     await ctx.addInitScript(() => Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => new EventTarget() } }));
@@ -200,6 +255,10 @@ module.exports = async ({ ROOT, browser, base, fail, ok }) => {
     igual(fail, 'las marcas de «ya avisé» pasan a la clave propia del aparato (sin perder las de antes)', r, ['2026-11-30', { on: true, m: '07:00', n: '22:30' }, { lastM: '2026-11-30', lastN: '2026-11-30' }]);
     await page.evaluate(() => { localStorage.setItem('cris_lang', 'en'); window.dispatchEvent(new CustomEvent('quico-sync', { detail: { changed: 1, keys: ['cris_lang'] } })); });
     igual(fail, 'si llega otro idioma, el inicio se repinta en ese idioma', await page.evaluate(() => document.documentElement.lang), 'en');
+    await page.evaluate(() => openModule('modules/limpieza.html')); await page.waitForTimeout(600);
+    const limp = await page.evaluate(async () => { const w = document.getElementById('moduleFrame').contentWindow; w.__marca = 1;
+      _modStale = true; _lastTouch = 0; modRefresh(); await new Promise((r) => setTimeout(r, 600)); return document.getElementById('moduleFrame').contentWindow.__marca === 1; });
+    cierto(fail, 'un módulo que no dice que se puede recargar (limpieza) no se recarga solo', limp);
     await page.evaluate(() => openModule('modules/calendario.html')); await page.waitForTimeout(600);
     const recarga = async () => page.evaluate(async () => { const w = document.getElementById('moduleFrame').contentWindow; w.__marca = 1;
       _modStale = true; _lastTouch = 0; modRefresh(); await new Promise((r) => setTimeout(r, 600)); return document.getElementById('moduleFrame').contentWindow.__marca !== 1; });
@@ -211,5 +270,5 @@ module.exports = async ({ ROOT, browser, base, fail, ok }) => {
     if (errs.length) fail('inicio: errores: ' + errs.join(' | '));
     await ctx.close();
   }
-  ok('12 casos: dos aparatos: subida durante la subida, fallos, más reciente, Mi día, cambio de día, paquete grande, claves propias, servidor');
+  ok('17 casos: dos aparatos: subida durante la subida, fallos, más reciente, Mi día, cambio de día, paquete grande, claves propias, servidor');
 };

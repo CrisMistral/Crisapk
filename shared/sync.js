@@ -69,22 +69,38 @@
      en lo demás, si cambiaron los dos, gana el más reciente (ln = el de aquí es más reciente) */
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
-  const idArr=x=>Array.isArray(x)&&x.every(i=>isO(i)&&i.id!=null);
+  // listas: cada elemento se reconoce por su id; si no tiene, por «s» (inicio de cada regla) o por su contenido
+  function keyFn(...as){const ls=as.filter(Array.isArray),all=ls.flat();
+    if(all.every(i=>isO(i)&&i.id!=null))return i=>'#'+i.id;
+    if(all.every(i=>isO(i)&&typeof i.s==='string')&&ls.every(a=>new Set(a.map(i=>i.s)).size===a.length))return i=>'s'+i.s;
+    return i=>'j'+JSON.stringify(i);}
   function m3(b,l,r,ln){
     if(same(l,r))return l;if(same(l,b))return r;if(same(r,b))return l;
     if(isO(l)&&isO(r)){const bo=isO(b)?b:{},o={};
       new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{const v=m3(bo[k],l[k],r[k],ln);if(v!==undefined)o[k]=v;});return o;}
-    if(idArr(l)&&idArr(r)){const by=a=>{const m=new Map();if(idArr(a))a.forEach(i=>m.set(String(i.id),i));return m;};
+    if(Array.isArray(l)&&Array.isArray(r)){const kf=keyFn(b,l,r),by=a=>{const m=new Map();if(Array.isArray(a))a.forEach(i=>{if(!m.has(kf(i)))m.set(kf(i),i);});return m;};
       const B=by(b),Lm=by(l),R=by(r),out=[];
       [...Lm.keys(),...[...R.keys()].filter(k=>!Lm.has(k))].forEach(id=>{const v=m3(B.get(id),Lm.get(id),R.get(id),ln);if(v!==undefined)out.push(v);});
       return out;}
     return ln?l:r;
   }
-  function mergeVal(bv,lv,rv,ln){
+  /* Mi día (cris_dia_v1): si un lado aún es de otro día, se pasa antes al día nuevo con la misma regla que
+     shared/dia.js (lo propio sin hacer → pendientes; lo de módulo y lo hecho, fuera); y nada queda a la vez
+     en «hoy» y en «pendientes» */
+  function diaRoll(d,day){if(!isO(d)||d.day===day||!(String(d.day||'')<day))return d;
+    const left=(d.items||[]).filter(i=>!i.done&&!i.mod).map(i=>({id:i.id,t:i.t,mod:null,e:i.e||'',done:false,min:i.min||0}));
+    const seen=new Set(),pend=[...(d.pending||[]),...left].filter(i=>{if(seen.has(i.id))return false;seen.add(i.id);return true;});
+    return {day,items:[],pending:pend,timer:null,clsGone:[]};}
+  function diaMerge(b,l,r,ln){const day=[l.day,r.day].sort().pop();
+    const o=m3(diaRoll(b,day),diaRoll(l,day),diaRoll(r,day),ln);
+    if(isO(o)&&Array.isArray(o.items)&&Array.isArray(o.pending)){const ids=new Set(o.items.map(i=>i&&i.id));o.pending=o.pending.filter(i=>!(i&&ids.has(i.id)));}
+    return o;}
+  function mergeVal(k,bv,lv,rv,ln){
     if(lv===null||rv===null)return ln?lv:rv; // borrado en un lado y cambiado en el otro: el más reciente
     const P=x=>{if(x===null)return undefined;try{return JSON.parse(x);}catch(e){return undefined;}};
     const l=P(lv),r=P(rv);
-    if((isO(l)&&isO(r))||(idArr(l)&&idArr(r)))return JSON.stringify(m3(P(bv),l,r,ln));
+    if(k==='cris_dia_v1'&&isO(l)&&isO(r))return JSON.stringify(diaMerge(P(bv),l,r,ln));
+    if((isO(l)&&isO(r))||(Array.isArray(l)&&Array.isArray(r)))return JSON.stringify(m3(P(bv),l,r,ln));
     return ln?lv:rv;
   }
   let busy=null,again=false;
@@ -103,7 +119,8 @@
         if(g.body&&g.body.same){S.at=Date.now();save(S);return {ok:true,changed:got.size,keys:[...got]};}
         const remote=g.body&&g.body.ct?await dec(S.s,g.body.iv,g.body.ct):{v:1,keys:{}};
         // la contraseña se cambió en otro dispositivo: hay que entrar otra vez
-        if(remote.moved){save({email:S.email,relogin:true});return {ok:false,err:'relogin'};}
+        // (se guarda la base: al volver a entrar, lo cambiado aquí y no subido cuenta como cambio y no se pierde)
+        if(remote.moved){save({email:S.email,relogin:true,base:S.base});return {ok:false,err:'relogin'};}
         const rrev=g.body&&g.body.rev||0,now=Date.now(),L=snap(),D=dirty(),keys=remote.keys||{},nb={},push=new Set();
         applying=true;
         try{
@@ -111,7 +128,7 @@
             if(!mine(k))return;
             const lv=k in L?L[k]:null,bv=k in B?B[k]:null,re=keys[k],rv=re?re.v:null,tl=D[k]||now;
             const lc=lv!==bv,rc=rv!==bv;
-            const fin=!rc?lv:!lc?rv:lv===rv?lv:mergeVal(bv,lv,rv,tl>=(re&&re.t||0));
+            const fin=!rc?lv:!lc?rv:lv===rv?lv:mergeVal(k,bv,lv,rv,tl>=(re&&re.t||0));
             if(fin!==rv){keys[k]={v:fin,t:fin===lv?tl:now};push.add(k);}
             if(fin!==lv){if(fin===null)localStorage.removeItem(k);else try{localStorage.setItem(k,fin);}catch(e){}got.add(k);}
             if(fin!==null)nb[k]=fin;
@@ -120,21 +137,44 @@
         // lo que llegó ya es común; lo que hay que subir sigue contando como «cambio de aquí» hasta que suba
         const fb={...nb};push.forEach(k=>{if(k in B)fb[k]=B[k];else delete fb[k];});
         S.base=fb;save(S);
+        // lo que llegó se enseña ya, aunque luego la subida falle
+        if(got.size)try{window.dispatchEvent(new CustomEvent('quico-sync',{detail:{changed:got.size,keys:[...got]}}));}catch(e){}
+        const rtOf=()=>{const o={};Object.keys(keys).forEach(k=>{if(mine(k)&&keys[k].v!==null)o[k]=keys[k].t||0;});return o;};
         if(push.size||!rrev){
           Object.keys(keys).forEach(k=>{if(!mine(k)||(keys[k].v===null&&now-(keys[k].t||0)>TOMB))delete keys[k];});
           const e=await enc(S.s,{v:1,keys});
           const p=await call({a:'put',k:S.k,rev:rrev,iv:e.iv,ct:e.ct},opt&&opt.keepalive);
           if(p.status===409)continue; // otro aparato guardó a la vez: se vuelve a juntar
-          const S2=st()||S;S2.rev=p.body.rev;S2.base=nb;S2.at=Date.now();save(S2);
+          const S2=st()||S;S2.rev=p.body.rev;S2.base=nb;S2.rt=rtOf();S2.at=Date.now();save(S2);
           // ya subido: se olvida su hora, salvo que haya vuelto a cambiar mientras subía
           const D2=dirty();push.forEach(k=>{if(D2[k]===D[k])delete D2[k];});try{localStorage.setItem(DK,JSON.stringify(D2));}catch(e){}
-        }else{S.rev=rrev;S.at=Date.now();save(S);}
-        if(got.size)try{window.dispatchEvent(new CustomEvent('quico-sync',{detail:{changed:got.size,keys:[...got]}}));}catch(e){}
+        }else{S.rev=rrev;S.rt=rtOf();S.at=Date.now();save(S);}
         return {ok:true,changed:got.size,keys:[...got]};
       }
       return {ok:false,err:'busy'};
     })().catch(e=>({ok:false,err:errOf(e)})).finally(()=>{busy=null;if(again){again=false;setTimeout(()=>sync(),50);}});
     return busy;
+  }
+  /* Al cerrar la app (iPhone la congela en segundos): sube YA lo cambiado aquí, sin preguntar antes.
+     El paquete se rehace con lo último en común (base y la hora de cada clave, rt) más los cambios de aquí,
+     sobre el último rev conocido: si alguien subió entretanto, el servidor dice 409 y se junta al volver. */
+  async function flush(){
+    const S=st();if(!S||!S.s||!S.rev||!S.rt||busy)return {ok:false};
+    const B=S.base||{},L=snap(),D=dirty(),now=Date.now(),keys={},nb={};let ch=0;
+    new Set([...Object.keys(B),...Object.keys(L)]).forEach(k=>{if(!mine(k))return;
+      const lv=k in L?L[k]:null,bv=k in B?B[k]:null;
+      if(lv!==bv){ch++;keys[k]={v:lv,t:D[k]||now};}else if(bv!==null)keys[k]={v:bv,t:S.rt[k]||0};
+      if(lv!==null)nb[k]=lv;});
+    if(!ch)return {ok:true};
+    try{
+      const e=await enc(S.s,{v:1,keys}),p=await call({a:'put',k:S.k,rev:S.rev,iv:e.iv,ct:e.ct},true);
+      if(p.status!==200)return {ok:false};
+      const S2=st();if(!S2||S2.k!==S.k||S2.rev!==S.rev)return {ok:true};
+      const rt={};Object.keys(keys).forEach(k=>{if(keys[k].v!==null)rt[k]=keys[k].t;});
+      S2.rev=p.body.rev;S2.base=nb;S2.rt=rt;S2.at=Date.now();save(S2);
+      const D2=dirty();Object.keys(D).forEach(k=>{if(D2[k]===D[k])delete D2[k];});try{localStorage.setItem(DK,JSON.stringify(D2));}catch(e){}
+      return {ok:true};
+    }catch(e){return {ok:false};}
   }
   /* ¿Hay cambios de aquí sin subir? */
   function pending(){const S=st();if(!S||!S.s)return false;const B=S.base||{},L=snap();return Object.keys(L).some(k=>L[k]!==B[k])||Object.keys(B).some(k=>mine(k)&&!(k in L));}
@@ -154,9 +194,11 @@
         const remote=g.body&&g.body.ct?await dec(s,g.body.iv,g.body.ct):null;
         if(remote&&remote.moved)return {ok:false,err:'old_password'};
         if(!remote&&!create)return {ok:false,err:'no_account'};
-        const L=snap(),base={};
+        const L=snap(),base={},old=st();
         if(remote)Object.keys(L).forEach(x=>{if(remote.keys&&remote.keys[x])base[x]=L[x];});
-        save({s,k,rev:0,base,at:0,email:normEmail(email)});
+        // vuelve a entrar tras un cambio de contraseña: con la base de antes, lo no subido cuenta como cambio de aquí
+        const prev=old&&old.relogin&&old.email===normEmail(email)&&old.base;
+        save({s,k,rev:0,base:prev||base,at:0,email:normEmail(email)});
         const res=await sync();return {ok:res.ok,changed:res.changed||0,err:res.err,created:!remote};
       }catch(e){return {ok:false,err:errOf(e)};}
     },
@@ -178,7 +220,7 @@
         return {ok:true};
       }catch(e){return {ok:false,err:errOf(e)};}
     },
-    sync,watch,pending,
+    sync,watch,pending,flush,
     _m3:m3,
     /* Salir en este dispositivo (los datos se quedan aquí; la cuenta sigue en los demás) */
     unlink(){save(null);}

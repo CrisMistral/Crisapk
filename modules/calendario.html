@@ -342,6 +342,8 @@ function pasteLink(){
 applyStaticI18n();render();
 if(location.hash==='#nuevo'){try{history.replaceState(null,'',location.pathname);}catch(e){}openForm(null,SEL);}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){SEL=SEL||C.today();render();}});
+/* Para el inicio: ¿se puede recargar sola si llegan cambios del otro aparato? Solo sin formulario abierto */
+window.__crisCanReload=()=>!document.getElementById('ov').classList.contains('show');
 </script>
 </body>
 </html>
