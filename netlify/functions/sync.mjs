@@ -2,7 +2,8 @@
 // POST /api/sync  con JSON {a: acción, …}
 //   code {s}            → guarda la clave del grupo 10 min bajo un código de 6 letras → {code}
 //   pair {code}         → devuelve la clave y borra el código (un solo uso)        → {s}
-//   get  {k}            → el paquete cifrado del grupo                              → {rev, iv, ct} | {rev:0}
+//   get  {k, have?}     → el paquete cifrado del grupo                              → {rev, iv, ct} | {rev:0}
+//                         (con have = el rev que ya tiene el móvil y sin cambios: {rev, same:true}, sin paquete)
 //   put  {k, rev, iv, ct} → lo guarda si nadie lo cambió desde «rev»               → {rev} | 409 con lo último
 // Los datos llegan CIFRADOS desde el móvil (AES-GCM con una clave que solo tienen
 // los dispositivos vinculados): aquí no se pueden leer. «k» es un resumen (hash) de
@@ -60,15 +61,22 @@ export default async (req) => {
   if (b.a === 'get') {
     if (!isKey(b.k)) return json(400, { error: 'bad_key' });
     const v = await data.get(b.k, { type: 'json' });
+    // «¿hay algo nuevo?»: si el móvil ya tiene este rev, no hace falta mandar el paquete entero
+    if (v && Number.isFinite(b.have) && b.have === v.rev) return json(200, { rev: v.rev, same: true });
     return json(200, v || { rev: 0 });
   }
   if (b.a === 'put') {
     if (!isKey(b.k) || typeof b.iv !== 'string' || typeof b.ct !== 'string') return json(400, { error: 'bad_put' });
     if (b.ct.length > MAX_CT) return json(413, { error: 'too_big' });
-    const cur = (await data.get(b.k, { type: 'json' })) || { rev: 0 };
-    if ((+b.rev || 0) !== (cur.rev || 0)) return json(409, cur); // otro dispositivo guardó antes: que mezcle y vuelva
+    // leer con su etiqueta (etag) y escribir solo si nadie lo cambió entretanto: dos subidas a la vez no pasan las dos
+    let cur = null, etag;
+    if (typeof data.getWithMetadata === 'function') { const r = await data.getWithMetadata(b.k, { type: 'json' }); cur = r && r.data; etag = r && r.etag; }
+    else cur = await data.get(b.k, { type: 'json' });
+    cur = cur || { rev: 0 };
+    if ((+b.rev || 0) !== (cur.rev || 0)) return json(409, { rev: cur.rev || 0 }); // otro dispositivo guardó antes: que mezcle y vuelva
     const rev = (cur.rev || 0) + 1;
-    await data.setJSON(b.k, { rev, t: now, iv: b.iv, ct: b.ct });
+    const w = await data.setJSON(b.k, { rev, t: now, iv: b.iv, ct: b.ct }, etag ? { onlyIfMatch: etag } : cur.rev ? {} : { onlyIfNew: true });
+    if (w && w.modified === false) return json(409, { rev: cur.rev || 0 });
     return json(200, { rev });
   }
   if (b.a === 'forget') {

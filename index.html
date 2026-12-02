@@ -1232,8 +1232,13 @@ if(getCfg().calm)document.documentElement.classList.add('calm');
 if(getCfg().explain!==true)document.documentElement.classList.add('simple');
 
 /* ── RECORDATORIOS (notificaciones locales mientras la app está abierta) ── */
-function getNotifCfg(){try{return JSON.parse(localStorage.getItem('cris_notif')||'{}');}catch(e){return{};}}
-function setNotifCfg(n){try{localStorage.setItem('cris_notif',JSON.stringify(n));}catch(e){}}
+/* cris_notif = ajustes (viajan con la cuenta); cris_notif_local = marcas de «ya avisé / ya la vio» de ESTE aparato
+   (si viajaran, el móvil podría callar la alarma de la tablet o cambiarle las horas al juntar) */
+const NOTIF_LOCAL=['lastM','lastN','lastPreN','seenM','seenN'];
+function getNotifCfg(){let n={},m={};try{n=JSON.parse(localStorage.getItem('cris_notif')||'{}')||{};}catch(e){}try{m=JSON.parse(localStorage.getItem('cris_notif_local')||'{}')||{};}catch(e){}
+  NOTIF_LOCAL.forEach(k=>{if(k in m)n[k]=m[k];});return n;}
+function setNotifCfg(n){const a={},m={};Object.keys(n||{}).forEach(k=>{(NOTIF_LOCAL.includes(k)?m:a)[k]=n[k];});
+  try{const sa=JSON.stringify(a);if(localStorage.getItem('cris_notif')!==sa)localStorage.setItem('cris_notif',sa);localStorage.setItem('cris_notif_local',JSON.stringify(m));}catch(e){}}
 function toggleNotif(){
   const n=getNotifCfg();
   if(n.on){n.on=false;setNotifCfg(n);renderNotif();if(window.QPUSH)QPUSH.off();return;}
@@ -1565,7 +1570,9 @@ function pantTick(){
   if(show){const lg=crisLang()==='en'?'en-GB':crisLang();el.textContent=new Date().toLocaleTimeString(lg,{hour:'2-digit',minute:'2-digit'});}
   el.classList.toggle('show',show);
 }
-function poke(){_lastTouch=Date.now();audioUnlock();if(document.getElementById('nightClock').classList.contains('show'))pantTick();}
+function poke(){_lastTouch=Date.now();audioUnlock();if(document.getElementById('nightClock').classList.contains('show'))pantTick();
+  if(Date.now()-_lastSyncTry>60e3)syncSoon(); // la coge después de un rato sin tocarla: que se ponga al día ya
+}
 document.addEventListener('pointerdown',poke,true);
 setInterval(pantTick,5000);
 function tmToastGo(){
@@ -1928,15 +1935,49 @@ async function accChange(){
 }
 async function syncNow(){renderSync(t('sync_wait'));const r=await QSYNC.sync();renderSync(r.ok?(r.changed?t('sync_got',{n:r.changed}):t('sync_same')):(r.err==='relogin'?'':t('sync_fail')),!r.ok);}
 function syncUnlink(){if(!confirm(t('acc_out_q')))return;QSYNC.unlink();_syncView='';renderSync(t('acc_outed'));}
-/* Sincronizar sola: al abrir, al volver a la app, al salir de un módulo, al irse y cada 2 min */
-function syncSoon(keep){if(window.QSYNC&&QSYNC.linked()&&navigator.onLine!==false)QSYNC.sync(keep?{keepalive:true}:undefined);}
-window.addEventListener('quico-sync',()=>{ // llegaron cambios del otro móvil
-  if(!document.body.classList.contains('mod-open')){renderToday();setGreeting();}
+/* ── Sincronizar sola ──
+   Sube cada cambio (del inicio o de un módulo) a los 3 s del último; pregunta «¿hay algo nuevo?» al abrir,
+   al volver a la app, al tocarla tras un rato, al recuperar la red y cada 45 s mientras la usa (2 min si no). */
+var _syncT=null,_lastSyncTry=0,_modStale=false,_reloginSaid=false;
+function syncSoon(keep){
+  if(!(window.QSYNC&&QSYNC.linked()&&navigator.onLine!==false))return;
+  _lastSyncTry=Date.now();clearTimeout(_syncT);_syncT=null;
+  QSYNC.sync(keep?{keepalive:true}:undefined).then(r=>{if(r&&r.err==='relogin')syncRelogin();});
+}
+/* La contraseña se cambió en otro aparato: decírselo una vez, con amabilidad */
+function syncRelogin(){if(_reloginSaid)return;_reloginSaid=true;const b=document.getElementById('bubble-msg');if(b)b.textContent=t('acc_relogin');}
+if(window.QSYNC)QSYNC.watch(()=>{if(!QSYNC.linked())return;clearTimeout(_syncT);_syncT=setTimeout(()=>syncSoon(),3000);});
+window.addEventListener('quico-sync',e=>{ // llegaron cambios del otro aparato: se repinta todo lo que se ve
+  const ks=(e.detail&&e.detail.keys)||[];
+  if(ks.includes('cris_lang'))setLang(crisLang());
+  else{applyStaticI18n();buildModuleList();setGreeting();renderCfg();renderNotif();renderPantalla();
+    if(!document.body.classList.contains('mod-open'))renderToday();
+    if(document.getElementById('daySheet').classList.contains('open'))renderDayEdit();}
+  const c=getCfg();document.documentElement.classList.toggle('calm',c.calm===true);document.documentElement.classList.toggle('simple',c.explain!==true);
+  if(document.body.classList.contains('mod-open'))_modStale=true; // el módulo abierto se recarga cuando no lo esté usando
   pushSync(); // p. ej. citas nuevas o avisos apagados en el otro dispositivo
 });
-document.addEventListener('visibilitychange',()=>{syncSoon(document.hidden);if(document.hidden)pushSync(false,true);});
-setInterval(()=>{if(!document.hidden)syncSoon();},120000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(window.QSYNC&&QSYNC.linked()&&QSYNC.pending())syncSoon(true);pushSync(false,true);}
+  else syncSoon();
+});
+window.addEventListener('online',()=>syncSoon());
+window.addEventListener('pageshow',e=>{if(e.persisted)syncSoon();});
+setInterval(()=>{if(document.hidden)return;const using=Date.now()-_lastTouch<5*60e3;if(Date.now()-_lastSyncTry>=(using?45e3:120e3)-1000)syncSoon();},15000);
 setTimeout(syncSoon,2500);
+/* Módulo abierto con datos viejos: se recarga solo si lleva 45 s sin tocarse y no está «ocupado»
+   (pantalla encendida pedida = rutina, ejercicio, meditación o temporizador en marcha; hablando; escribiendo) */
+function modWatchBusy(fr){try{const w=fr.contentWindow,wl=w.navigator.wakeLock;w.__wlN=0;
+  if(wl&&wl.request){const o=wl.request.bind(wl);wl.request=async(...a)=>{const x=await o(...a);w.__wlN++;let off=false;x.addEventListener('release',()=>{if(!off){off=true;w.__wlN--;}});return x;};}}catch(e){}
+  _modStale=false;}
+function modBusy(){try{const w=document.getElementById('moduleFrame').contentWindow,a=w.document.activeElement;
+  return w.__wlN>0||!!(w.speechSynthesis&&w.speechSynthesis.speaking)||!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable));}catch(e){return true;}}
+function modRefresh(){
+  if(!_modStale)return;if(!document.body.classList.contains('mod-open')){_modStale=false;return;}
+  if(document.hidden||Date.now()-_lastTouch<45e3||modBusy())return;
+  _modStale=false;try{const l=document.getElementById('moduleFrame').contentWindow.location;l.replace(l.pathname+l.search);}catch(e){}
+}
+setInterval(modRefresh,5000);
 function importData(file){
   if(!file)return;const r=new FileReader();
   r.onload=()=>{let o;try{o=JSON.parse(r.result);}catch(e){o=null;}
@@ -2042,7 +2083,7 @@ function setFrame(file){
   const fr=document.createElement('iframe');
   fr.id='moduleFrame';fr.title='Módulo de Quico';
   if(file)fr.src=file;
-  fr.addEventListener('load',()=>{try{fr.contentDocument.addEventListener('pointerdown',poke,true);}catch(e){}});
+  fr.addEventListener('load',()=>{try{fr.contentDocument.addEventListener('pointerdown',poke,true);}catch(e){}modWatchBusy(fr);});
   old.replaceWith(fr);
 }
 

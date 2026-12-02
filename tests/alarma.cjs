@@ -57,7 +57,7 @@ module.exports = async ({ browser, base, fail, ok }) => {
     cierto(fail, '«Vale» la apaga', !(await visible(page, 'alarmBox')));
     const n1 = await page.evaluate(() => window.__beeps.length); await page.clock.runFor(10e3);
     igual(fail, 'y no vuelve a pitar', await page.evaluate(() => window.__beeps.length), n1);
-    igual(fail, 'cuenta como vista', await page.evaluate(() => JSON.parse(localStorage.getItem('cris_notif')).seenM), DIA);
+    igual(fail, 'cuenta como vista', await page.evaluate(() => getNotifCfg().seenM), DIA);
     cierto(fail, 'y avisa al servidor enseguida', (await page.evaluate(() => window.__sched)).some((x) => x.force));
     igual(fail, 'hoy ya no se repite', (await deHoy(page, 'q-m-' + DIA)).length, 0);
     igual(fail, 'mañana sí suena, con sus repeticiones', (await deHoy(page, 'q-m-' + MAN)).length, 3);
@@ -70,7 +70,7 @@ module.exports = async ({ browser, base, fail, ok }) => {
     const q = await cargar(`${DIA}T07:01:00`, { cris_notif: cfg({ lastM: DIA }) }, { permiso: true });
     await q.page.clock.runFor(40e3);
     cierto(fail, 'abrirla después de la hora no hace pitar', !(await q.page.evaluate(() => document.getElementById('alarmBox').classList.contains('show'))));
-    igual(fail, 'abrirla cuenta como vista', await q.page.evaluate(() => JSON.parse(localStorage.getItem('cris_notif')).seenM), DIA);
+    igual(fail, 'abrirla cuenta como vista', await q.page.evaluate(() => getNotifCfg().seenM), DIA);
     if (q.errs.length) fail('B: errores: ' + q.errs.join(' | '));
     await q.ctx.close();
   }
