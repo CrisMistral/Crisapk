@@ -50,11 +50,13 @@ module.exports = async ({ browser, base, fail, ok }) => {
     cierto(fail, 'el aviso del sistema también va como alarma (vibra, suena otra vez, se queda)', !!av && av[1].renotify === true && av[1].requireInteraction === true && Array.isArray(av[1].vibrate));
     cierto(fail, 'por la mañana solo hay «Vale»', await page.evaluate(() => document.getElementById('alGo').hidden));
     await page.clock.runFor(30e3);
-    const b = await page.evaluate(() => window.__beeps);
-    cierto(fail, `pita varias veces (${b.length})`, b.length >= 10);
-    cierto(fail, 'cada vez un poco más fuerte', b[b.length - 1] > b[0]);
+    // suena con el <audio> (si el navegador lo deja) o, si no, con el sonido generado
+    const b = await page.evaluate(() => ({ beeps: window.__beeps, audio: alarmSounding(), vol: _alAudio ? _alAudio.volume : 0 }));
+    cierto(fail, `pita (audio: ${b.audio}, pitidos generados: ${b.beeps.length})`, b.audio || b.beeps.length >= 10);
+    cierto(fail, 'cada vez un poco más fuerte', b.audio ? b.vol > 0.5 : b.beeps[b.beeps.length - 1] > b.beeps[0]);
     await page.click('#alOk');
     cierto(fail, '«Vale» la apaga', !(await visible(page, 'alarmBox')));
+    cierto(fail, 'y el sonido para', !(await page.evaluate(() => alarmSounding())));
     const n1 = await page.evaluate(() => window.__beeps.length); await page.clock.runFor(10e3);
     igual(fail, 'y no vuelve a pitar', await page.evaluate(() => window.__beeps.length), n1);
     igual(fail, 'cuenta como vista', await page.evaluate(() => getNotifCfg().seenM), DIA);
@@ -63,6 +65,25 @@ module.exports = async ({ browser, base, fail, ok }) => {
     igual(fail, 'mañana sí suena, con sus repeticiones', (await deHoy(page, 'q-m-' + MAN)).length, 3);
     if (errs.length) fail('A: errores: ' + errs.join(' | '));
     await ctx.close();
+  }
+
+  /* A2. Sin permiso de avisos (tablet, o dijo que no): se activan igual y «Probar la alarma» suena */
+  {
+    const q = await cargar(`${DIA}T12:00:00`, {});
+    await q.page.evaluate(() => { Notification.requestPermission = async () => 'denied'; });
+    await q.page.evaluate(() => toggleNotif()); await q.page.waitForTimeout(100);
+    igual(fail, 'sin permiso de avisos, los recordatorios (y la alarma) se activan igual', await q.page.evaluate(() => getNotifCfg().on), true);
+    igual(fail, 'el botón «Probar la alarma» está en los ajustes', await q.page.evaluate(() => getComputedStyle(document.getElementById('nt-try')).display), 'block');
+    await q.page.evaluate(() => document.getElementById('nt-try').click());
+    cierto(fail, '«Probar la alarma» pita a pantalla completa', await visible(q.page, 'alarmBox'));
+    await q.page.clock.runFor(4000);
+    const r = await q.page.evaluate(() => ({ a: alarmSounding(), n: window.__beeps.length }));
+    cierto(fail, `y suena (audio: ${r.a}, pitidos: ${r.n})`, r.a || r.n > 0);
+    const antes = await q.page.evaluate(() => localStorage.getItem('cris_notif_local'));
+    await q.page.click('#alOk');
+    igual(fail, 'probarla no cambia las marcas de alarma vista', await q.page.evaluate(() => localStorage.getItem('cris_notif_local')), antes);
+    if (q.errs.length) fail('A2: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
   }
 
   /* B. La abre después de la hora (el aviso del móvil ya la despertó): ni pita ni se repite */

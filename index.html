@@ -451,6 +451,7 @@ body.mod-open #menuBtn{display:none;}
 #notifTimes{background:var(--white-card);border:2px solid var(--mint-mid);border-radius:16px;padding:12px 14px;margin-bottom:10px;}
 .nt-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:.86rem;font-weight:600;color:var(--teal-dark);}
 .nt-sw{min-width:64px;min-height:40px;border:2px solid var(--mint-mid);border-radius:12px;background:#fff;color:var(--teal-dark);font-family:'Outfit',sans-serif;font-size:.86rem;font-weight:800;cursor:pointer;}
+.nt-try{width:100%;min-height:48px;margin:6px 0 2px;border:2px solid var(--teal);border-radius:12px;background:#fff;color:var(--teal-dark);font-family:'Outfit',sans-serif;font-size:.9rem;font-weight:800;cursor:pointer;}
 .nt-sw.on{background:var(--teal);border-color:var(--teal);color:#fff;}
 .nt-row input{border:2px solid var(--mint-mid);border-radius:10px;padding:6px 10px;font-family:'Outfit',sans-serif;font-size:16px;color:var(--teal-dark);background:#fff;}
 
@@ -563,6 +564,7 @@ body.mod-open #menuBtn{display:none;}
       <div class="nt-row"><span data-i18n="notif_morning">☀️ Empezar el día</span><input type="time" id="nt-m" value="09:30" onchange="saveNotifTimes()"></div>
       <div class="nt-row"><span data-i18n="notif_night">🌙 Rutina nocturna</span><input type="time" id="nt-n" value="21:30" onchange="saveNotifTimes()"></div>
       <div class="nt-row"><span data-i18n="notif_alarm">⏰ Que pite como alarma</span><button id="nt-al" class="nt-sw" onclick="toggleAlarm()"></button></div>
+      <button id="nt-try" class="nt-try" onclick="alarmTry()" data-i18n="al_try">🔔 Probar la alarma</button>
       <div class="cfg-note" id="nt-al-note" data-i18n="notif_alarm_note">Si no abres Quico, vuelve a pitar a los 5 y a los 10 min. Con el móvil en silencio no suena: para despertarte, pon también la alarma del reloj.</div>
       <div class="cfg-note" data-i18n="notif_hint">Suenan aunque Quico esté cerrado. En iPhone, añade Quico a la pantalla de inicio.</div>
     </div>
@@ -636,6 +638,7 @@ const I18N={
   notif_morning:'☀️ Empezar el día', notif_night:'🌙 Rutina nocturna',
   notif_hint:'Suenan aunque Quico esté cerrado. En iPhone, añade Quico a la pantalla de inicio.',
   notif_alarm:'⏰ Que pite como alarma', notif_alarm_note:'Si no abres Quico, vuelve a pitar a los 5 y a los 10 min. Con el móvil en silencio no suena: para despertarte, pon también la alarma del reloj.',
+  al_try:'🔔 Probar la alarma', al_try_t:'⏰ Así sonará tu alarma', notif_local:'Sin avisos del móvil: la alarma pitará con Quico abierto en pantalla ⏰',
   al_yes:'Sí', al_no:'No', al_ok:'Vale', al_go_n:'🌙 Empezar la rutina',
   pant_off:'🖥️ Usar como pantalla fija', pant_on:'🖥️ Pantalla fija activada — toca para quitar',
   pant_note:'Para una tablet en la mesa, enchufada: no se apaga mientras Quico está abierto. De noche se queda oscura con un reloj; tócala para encenderla.',
@@ -701,6 +704,7 @@ const I18N={
   notif_morning:'☀️ Start the day', notif_night:'🌙 Night routine',
   notif_hint:'They ring even when Quico is closed. On iPhone, add Quico to your home screen.',
   notif_alarm:'⏰ Beep like an alarm', notif_alarm_note:'If you don’t open Quico, it beeps again after 5 and 10 min. With your phone on silent it won’t ring: to wake up, also set your clock alarm.',
+  al_try:'🔔 Test the alarm', al_try_t:'⏰ This is how your alarm sounds', notif_local:'No phone notifications: the alarm will beep with Quico open on screen ⏰',
   al_yes:'Yes', al_no:'No', al_ok:'OK', al_go_n:'🌙 Start my routine',
   pant_off:'🖥️ Use as a fixed screen', pant_on:'🖥️ Fixed screen on — tap to turn off',
   pant_note:'For a tablet on your table, plugged in: it stays on while Quico is open. At night it goes dark with a clock; tap it to light it up.',
@@ -766,6 +770,7 @@ const I18N={
   notif_morning:'☀️ Commencer la journée', notif_night:'🌙 Routine du soir',
   notif_hint:'Elles sonnent même quand Quico est fermé. Sur iPhone, ajoute Quico à l’écran d’accueil.',
   notif_alarm:'⏰ Sonner comme une alarme', notif_alarm_note:'Si tu n’ouvres pas Quico, ça sonne encore après 5 et 10 min. Si ton téléphone est en silencieux, ça ne sonne pas : pour te réveiller, mets aussi l’alarme de l’horloge.',
+  al_try:'🔔 Tester l’alarme', al_try_t:'⏰ Voilà comment sonnera ton alarme', notif_local:'Sans notifications du téléphone : l’alarme sonnera avec Quico ouvert à l’écran ⏰',
   al_yes:'Oui', al_no:'Non', al_ok:'OK', al_go_n:'🌙 Commencer ma routine',
   pant_off:'🖥️ Utiliser comme écran fixe', pant_on:'🖥️ Écran fixe activé — touche pour l’enlever',
   pant_note:'Pour une tablette sur ta table, branchée : elle reste allumée tant que Quico est ouvert. La nuit, elle devient sombre avec une horloge ; touche-la pour la rallumer.',
@@ -1242,10 +1247,11 @@ function setNotifCfg(n){const a={},m={};Object.keys(n||{}).forEach(k=>{(NOTIF_LO
 function toggleNotif(){
   const n=getNotifCfg();
   if(n.on){n.on=false;setNotifCfg(n);renderNotif();if(window.QPUSH)QPUSH.off();return;}
-  if(!('Notification' in window)){
-    document.getElementById('bubble-msg').textContent=t('notif_unsupported');
-    return;
-  }
+  // sin avisos del sistema (no los admite o no dio permiso): se activan igual; la alarma pita con Quico en pantalla
+  const sinAvisos=()=>{const n2=getNotifCfg();n2.on=true;n2.m=n2.m||'09:30';n2.n=n2.n||'21:30';n2.lastM=todayLocal();n2.lastN=todayLocal();
+    setNotifCfg(n2);document.getElementById('bubble-msg').textContent=t('notif_local');renderNotif();};
+  alarmPrime(); // este toque deja preparado el sonido de la alarma
+  if(!('Notification' in window)){sinAvisos();return;}
   Notification.requestPermission().then(p=>{
     if(p==='granted'){
       const n2=getNotifCfg();
@@ -1256,11 +1262,9 @@ function toggleNotif(){
       setNotifCfg(n2);
       fireNotif(t('notif_on_title'),t('notif_on_body'));
       pushSync(true);
-    }else{
-      document.getElementById('bubble-msg').textContent=t('notif_denied');
-    }
+    }else{sinAvisos();return;}
     renderNotif();
-  });
+  }).catch(sinAvisos);
 }
 /* Despertar y dormir «como alarma» (sí por defecto): el aviso vibra, se queda hasta tocarlo y,
    si no abre Quico, vuelve a pitar a los 5 y a los 10 min (lo manda el servidor con el resto) */
@@ -1286,6 +1290,7 @@ function renderNotif(){
   const al=alarmOn(n),sw=document.getElementById('nt-al');
   sw.classList.toggle('on',al);sw.textContent=al?t('al_yes'):t('al_no');sw.setAttribute('aria-pressed',al);
   document.getElementById('nt-al-note').style.display=al?'block':'none';
+  document.getElementById('nt-try').style.display=al?'block':'none';
 }
 function fireNotif(title,body,tag,alarm){
   // tag: el mismo que lleva el aviso push de esa hora; si los dos llegan, el segundo sustituye al primero sin repetir
@@ -1520,25 +1525,48 @@ function ringable(hhmm,key){
   if(!(late>=0&&late<3*60e3&&_visSince<=at.getTime()))return false;
   _rung[key]=1;return true;
 }
+/* Sonido de la alarma: un WAV hecho aquí (tres tonos que suben), en bucle, en un <audio>. A diferencia del
+   sonido generado (Web Audio), en iPhone suena aunque el interruptor de silencio esté puesto. iPhone solo deja
+   que suene solo si antes sonó tras un toque: se prepara (mudo) en el primer toque */
+let _alAudio=null,_alPrimed=false;
+function alarmWavUrl(){
+  const sr=22050,len=Math.round(sr*1.6),b=new ArrayBuffer(44+len*2),v=new DataView(b),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
+  const T=[[760,0,.22],[980,.26,.22],[1240,.52,.42]];
+  for(let i=0;i<len;i++){const x=i/sr;let y=0;T.forEach(([f,a,d])=>{const u=x-a;if(u>=0&&u<d)y+=Math.sin(2*Math.PI*f*u)*Math.min(1,u/.01)*Math.min(1,(d-u)/.03);});
+    v.setInt16(44+i*2,Math.max(-1,Math.min(1,y*.8))*32767,true);}
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+function alAudio(){if(!_alAudio){try{_alAudio=new Audio(alarmWavUrl());_alAudio.loop=true;_alAudio.preload='auto';}catch(e){}}return _alAudio;}
+function alarmPrime(){if(_alPrimed)return;const a=alAudio();if(!a)return;a.muted=true;
+  try{const p=a.play();if(p&&p.then)p.then(()=>{_alPrimed=true;if(!_ringKind){a.pause();a.currentTime=0;}a.muted=false;}).catch(()=>{a.muted=false;});}catch(e){a.muted=false;}}
+function alarmSounding(){return !!(_alAudio&&!_alAudio.paused&&!_alAudio.muted);}
+/* «Probar la alarma»: suena ya (y así queda preparada para sonar sola) */
+function alarmTry(){alarmPrime();alarmRing('t',t('al_try_t'),t('notif_alarm'));}
 function alarmRing(kind,title,body,act){
   alarmStop();_ringKind=kind;_ringAct=act||null;const t0=Date.now();_ringEnd=t0+5*60e3;
-  document.getElementById('alEmo').textContent=kind==='m'?'⏰':'🌙';
+  document.getElementById('alEmo').textContent=kind==='n'?'🌙':'⏰';
   document.getElementById('alT').textContent=title;document.getElementById('alB').textContent=body||'';
   const go=document.getElementById('alGo');go.hidden=!act;go.textContent=t('al_go_n');
   const box=document.getElementById('alarmBox');box.classList.toggle('solo',!act);box.classList.add('show');
   document.getElementById('tmToast').classList.remove('show');pantTick();
   // en iPhone/iPad, que suene aunque el interruptor de silencio esté puesto (solo mientras pita)
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+  let useAudio=false;const a=alAudio();
+  if(a)try{a.muted=false;a.currentTime=0;a.volume=.5;const p=a.play();if(p&&p.then)p.then(()=>{useAudio=true;if(!_ringKind)a.pause();}).catch(()=>{});}catch(e){}
   const tick=()=>{if(!_ringKind)return;
     if(Date.now()>=_ringEnd){alarmStop();pantTick();return;} // se calla y se quita (sin darla por vista: siguen las repeticiones)
-    if(!document.hidden){beepTones(Math.min(.45,.12+(Date.now()-t0)/30000*.33));if('vibrate' in navigator)try{navigator.vibrate([400,150,400]);}catch(e){}}
+    if(!document.hidden){const k=Math.min(1,(Date.now()-t0)/30000);
+      if(useAudio&&alarmSounding()){try{a.volume=.5+.5*k;}catch(e){}}else beepTones(.12+.33*k); // si el audio no pudo, el sonido generado
+      if('vibrate' in navigator)try{navigator.vibrate([400,150,400]);}catch(e){}}
     _ringT=setTimeout(tick,1600);};
   tick();
 }
-function alarmStop(){clearTimeout(_ringT);_ringT=null;_ringKind=null;_ringEnd=0;document.getElementById('alarmBox').classList.remove('show');
+function alarmStop(){clearTimeout(_ringT);_ringT=null;_ringKind=null;_ringEnd=0;if(_alAudio)try{_alAudio.pause();}catch(e){}document.getElementById('alarmBox').classList.remove('show');
   try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch(e){}}
 /* «Vale» o «Empezar la rutina»: se apaga, cuenta como vista (no se repite) y, si toca, abre la rutina */
-function alarmAct(go){const k=_ringKind,a=_ringAct;alarmStop();_lastTouch=Date.now();if(k)alarmsSeen([k]);if(go&&a)a();}
+function alarmAct(go){const k=_ringKind,a=_ringAct;alarmStop();_lastTouch=Date.now();if(k==='m'||k==='n')alarmsSeen([k]);if(go&&a)a();}
 /* Vista: el servidor ya no manda las repeticiones de hoy */
 function alarmsSeen(kinds){const n=getNotifCfg(),d=todayLocal();let ch=false;
   kinds.forEach(k=>{const f=k==='m'?'seenM':'seenN';if(n[f]!==d){n[f]=d;ch=true;}});
@@ -1547,7 +1575,7 @@ function alarmsSeen(kinds){const n=getNotifCfg(),d=todayLocal();let ch=false;
 function alarmsSeenOnOpen(){const n=getNotifCfg();if(!n.on||!alarmOn(n))return;const d=new Date(),x=d.getHours()*60+d.getMinutes(),k=[];
   if(n.m&&x>=minsOf(n.m)&&_ringKind!=='m')k.push('m');if(n.n&&x>=minsOf(n.n)&&_ringKind!=='n')k.push('n');if(k.length)alarmsSeen(k);}
 /* El audio solo arranca tras un toque: se prepara en cada toque (si hay alarmas) para que luego pueda pitar sola */
-function audioUnlock(){const n=getNotifCfg();if(!(n.on&&alarmOn(n))&&!pantOn())return;
+function audioUnlock(){const n=getNotifCfg();if(!(n.on&&alarmOn(n))&&!pantOn())return;alarmPrime();
   try{if(!_alarmCtx)_alarmCtx=new(window.AudioContext||window.webkitAudioContext)();if(_alarmCtx.state!=='running')_alarmCtx.resume();}catch(e){}}
 
 /* ── PANTALLA FIJA (Quico en una tablet en la mesa, todo el día) ──
