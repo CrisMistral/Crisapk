@@ -49,8 +49,10 @@ module.exports = async ({ browser, base, fail, ok }) => {
   igual(fail, '«📚 Libros de la biblioteca» rellena el texto y pone 3 semanas', f, { t: 'Devolver los libros de la biblioteca', d: '2026-12-30', on: ['21'] });
   await page.evaluate(() => dcSave());
   const ev = await page.evaluate(() => QCAL.events().map((e) => ({ t: e.t, date: e.date, a: e.a, rem: e.rem, day: e.day, e: e.e, type: e.type })));
-  igual(fail, 'se guarda en el calendario, a las 9, con aviso el día antes, en su día y con 📚', ev, [{ t: 'Devolver los libros de la biblioteca', date: '2026-12-30', a: '09:00', rem: 1440, day: true, e: '📚', type: 'cita' }]);
-  cierto(fail, 'y lo confirma con el día', /📚 Apuntado para el miércoles, 30 de diciembre/.test(await page.textContent('#dcMsg')));
+  igual(fail, 'se guarda en el calendario «para ese día», con aviso el día antes y con 📚 (sin entrar sola en tu día)', ev, [{ t: 'Devolver los libros de la biblioteca', date: '2026-12-30', a: '09:00', rem: 1440, day: false, e: '📚', type: 'cita' }]);
+  igual(fail, 'es «para ese día» (todo el día)', await page.evaluate(() => QCAL.events()[0].due), true);
+  cierto(fail, 'y lo confirma con el día y el aviso', /📚 Apuntado para el miércoles, 30 de diciembre · te aviso el día antes/.test(await page.textContent('#dcMsg')));
+  igual(fail, 'el formulario queda limpio y el foco en «Apuntar»', await page.evaluate(() => [document.getElementById('dcT').value, document.getElementById('dcD').value, document.activeElement.classList.contains('dc-go')]), ['', '', true]);
   cierto(fail, 'y sale en «Lo que tienes apuntado»', /Devolver los libros/.test(await page.textContent('#dcList')));
 
   // una entrega para mañana: emoji solo, aviso hoy a las 9 (también con Quico cerrado)
@@ -59,23 +61,47 @@ module.exports = async ({ browser, base, fail, ok }) => {
   const ent = await page.evaluate(() => QCAL.events().find((e) => /historia/.test(e.t)));
   igual(fail, 'una entrega se reconoce sola (📝) y va a mañana', [ent.e, ent.date], ['📝', '2026-12-10']);
   const aviso = await page.evaluate(() => pushItems().find((x) => /historia/.test(x.t)));
-  cierto(fail, 'el aviso del día antes va en la lista del servidor (hoy a las 9)', !!aviso && new Date(aviso.at).toISOString() === '2026-12-09T08:00:00.000Z' && /Mañana a las 09:00/.test(aviso.t));
+  cierto(fail, `el aviso del día antes va en la lista del servidor (hoy a las 9), sin hora inventada (${aviso && aviso.t})`, !!aviso && new Date(aviso.at).toISOString() === '2026-12-09T08:00:00.000Z' && /^📝 Mañana: Entrega/.test(aviso.t));
 
   // fecha pasada: no
   await page.fill('#dcT', 'Algo pasado'); await page.fill('#dcD', '2026-12-01');
   await page.evaluate(() => dcSave());
   cierto(fail, 'un día que ya pasó: te pide elegir el día', /Elige el día/.test(await page.textContent('#dcMsg')));
 
-  // hoy y «ponerlo en tu día»: entra ya
+  // hoy y «ponerlo en tu día» (lo marca ella): entra ya, sin hora y sin tacharse solo
   await page.fill('#dcT', 'Recoger el carné (prueba)');
-  await page.evaluate(() => { document.getElementById('dcD').value = QCAL.today(); dcSave(); });
+  await page.evaluate(() => { document.getElementById('dcD').value = QCAL.today(); document.getElementById('dcDay').checked = true; dcSave(); });
   cierto(fail, 'para hoy y marcado: entra ya en tu día', await page.evaluate(() => QDIA.items().some((i) => /Recoger el carné/.test(i.t))));
+  cierto(fail, 'y la lista de la hoja se pone al día', /Recoger el carné/.test(await page.textContent('#daySheetList')));
+  await page.clock.setSystemTime(new Date('2026-12-09T10:30:00+01:00')); await page.evaluate(() => renderToday()); // las 10:30
+  const carne = await page.evaluate(() => { const i = QDIA.items().find((x) => /Recoger el carné/.test(x.t)); return { done: QDIA.isDone(i), fila: document.getElementById('today-panel').textContent }; });
+  igual(fail, 'a las 10:30 sigue sin hacer (no se tacha solo por la hora)', carne.done, false);
+  cierto(fail, 'y en «Hoy» sale sin horas', /Recoger el carné/.test(carne.fila) && !/09:00/.test(carne.fila));
+  // apuntado para mañana después de las 9: el aviso pasa a mañana a las 8 (y lo dice)
+  await page.fill('#dcT', 'Entregar la práctica (prueba)');
+  await page.evaluate(() => { dcDays(1); dcSave(); });
+  const tarde = await page.evaluate(() => ({ rem: QCAL.events().find((e) => /práctica/.test(e.t)).rem, msg: document.getElementById('dcMsg').textContent, aviso: pushItems().find((x) => /práctica/.test(x.t)) }));
+  cierto(fail, `después de las 9, para mañana: aviso mañana a las 8 (${tarde.msg})`, tarde.rem === 60 && /a las 8:00/.test(tarde.msg) && !!tarde.aviso && new Date(tarde.aviso.at).toISOString() === '2026-12-10T07:00:00.000Z' && /^📝 Hoy: Entregar/.test(tarde.aviso.t));
+  // cambio de hora: «el día antes» es a la misma hora del día anterior, no 24 h exactas
+  igual(fail, 'con cambio de hora, el aviso del día antes sigue siendo a las 9', await page.evaluate(() => { const st = new Date(2027, 2, 28, 9, 0).getTime(); return new Date(remAt({ st, rem: 1440 })).getHours(); }), 9);
 
   // borrar desde la lista
   await page.evaluate(() => { window.confirm = () => true; const e = QCAL.events().find((x) => /historia/.test(x.t)); dcDel(e.id); });
   cierto(fail, 'se puede borrar desde la lista', !(await page.evaluate(() => QCAL.events().some((x) => /historia/.test(x.t)))));
+  // el calendario lo enseña como «Todo el día»
+  await page.evaluate(() => openModule('modules/calendario.html')); await page.waitForTimeout(700);
+  cierto(fail, 'en el calendario sale «Todo el día», sin horas', /Todo el día/.test(await page.frame({ url: /calendario/ }).evaluate(() => document.body.textContent)));
+  await page.evaluate(() => closeViewer());
   if (errs.length) fail('errores: ' + errs.join(' | '));
   await ctx.close();
+
+  // el botiquín no enseña «Mostrar todo (1)» por la tarjeta que ya no está; Trabajo abre y traduce «Meditar»
+  { const q = await abrir(browser, { lang: 'en', storage: { cris_hidden_v1: JSON.stringify({ botiquin: ['c-calm'] }) } });
+    await q.page.goto(base + 'modules/rescate-emocional.html'); await q.page.waitForTimeout(300);
+    igual(fail, 'sin «Mostrar todo» por una tarjeta que ya no existe', await q.page.evaluate(() => { const b = document.getElementById('subShowAll'); return !b || b.style.display === 'none'; }), true);
+    await q.page.goto(base + 'modules/rutina-diaria.html'); await q.page.waitForTimeout(300);
+    igual(fail, 'en Trabajo, «Meditar» se traduce y tiene adónde ir', await q.page.evaluate(() => [t('m_meditar'), MODFILE.meditar]), ['Meditate', 'rescate-emocional.html#meditaciones']);
+    await q.ctx.close(); }
 
   // en los tres idiomas, sin errores
   for (const lang of ['en', 'fr']) {

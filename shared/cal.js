@@ -4,6 +4,7 @@
    cris_cal_v1 = {
      ev:  [{id, type:'tut'|'cita', t: título, w: con quién, l: dónde, date:'AAAA-MM-DD', a:'HH:MM', b:'HH:MM', rem: min antes,
             e?: emoji propio (📚 libros de la biblioteca, 📝 entrega…; si no, el del tipo), day?: entra sola en «Mi día» ese día,
+            due?: «para ese día» (devolver libros, una entrega): todo el día, sin hora; «a» (9:00) solo sirve para el aviso,
             rep?: {days:[0-6 (0 = domingo)], until?:'AAAA-MM-DD'}  se repite cada semana esos días desde «date»,
             ex?: ['AAAA-MM-DD']  días sueltos que no hay (p. ej. un festivo)}],
      per: [{s:'AAAA-MM-DD', e:'AAAA-MM-DD'|null}]   días de regla (e = null mientras dura),
@@ -30,9 +31,9 @@
 
   /* ── Tutorías y citas ── */
   function occ(e){
-    const st=at(e.date,e.a),en=Math.max(st,at(e.date,e.b||e.a));
+    const st=at(e.date,e.a),en=e.due?at(add(e.date,1))-6e4:Math.max(st,at(e.date,e.b||e.a));
     return {id:'cal:'+e.id,evId:e.id,kind:e.type==='tut'?'tut':'cita',type:e.type,t:e.t||'',w:e.w||'',l:e.l||'',
-      name:(e.t||'')+(e.w?' · '+e.w:''),st,en:en===st?st+30*6e4:en,e:(typeof e.e==='string'&&e.e&&e.e.length<=8?e.e:EMO[e.type])||'📌',color:COL[e.type]||COL.cita,rem:e.rem==null?15:+e.rem};
+      name:(e.t||'')+(e.w?' · '+e.w:''),st,en:en===st?st+30*6e4:en,e:(typeof e.e==='string'&&e.e&&e.e.length<=8?e.e:EMO[e.type])||'📌',color:COL[e.type]||COL.cita,rem:e.rem==null?15:+e.rem,ad:!!e.due};
   }
   const isRep=e=>!!(e&&e.rep&&Array.isArray(e.rep.days)&&e.rep.days.length);
   /* Cada día de una que se repite es su propia cita (id «cal:ID@AAAA-MM-DD»): sirve para «Mi día», avisos y tareas */
@@ -110,7 +111,7 @@
       // solo se olvidan los días que ya no pueden salir (antes del inicio o después de «Hasta»)
       e.ex=[...new Set([...(e.ex||[]),date])].filter(x=>x>=e.date&&!(e.rep&&e.rep.until&&x>e.rep.until)).sort();wr(d);dayRefresh(id);},
     /* Añadir a «Mi día» de hoy (una cita del calendario o una clase) */
-    toDay(o){return window.QDIA?window.QDIA.addTimed({occ:o.id,name:o.name,st:o.st,en:o.en,l:o.l,e:o.kind==='clase'?'🎓':o.e},o.kind==='clase'?'clase':'cita'):0;},
+    toDay(o){return window.QDIA?window.QDIA.addTimed({occ:o.id,name:o.name,st:o.st,en:o.en,l:o.l,e:o.kind==='clase'?'🎓':o.e,ad:!!o.ad},o.kind==='clase'?'clase':'cita'):0;},
     between,
     /* regla */
     periods,stats,ongoing,inPeriod,predicted,predict,
@@ -194,7 +195,7 @@
     syncDay(){
       if(!window.QDIA||!areaOn('calendario'))return 0;
       let n=0;const k=today(),day=new Set(rd().ev.filter(e=>e.day).map(e=>e.id));
-      between(at(k),at(add(k,1))).filter(o=>day.has(o.evId)&&dk(o.st)===k).forEach(o=>{n+=window.QDIA.addTimed({occ:o.id,name:o.name,st:o.st,en:o.en,l:o.l,e:o.e},'cita',true);});
+      between(at(k),at(add(k,1))).filter(o=>day.has(o.evId)&&dk(o.st)===k).forEach(o=>{n+=window.QDIA.addTimed({occ:o.id,name:o.name,st:o.st,en:o.en,l:o.l,e:o.e,ad:!!o.ad},'cita',true);});
       return n;
     }
   };

@@ -1495,7 +1495,7 @@ window.addEventListener('message',function(e){
   function hidden(){try{const o=JSON.parse(localStorage.getItem('cris_hidden_v1')||'{}');return o[AREA]||[];}catch(e){return[];}}
   let showAll=false;
   function apply(){
-    const hid=hidden();
+    const here=new Set([...document.querySelectorAll('[data-sub]')].map(el=>el.getAttribute('data-sub'))),hid=hidden().filter(id=>here.has(id));
     document.querySelectorAll('[data-sub]').forEach(el=>{
       el.style.display=(!showAll&&hid.indexOf(el.getAttribute('data-sub'))>=0)?'none':'';
     });
