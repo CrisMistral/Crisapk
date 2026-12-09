@@ -17,7 +17,7 @@ module.exports = async ({ browser, base, fail }) => {
   for (const lang of ['es', 'en', 'fr']) {
     const { ctx, page, errs } = await reproductor(browser, base, lang);
     await page.evaluate(() => go('meditations'));
-    const lista = await page.evaluate(() => [...document.querySelectorAll('#med-list > *')].map((e) => e.tagName === 'H2' ? '#' : e.querySelector('h3').textContent));
+    const lista = await page.evaluate(() => [...document.querySelectorAll('#med-list > h2, #med-list > .mitem')].map((e) => e.tagName === 'H2' ? '#' : e.querySelector('h3').textContent));
     igual(fail, `${lang}: dos grupos con 5 y 3 meditaciones`, lista.map((x) => (x === '#' ? '#' : '·')).join(''), '#·····#···');
     cierto(fail, `${lang}: todas con nombre`, lista.filter((x) => x !== '#').every((x) => x.length > 2));
     if (errs.length) fail(`${lang}: errores: ` + errs.join(' | '));
