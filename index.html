@@ -1553,12 +1553,12 @@ function alarmRing(kind,title,body,act){
   document.getElementById('tmToast').classList.remove('show');pantTick();
   // en iPhone/iPad, que suene aunque el interruptor de silencio esté puesto (solo mientras pita)
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
-  let useAudio=false;const a=alAudio();
-  if(a)try{a.muted=false;a.currentTime=0;a.volume=.5;const p=a.play();if(p&&p.then)p.then(()=>{useAudio=true;if(!_ringKind)a.pause();}).catch(()=>{});}catch(e){}
+  const a=alAudio();
+  if(a)try{a.muted=false;a.currentTime=0;a.volume=.5;const p=a.play();if(p&&p.then)p.then(()=>{if(!_ringKind)a.pause();}).catch(()=>{});}catch(e){}
   const tick=()=>{if(!_ringKind)return;
     if(Date.now()>=_ringEnd){alarmStop();pantTick();return;} // se calla y se quita (sin darla por vista: siguen las repeticiones)
     if(!document.hidden){const k=Math.min(1,(Date.now()-t0)/30000);
-      if(useAudio&&alarmSounding()){try{a.volume=.5+.5*k;}catch(e){}}else beepTones(.12+.33*k); // si el audio no pudo, el sonido generado
+      if(alarmSounding()){try{a.volume=.5+.5*k;}catch(e){}}else beepTones(.12+.33*k); // mientras el audio no suena (o si no pudo), el sonido generado
       if('vibrate' in navigator)try{navigator.vibrate([400,150,400]);}catch(e){}}
     _ringT=setTimeout(tick,1600);};
   tick();
