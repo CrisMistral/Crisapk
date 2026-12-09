@@ -325,6 +325,18 @@ html.calm #alarmBox .al-emo{animation:none;}
 /* ── Quokka asomado agarrando el panel ── */
 .quokka-peek{display:flex;justify-content:center;margin-bottom:-30px;position:relative;z-index:1;}
 .quokka-peek img{display:block;filter:drop-shadow(0 4px 10px rgba(93,64,55,.18));}
+/* Tablet apaisada (la «pantalla fija» en la mesa): Quico y el saludo a la izquierda, tu día a la derecha y a la vista
+   sin bajar. En el móvil (y la tablet en vertical) no cambia nada */
+@media (min-width:820px) and (orientation:landscape){
+  #dashboard{max-width:1000px;display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:32px;align-items:start;padding-top:18px;}
+  #dashboard>.hero{grid-column:1;grid-row:1;padding-top:52px;}
+  #dashboard>.perso-card{grid-column:1;grid-row:2;margin:10px 0 6px;}
+  #dashboard>.quokka-zone{grid-column:1;grid-row:3;}
+  #dashboard>.quokka-peek{grid-column:1;grid-row:4;margin-bottom:0;}
+  #dashboard>.quokka-peek img{content:url('quico/quico_happy.png');width:150px;height:auto;} /* de cuerpo entero (ya no se asoma tras el panel) */
+  #dashboard>.tp-wrap{grid-column:2;grid-row:1 / span 4;}
+  #dashboard .quico-paws{display:none;}
+}
 /* Manitas de Quico agarrando el borde del panel (delante del panel) */
 .quico-paws{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:150px;z-index:3;pointer-events:none;}
 .quico-paws svg{display:block;width:100%;filter:drop-shadow(0 2px 3px rgba(93,64,55,.16));}
@@ -525,7 +537,7 @@ body.mod-open #menuBtn{display:none;}
 <script src="shared/dia.js?v=120"></script>
 <script src="shared/clases.js?v=122"></script>
 <script src="shared/cal.js?v=124"></script>
-<script src="shared/sync.js?v=119"></script>
+<script src="shared/sync.js?v=120"></script>
 <script src="shared/avisos.js?v=119"></script>
 </head>
 <body>
@@ -1263,6 +1275,7 @@ function dcSave(){
   msg.textContent=t('dc_ok',{e,d:dcFmt(date)})+' · '+(!want?t('dc_rem_no'):off?t('dc_rem_off'):rem===1440?t('dc_rem_1'):rem===60?t('dc_rem_60'):t('dc_rem_late'));
   dcRenderList();
   const go=document.querySelector('#dayCal .dc-go');if(go)try{go.focus({preventScroll:true});}catch(err){}
+  try{msg.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(err){} // la confirmación, a la vista (en el móvil queda abajo)
 }
 /* Lo que tiene apuntado con fecha (las próximas, sueltas): para verlo de un vistazo y borrar lo que ya no toca */
 function dcRenderList(){
@@ -1669,7 +1682,8 @@ function alarmTry(){alarmPrime();alarmRing('t',t('al_try_t'),t('notif_alarm'));}
 function alarmRing(kind,title,body,act){
   alarmStop();_ringKind=kind;_ringAct=act||null;const t0=Date.now();_ringEnd=t0+5*60e3;
   document.getElementById('alEmo').textContent=kind==='n'?'🌙':'⏰';
-  document.getElementById('alT').textContent=title;document.getElementById('alB').textContent=body||'';
+  // el emoji grande ya va arriba: el título sin el suyo (no «🌙 🌙 Hora de…»)
+  document.getElementById('alT').textContent=String(title).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'');document.getElementById('alB').textContent=body||'';
   const go=document.getElementById('alGo');go.hidden=!act;go.textContent=t('al_go_n');
   const box=document.getElementById('alarmBox');box.classList.toggle('solo',!act);box.classList.add('show');
   document.getElementById('tmToast').classList.remove('show');pantTick();
@@ -1739,7 +1753,8 @@ function homeTick(){
   // «en 25 min» de las clases: se repinta una vez por minuto
   const mn=Math.floor(Date.now()/6e4);
   if(mn!==_clsMin){_clsMin=mn;if(!document.hidden&&!document.body.classList.contains('mod-open')&&((window.QCLASES&&QCLASES.hasData())||(window.QCAL&&QCAL.events().length)))renderToday();}
-  if(todayLocal()!==_shownDay){renderToday();return;}
+  // día nuevo: el panel en blanco y, si hay un módulo abierto (calendario, clases…), que se ponga al día cuando no moleste
+  if(todayLocal()!==_shownDay){if(document.body.classList.contains('mod-open'))_modStale=true;renderToday();return;}
   const tm=QDIA.timer(),modOpen=document.body.classList.contains('mod-open');
   if(!tm){if(!modOpen&&document.querySelector('#today-panel .tp-run'))renderToday();return;}
   const left=tm.end-Date.now();
@@ -2135,6 +2150,21 @@ function modRefresh(){
   _modStale=false;try{const l=document.getElementById('moduleFrame').contentWindow.location;l.replace(l.pathname+l.search);}catch(e){}
 }
 setInterval(modRefresh,5000);
+/* ── VERSIÓN NUEVA (sobre todo la tablet en pantalla fija, abierta días seguidos) ──
+   Cada hora, con Quico a la vista, mira el CACHE_NAME publicado; si cambió desde que se abrió esta página, recarga
+   cuando no moleste: sin módulo, hoja del día ni menú abiertos, sin alarma pitando ni temporizador, sin escribir,
+   tras 3 min sin tocarla y nunca en los 15 min alrededor de una alarma (si no, la alarma no pitaría en pantalla). */
+var _verAtLoad=null,_verNew=false;
+async function verGet(){try{const r=await fetch('service-worker.js',{cache:'no-store'});if(!r.ok)return null;const m=(await r.text()).match(/CACHE_NAME\s*=\s*'([^']+)'/);return m?m[1]:null;}catch(e){return null;}}
+setTimeout(()=>verGet().then(v=>{_verAtLoad=v;}),8000);
+setInterval(()=>{if(document.hidden||_verNew||!_verAtLoad||navigator.onLine===false)return;verGet().then(v=>{if(v&&v!==_verAtLoad)_verNew=true;});},60*60e3);
+function nearAlarm(){const n=getNotifCfg();if(!n.on||!alarmOn(n))return false;const d=new Date(),x=d.getHours()*60+d.getMinutes();
+  return [n.m,n.n].some(h=>{if(!h)return false;const a=minsOf(h);let dd=Math.abs(x-a);dd=Math.min(dd,1440-dd);return dd<=15;});}
+function verSafe(){const ae=document.activeElement;
+  return _verNew&&!document.hidden&&!document.body.classList.contains('mod-open')&&!_ringKind&&!(window.QDIA&&QDIA.timer())
+    &&!document.getElementById('daySheet').classList.contains('open')&&!document.getElementById('drawer').classList.contains('open')
+    &&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))&&Date.now()-_lastTouch>3*60e3&&!nearAlarm();}
+setInterval(()=>{if(verSafe()){if(window.QSYNC&&QSYNC.linked()&&QSYNC.pending())QSYNC.flush();setTimeout(()=>location.reload(),1500);_verNew=false;}},30e3);
 function importData(file){
   if(!file)return;const r=new FileReader();
   r.onload=()=>{let o;try{o=JSON.parse(r.result);}catch(e){o=null;}

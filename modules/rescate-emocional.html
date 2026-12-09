@@ -1267,7 +1267,9 @@ async function audLoadIndex(){
   AUD=await fresh;if(!AUD)AUD={err:1,groups:[],items:[]};return AUD;
 }
 function audPos(){try{return JSON.parse(localStorage.getItem(AUD_POS)||'{}')||{};}catch(e){return {};}}
-function audSavePos(){if(!AUD_CUR||!_audEl||!_audEl.src)return;const p=audPos(),t=Math.floor(_audEl.currentTime||0);
+/* Solo con el audio de verdad cargado (readyState ≥ 1) y siendo el que se ve: al cambiar de audio, la pausa del anterior
+   llega un instante después y, si no, apuntaría el 0:00 del nuevo y se perdería por dónde iba */
+function audSavePos(){if(!AUD_CUR||!_audEl||!_audEl.src||_audEl._id!==AUD_CUR.id||_audEl.readyState<1)return;const p=audPos(),t=Math.floor(_audEl.currentTime||0);
   if(_audEl.ended||t<5||t>AUD_CUR.dur-10)delete p[AUD_CUR.id];else p[AUD_CUR.id]=t;try{localStorage.setItem(AUD_POS,JSON.stringify(p));}catch(e){}}
 function audMmss(x){x=Math.max(0,Math.floor(x||0));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0');}
 function audListHtml(){
@@ -1329,10 +1331,11 @@ async function audLoad(it){
   if(my!==_audBusy||S.view!=='audio')return;
   if(!_audEl){_audEl=new Audio();_audEl.preload='auto';
     _audEl.addEventListener('timeupdate',()=>{const b=document.getElementById('aud-bar'),c=document.getElementById('aud-cur');if(b&&document.activeElement!==b)b.value=Math.floor(_audEl.currentTime);if(c)c.textContent=audMmss(_audEl.currentTime);});
-    _audEl.addEventListener('play',()=>audRender());_audEl.addEventListener('pause',()=>{audSavePos();audRender();});
+    _audEl.addEventListener('play',()=>audRender());_audEl.addEventListener('pause',()=>{if(_audEl.readyState<1)return;audSavePos();audRender();});
     _audEl.addEventListener('ended',()=>{audSavePos();markCalmaDone();markMeditarDone();beep(700,.3);audRender();});}
+  if(_audEl.src&&!_audEl.paused)_audEl.pause();
   if(_audUrl)URL.revokeObjectURL(_audUrl);_audUrl=URL.createObjectURL(blob);
-  _audEl.src=_audUrl;_audEl._id=it.id;
+  _audEl._id=null;_audEl.src=_audUrl;_audEl._id=it.id;
   const p=audPos()[it.id];if(p){const go2=()=>{try{_audEl.currentTime=p;}catch(e){}};if(_audEl.readyState>=1)go2();else _audEl.addEventListener('loadedmetadata',go2,{once:true});}
   audRender(p?t('aud_resume',{t:audMmss(p)}):t('aud_ready'));
   if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:audTx(it.t),artist:'Quico',artwork:[{src:'../icons/icon-512.png',sizes:'512x512',type:'image/png'}]});

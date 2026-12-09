@@ -24,6 +24,14 @@ module.exports = async ({ browser, base, fail, ok }) => {
     cierto(fail, `${lang}: la lista no habla de dos rondas`, !/×2 (rondas|rounds|tours)|2 (rondas|rounds|tours)/.test(txt));
     const lbl = await page.evaluate(() => secLabel(CUR.items.find((x) => x.sec === 'main')));
     cierto(fail, `${lang}: en la sesión no pone «Ronda 1 de 1» (${lbl})`, !/1 (de|of|sur) 1/.test(lbl.split('·')[0]));
+    if (lang === 'es') {
+      // silenciar el ejercicio: solo aquí y en este aparato (los ajustes que viajan con la cuenta no cambian)
+      const m = await page.evaluate(() => { const antes = localStorage.getItem('cris_cfg'); xsToggleMute(); const r = { mudo: !__allow('voice') && !__allow('sound'), local: localStorage.getItem('cris_hiit_mute'), cfg: localStorage.getItem('cris_cfg') === antes };
+        xsToggleMute(); r.vuelve = __allow('voice') && __allow('sound') && localStorage.getItem('cris_hiit_mute') === null; return r; });
+      igual(fail, 'silenciar el ejercicio no toca los ajustes que viajan, y se puede deshacer', m, { mudo: true, local: '1', cfg: true, vuelve: true });
+      const viejo = await page.evaluate(() => { localStorage.setItem('cris_cfg', JSON.stringify({ voice: false, sound: false, _aud: { voice: true, sound: true } })); xsToggleMute(); const c = JSON.parse(localStorage.getItem('cris_cfg')); return [c.voice, c.sound, '_aud' in c]; });
+      igual(fail, 'un silencio de antes (guardado en los ajustes) se quita con el mismo botón', viejo, [true, true, false]);
+    }
     if (lang === 'es') ok(`sesiones de ${r.map((d) => d.mins).join(', ')} min`);
     if (errs.length) fail(`${lang}: errores: ` + errs.join(' | '));
     await ctx.close();
