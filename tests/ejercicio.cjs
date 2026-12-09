@@ -13,6 +13,12 @@ module.exports = async ({ browser, base, fail, ok }) => {
     r.forEach((d, i) => {
       igual(fail, `${lang}: día ${i + 1}, el circuito se hace una vez`, [d.main, d.rondas, d.rep], [d.slots, [1], false]);
     });
+    // con una sola ronda, lo que se hace con un lado se hace a la derecha y luego a la izquierda en el mismo ejercicio
+    const lados = await page.evaluate(() => ['lunge', 'lunge_short', 'lunge_knee', 'deadbug_easy', 'birddog_easy', 'birddog_crunch', 'bridge1leg', 'floordip_leg', 'donkey', 'sldl', 'sideplank']
+      .filter((id) => EX[id].sd !== 2));
+    igual(fail, `${lang}: los ejercicios de un solo lado se hacen a los dos lados`, lados, []);
+    const zancada = await page.evaluate(() => { localStorage.setItem('cris_calis_level', '1'); const d = buildDay(0); return d.items.find((x) => x.id === 'lunge'); });
+    igual(fail, `${lang}: la zancada (lunes, nivel medio) va derecha e izquierda en el mismo ejercicio`, zancada && zancada.sides, 2);
     await page.evaluate(() => openDay(0));
     const txt = await page.textContent('#ex-list');
     cierto(fail, `${lang}: la lista no habla de dos rondas`, !/×2 (rondas|rounds|tours)|2 (rondas|rounds|tours)/.test(txt));

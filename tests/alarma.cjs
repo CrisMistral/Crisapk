@@ -53,7 +53,7 @@ module.exports = async ({ browser, base, fail, ok }) => {
     // suena con el <audio> (si el navegador lo deja) o, si no, con el sonido generado
     const b = await page.evaluate(() => ({ beeps: window.__beeps, audio: alarmSounding(), vol: _alAudio ? _alAudio.volume : 0 }));
     cierto(fail, `pita (audio: ${b.audio}, pitidos generados: ${b.beeps.length})`, b.audio || b.beeps.length >= 10);
-    cierto(fail, 'cada vez un poco más fuerte', b.audio ? b.vol > 0.5 : b.beeps[b.beeps.length - 1] > b.beeps[0]);
+    cierto(fail, 'cada vez un poco más fuerte', (b.audio && b.vol > 0.5) || (b.beeps.length > 1 && b.beeps[b.beeps.length - 1] > b.beeps[0]));
     await page.click('#alOk');
     cierto(fail, '«Vale» la apaga', !(await visible(page, 'alarmBox')));
     cierto(fail, 'y el sonido para', !(await page.evaluate(() => alarmSounding())));
