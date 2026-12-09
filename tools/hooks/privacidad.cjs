@@ -30,7 +30,7 @@ const REGLAS = [
   ['enlace de un calendario (Google)', /calendar\.google\.com\/calendar\/(?:ical|embed)\S*?(?:@|private-|src=)/i],
   ['enlace de un calendario publicado (iCloud)', /(?<![\w-])[\w-]{1,63}\.icloud\.com\/published\/\S+/i],
   ['enlace de calendario webcal://', /\bwebcals?:\/\/\S{10,}/i],
-  ['enlace de configuración con datos personales (#clases=, #calendario=, #setup=)', /#(?:clases|calendario|setup)=[A-Za-z0-9_\-+\/%]{40,}/],
+  ['enlace de configuración con datos personales (#clases=, #calendario=, #setup=) o la llave de sus audios (#audios=)', /#(?:clases|calendario|setup|audios)=[A-Za-z0-9_\-+\/%.]{40,}/],
   ['bloque de datos codificado en base64 (suele ser un enlace de configuración o un token)', /\beyJ[A-Za-z0-9_\-+\/]{100,}/],
   ['contenido de un calendario (.ics)', /^\s*BEGIN:VCALENDAR\s*$/, 'tests/'],
   ['copia de seguridad de Quico', /"app"\s*:\s*"quico"|"cris_\w+"\s*:/],
@@ -69,7 +69,7 @@ function revisarLineas(lineas) {
   // enlaces de configuración partidos en trozos ('#clases=' + 'eyJ…' + …)
   for (const [f, ls] of Object.entries(porArchivo)) {
     const junto = ls.join('').replace(/['"`+\s]/g, '');
-    const m = junto.match(/#(?:clases|calendario|setup)=[A-Za-z0-9_\-%]{60,}/);
+    const m = junto.match(/#(?:clases|calendario|setup|audios)=[A-Za-z0-9_\-%.]{60,}/);
     if (m && !h.some((x) => x.startsWith(f + ':') && x.includes('configuración'))) h.push(`${f} · enlace de configuración con datos, partido en trozos (${tapar(m[0])})`);
   }
   return [...new Set(h)];

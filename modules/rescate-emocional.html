@@ -146,6 +146,16 @@ body{font-family:'Outfit',sans-serif;background:var(--mint);min-height:100vh;col
 .minfo h3{font-size:.95rem;font-weight:700;color:var(--teal-dark)}
 .minfo p{font-size:.78rem;color:var(--teal);margin-top:2px}
 .minfo p.msub{color:var(--teal-dark);font-size:.8rem}
+.aud-card{background:rgba(255,255,255,.82);border:2px solid var(--mint-mid);border-radius:20px;padding:20px 16px;text-align:center}
+.aud-ico{font-size:3.2rem;line-height:1}
+.aud-desc{font-size:.9rem;color:var(--teal-dark);margin:10px 0 4px}
+.aud-st{font-size:.8rem;color:var(--teal);min-height:1.2em;margin:6px 0}
+.aud-play{width:96px;height:96px;border-radius:50%;border:none;background:var(--teal);color:#fff;font-size:2.4rem;cursor:pointer;margin:8px auto;display:flex;align-items:center;justify-content:center}
+.aud-play:disabled{opacity:.45}
+.aud-bar{width:100%;margin:10px 0 2px;accent-color:var(--teal)}
+.aud-time{display:flex;justify-content:space-between;font-size:.78rem;color:var(--teal-dark);font-variant-numeric:tabular-nums}
+.aud-row{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.aud-row button{min-width:88px;min-height:48px;border-radius:14px;border:2px solid var(--mint-mid);background:#fff;color:var(--teal-dark);font-family:inherit;font-weight:800;font-size:.9rem;cursor:pointer}
 .mgroup{font-size:.78rem;font-weight:800;color:var(--teal-dark);text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 0}
 .mgroup:first-child{margin-top:0}
 .sprow{display:flex;gap:8px;margin-bottom:18px}
@@ -320,6 +330,16 @@ body{font-family:'Outfit',sans-serif;background:var(--mint);min-height:100vh;col
 </div>
 </div>
 
+<div id="v-audio" class="screen">
+<div class="mw">
+  <div class="topbar">
+    <button class="back" onclick="audLeave()">←</button>
+    <h1 id="aud-title"></h1>
+  </div>
+  <div id="aud-content"></div>
+</div>
+</div>
+
 <div id="v-anniversary" class="screen">
 <div class="mw">
   <div class="topbar">
@@ -364,7 +384,7 @@ const UI={
    emo_start:'Empezar:',emo_other:'← Elegir otra emoción',
    find_q:'¿Qué notas en tu cuerpo ahora mismo?',find_hint:'Elige lo que más se acerca, no tiene que ser exacto',
    find_maybe:'Puede que estés sintiendo...',find_retry:'← Intentarlo de nuevo',
-   med_steps:'pasos · avanza sola con voz',med_g_calma:'Para calmarte',med_g_tib:'Práctica budista tibetana',med_done_t:'Meditación completada',med_list:'← Lista',med_repeat:'Repetir',
+   med_steps:'pasos · avanza sola con voz',med_g_calma:'Para calmarte',med_g_tib:'Práctica budista tibetana',aud_h:'Tus audios',aud_loading:'Cargando tus audios…',aud_err:'No he podido traer tus audios. Prueba con conexión a internet.',aud_dl:'Descargando… {p} %',aud_ready:'Listo · también sin conexión',aud_resume:'Sigues donde lo dejaste ({t})',aud_restart:'↺ Desde el principio',aud_play:'Escuchar',aud_pause:'Pausa',aud_back:'−15 s',aud_fwd:'+15 s',aud_screen:'Puedes apagar la pantalla: sigue sonando.',med_done_t:'Meditación completada',med_list:'← Lista',med_repeat:'Repetir',
    breath_hint:'🌬️ Respira con el círculo · {b}',breath_hold:'Inhala {i} · mantén {h} · exhala {o}',breath_simple:'Inhala {i} · exhala {o}',
    min_word:'min'},
  en:{c_pp_t:'HORMONAL REVOLUTION',c_pp_s:'For the hard days after having your baby',pp_h:'Hormonal revolution',pp_intro:'Becoming a mother shakes everything: your body, hormones, sleep and identity. Hard days are very common and say nothing bad about you. Here you’ll find help for right now and some information to understand what’s happening.',pp_now:'For right now',pp_know:'To understand what’s happening',pp_k1_h:'Matrescence',pp_k1:'Becoming a mother is a transition as big as adolescence: your body, hormones, identity and daily life all change. It’s normal to feel love, tiredness, fear and longing for your old life all at once.',pp_k2_h:'Hormones and sleep',pp_k2:'After birth, oestrogen and progesterone drop sharply and sleep comes in pieces. Together they can bring tearful, sad days, especially in the first weeks.',pp_k3_h:'Your mind elsewhere',pp_k3:'Your attention reorganises around the baby and the mental load grows. Slips are normal and don’t mean you’ve lost ability. Sharing tasks and writing things down helps a lot.',pp_k4_h:'Your nervous system',pp_k4:'After giving birth, the body often shifts from calm mode to alert mode: hormones change, sleep is broken and you’re listening out for every sound your baby makes. That’s why anxiety shows up in the body: a racing heart, short breaths, a tight chest or not being able to relax. It doesn’t mean something is wrong with you: your nervous system is trying to protect your baby. Calming the body first, with your breath, your voice or touch, helps it settle back down.',pp_more_h:'When to ask for help?',pp_more:'<p>In the first days, many mothers have tearful, sad moments that usually pass on their own within about two weeks.</p><p><b>Talk to your midwife, doctor or a perinatal psychologist if:</b></p><ul><li>the low mood lasts more than two weeks, most of the day</li><li>you no longer enjoy almost anything</li><li>you can’t sleep even when the baby sleeps</li><li>you feel worthless or guilty most of the time</li><li>it’s hard to look after yourself or your baby</li></ul><p>Postpartum depression affects almost 1 in 6 mothers and it can be treated. Asking for help doesn’t make you a worse mother. Your midwife can give you a short questionnaire, the Edinburgh scale, to see how you’re doing.</p><p><b>Get help now (emergency number)</b> if you think about hurting yourself or fear hurting the baby, or if you notice confusion or see or hear things others don’t.</p>',pp_read:'To learn more: “Neuromaternal” by Susana Carmona (Ediciones B, 2024, in Spanish).',crisis_h:'Would you like to talk to someone?',crisis_p:'There are people who will listen, free and at any hour:',crisis_note:'Quico keeps you company, but it doesn’t replace a mental health professional.',home_h:'Emotional Kit 🧰',home_p:'What do you need right now?',
@@ -381,7 +401,7 @@ const UI={
    emo_start:'Start:',emo_other:'← Choose another emotion',
    find_q:'What do you notice in your body right now?',find_hint:'Pick what’s closest, it doesn’t have to be exact',
    find_maybe:'You might be feeling...',find_retry:'← Try again',
-   med_steps:'steps · advances on its own with voice',med_g_calma:'To help you calm down',med_g_tib:'Tibetan Buddhist practice',med_done_t:'Meditation complete',med_list:'← List',med_repeat:'Repeat',
+   med_steps:'steps · advances on its own with voice',med_g_calma:'To help you calm down',med_g_tib:'Tibetan Buddhist practice',aud_h:'Your recordings',aud_loading:'Loading your recordings…',aud_err:'I couldn’t fetch your recordings. Try with an internet connection.',aud_dl:'Downloading… {p} %',aud_ready:'Ready · also offline',aud_resume:'You continue where you left off ({t})',aud_restart:'↺ From the start',aud_play:'Listen',aud_pause:'Pause',aud_back:'−15 s',aud_fwd:'+15 s',aud_screen:'You can turn the screen off: it keeps playing.',med_done_t:'Meditation complete',med_list:'← List',med_repeat:'Repeat',
    breath_hint:'🌬️ Breathe with the circle · {b}',breath_hold:'Inhale {i} · hold {h} · exhale {o}',breath_simple:'Inhale {i} · exhale {o}',
    min_word:'min'},
  fr:{c_pp_t:'RÉVOLUTION HORMONALE',c_pp_s:'Pour les jours difficiles après la naissance de ton bébé',pp_h:'Révolution hormonale',pp_intro:'Devenir mère bouscule tout : le corps, les hormones, le sommeil, l’identité. Les jours difficiles sont très fréquents et ne disent rien de mal sur toi. Tu trouveras ici de l’aide pour tout de suite et quelques infos pour comprendre ce qui t’arrive.',pp_now:'Pour tout de suite',pp_know:'Pour comprendre ce qui t’arrive',pp_k1_h:'Matrescence',pp_k1:'Devenir mère est une transition aussi grande que l’adolescence : le corps, les hormones, l’identité et le quotidien changent. C’est normal de ressentir à la fois de l’amour, de la fatigue, de la peur et la nostalgie de ta vie d’avant.',pp_k2_h:'Hormones et sommeil',pp_k2:'Après l’accouchement, les œstrogènes et la progestérone chutent brutalement et le sommeil est en miettes. Ensemble, ils peuvent amener des jours de larmes et de tristesse, surtout les premières semaines.',pp_k3_h:'La tête ailleurs',pp_k3:'Ton attention se réorganise autour du bébé et la charge mentale augmente. Les oublis sont normaux et ne veulent pas dire que tu as perdu tes capacités. Partager les tâches et tout noter soulage beaucoup.',pp_k4_h:'Ton système nerveux',pp_k4:'Après l’accouchement, le corps passe souvent du mode calme au mode alerte : les hormones changent, le sommeil est haché et tu guettes chaque bruit de ton bébé. C’est pour ça que l’anxiété se sent dans le corps : cœur qui s’emballe, souffle court, poitrine serrée ou impossibilité de te détendre. Ça ne veut pas dire que quelque chose ne va pas chez toi : ton système nerveux essaie de protéger ton bébé. Calmer d’abord le corps, avec la respiration, la voix ou le toucher, l’aide à revenir au calme.',pp_more_h:'Quand demander de l’aide ?',pp_more:'<p>Les premiers jours, beaucoup de mères ont des moments de larmes et de tristesse qui passent en général tout seuls en deux semaines environ.</p><p><b>Parles-en à ta sage-femme, ton médecin ou une psychologue périnatale si :</b></p><ul><li>le moral bas dure plus de deux semaines, presque toute la journée</li><li>tu ne prends plus plaisir à presque rien</li><li>tu n’arrives pas à dormir même quand le bébé dort</li><li>tu te sens inutile ou coupable presque tout le temps</li><li>c’est difficile de prendre soin de toi ou de ton bébé</li></ul><p>La dépression post-partum touche près d’1 mère sur 6 et elle se soigne. Demander de l’aide ne fait pas de toi une moins bonne mère. Ta sage-femme peut te proposer un court questionnaire, l’échelle d’Édimbourg, pour voir comment tu vas.</p><p><b>Demande de l’aide maintenant (112)</b> si tu penses à te faire du mal ou crains d’en faire au bébé, ou si tu remarques de la confusion ou vois ou entends des choses que les autres ne perçoivent pas.</p>',pp_read:'Pour en savoir plus : « Neuromaternal » de Susana Carmona (Ediciones B, 2024, en espagnol).',crisis_h:'Tu as envie de parler à quelqu’un ?',crisis_p:'Des personnes t’écoutent, gratuitement et à toute heure :',crisis_note:'Quico t’accompagne, mais ne remplace pas une ou un professionnel de santé mentale.',home_h:'Trousse Émotionnelle 🧰',home_p:'De quoi as-tu besoin maintenant ?',
@@ -398,7 +418,7 @@ const UI={
    emo_start:'Commencer :',emo_other:'← Choisir une autre émotion',
    find_q:'Que remarques-tu dans ton corps là, maintenant ?',find_hint:'Choisis ce qui se rapproche le plus, ça n’a pas à être exact',
    find_maybe:'Tu ressens peut-être...',find_retry:'← Réessayer',
-   med_steps:'étapes · avance toute seule avec la voix',med_g_calma:'Pour te calmer',med_g_tib:'Pratique bouddhiste tibétaine',med_done_t:'Méditation terminée',med_list:'← Liste',med_repeat:'Répéter',
+   med_steps:'étapes · avance toute seule avec la voix',med_g_calma:'Pour te calmer',med_g_tib:'Pratique bouddhiste tibétaine',aud_h:'Tes audios',aud_loading:'Chargement de tes audios…',aud_err:'Je n’ai pas pu récupérer tes audios. Essaie avec une connexion internet.',aud_dl:'Téléchargement… {p} %',aud_ready:'Prêt · aussi hors connexion',aud_resume:'Tu reprends là où tu t’étais arrêtée ({t})',aud_restart:'↺ Depuis le début',aud_play:'Écouter',aud_pause:'Pause',aud_back:'−15 s',aud_fwd:'+15 s',aud_screen:'Tu peux éteindre l’écran : ça continue.',med_done_t:'Méditation terminée',med_list:'← Liste',med_repeat:'Répéter',
    breath_hint:'🌬️ Respire avec le cercle · {b}',breath_hold:'Inspire {i} · retiens {h} · expire {o}',breath_simple:'Inspire {i} · expire {o}',
    min_word:'min'}
 };
@@ -1049,6 +1069,7 @@ function stopTimer(){_speakSeq++;if(timerInterval){clearInterval(timerInterval);
 
 function go(view){
   stopTimer();releaseAwake();
+  if(view!=='audio'&&S.view==='audio')audStop();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('v-'+view).classList.add('active');
   S.view=view;
@@ -1202,7 +1223,8 @@ function renderFind(){
 function findPick(i){beep(400,0.1);vibrate(30);S.findMatches=BODY_OPTIONS[i].ids;S.findStep=1;renderFind();}
 
 function renderMedList(){
-  document.getElementById('med-list').innerHTML=[['calma','med_g_calma'],['tib','med_g_tib']].map(([g,k])=>{
+  if(audCfg()&&!AUD&&!audLoadIndex._p)audLoadIndex._p=audLoadIndex().then(m=>{audLoadIndex._p=null;if(m&&S.view==='meditations')renderMedList();});
+  document.getElementById('med-list').innerHTML=audListHtml()+[['calma','med_g_calma'],['tib','med_g_tib']].map(([g,k])=>{
     const l=MEDITATIONS.filter(m=>m.g===g);if(!l.length)return '';
     return `<h2 class="mgroup">${t(k)}</h2>`+l.map(m0=>{const m=medL(m0);return`
     <button class="mitem" onclick="startMed(${m.id})">
@@ -1210,6 +1232,109 @@ function renderMedList(){
       <div class="minfo"><h3>${m.name}</h3>${m.sub?`<p class="msub">${m.sub}</p>`:''}<p>${medDur(m)} · ${m.steps.length} ${t('med_steps')}</p></div>
     </button>`;}).join('');}).join('');
 }
+/* ── TUS AUDIOS: grabaciones de meditación guiada que ella tiene ──
+   No están en el repositorio (es público y son grabaciones de otra persona): están CIFRADAS en el servidor de Quico
+   (el mismo almacén que la cuenta, que solo guarda paquetes ilegibles). La llave solo está en el enlace que se le dio
+   a ella (…#audios=<índice>.<llave>) y se guarda en cris_medaudio_v1 = {m, k}, que viaja cifrado con la cuenta (así
+   la tablet también los tiene). El índice (títulos, para qué es cada uno, sus trozos) y cada audio se descifran aquí;
+   lo descargado queda en este aparato (IndexedDB «quico-audio») para escucharlo sin conexión.
+   Sin wake lock a propósito: un <audio> sigue sonando con la pantalla apagada, y para meditar no hace falta luz.
+   Se recuerda por dónde iba cada uno (cris_medaudio_pos, al pausar o salir). */
+const AUD_API=/(^|\.)github\.io$/.test(location.hostname)?'https://fantastic-arithmetic-ef000d.netlify.app/api/sync':'../api/sync';
+const AUD_K='cris_medaudio_v1',AUD_POS='cris_medaudio_pos';
+let AUD=null,AUD_CUR=null,_audEl=null,_audUrl=null,_audBusy=0;
+function audCfg(){try{const c=JSON.parse(localStorage.getItem(AUD_K)||'null');return c&&/^[0-9a-f]{64}$/.test(c.m)&&/^[A-Za-z0-9_-]{43}$/.test(c.k)?c:null;}catch(e){return null;}}
+function audTx(o){return o?(o[crisLang()]||o.es||''):'';}
+function audEsc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function audDb(){return new Promise((res,rej)=>{const r=indexedDB.open('quico-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function audGet(k){try{const d=await audDb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined);});}catch(e){return undefined;}}
+async function audPut(k,v){try{const d=await audDb();await new Promise(res=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=res;tx.onabort=res;});}catch(e){}}
+const audUnb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
+function audB64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+async function audKey(c){return crypto.subtle.importKey('raw',audUnb64u(c.k),'AES-GCM',false,['decrypt']);}
+async function audFetch(id){
+  const r=await fetch(AUD_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({a:'get',k:id}),cache:'no-store'});
+  if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j||!j.ct)throw new Error('missing');return j;
+}
+async function audDec(key,p){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:audB64(p.iv)},key,audB64(p.ct)));}
+/* El índice: el guardado aquí al momento y, si hay red, el del servidor por detrás (por si se añadieron audios) */
+async function audLoadIndex(){
+  const c=audCfg();if(!c){AUD=null;return null;}
+  const ck='man:'+c.m,saved=await audGet(ck);
+  const fresh=(async()=>{try{const key=await audKey(c),man=JSON.parse(new TextDecoder().decode(await audDec(key,await audFetch(c.m))));
+    if(man&&Array.isArray(man.items)){await audPut(ck,man);return man;}}catch(e){}return null;})();
+  if(saved&&Array.isArray(saved.items)){AUD=saved;fresh.then(m=>{if(m&&JSON.stringify(m)!==JSON.stringify(AUD)){AUD=m;if(S.view==='meditations')renderMedList();}});return AUD;}
+  AUD=await fresh;if(!AUD)AUD={err:1,groups:[],items:[]};return AUD;
+}
+function audPos(){try{return JSON.parse(localStorage.getItem(AUD_POS)||'{}')||{};}catch(e){return {};}}
+function audSavePos(){if(!AUD_CUR||!_audEl||!_audEl.src)return;const p=audPos(),t=Math.floor(_audEl.currentTime||0);
+  if(_audEl.ended||t<5||t>AUD_CUR.dur-10)delete p[AUD_CUR.id];else p[AUD_CUR.id]=t;try{localStorage.setItem(AUD_POS,JSON.stringify(p));}catch(e){}}
+function audMmss(x){x=Math.max(0,Math.floor(x||0));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0');}
+function audListHtml(){
+  if(!audCfg())return '';
+  if(!AUD)return `<h2 class="mgroup">🎧 ${t('aud_h')}</h2><p class="aud-st" style="margin:6px 4px">${t('aud_loading')}</p>`;
+  if(AUD.err)return `<h2 class="mgroup">🎧 ${t('aud_h')}</h2><p class="aud-st" style="margin:6px 4px">${t('aud_err')}</p>`;
+  const pos=audPos();
+  return (AUD.groups||[]).map(g=>{const l=AUD.items.filter(i=>i.g===g.id);if(!l.length)return '';
+    return `<h2 class="mgroup">🎧 ${audEsc(audTx(g.t))}</h2>`+l.map(i=>`
+    <button class="mitem" onclick="audOpen('${audEsc(i.id)}')">
+      <span class="mico">${audEsc(i.e||'🎧')}</span>
+      <div class="minfo"><h3>${audEsc(audTx(i.t))}</h3>${i.d?`<p class="msub">${audEsc(audTx(i.d))}</p>`:''}<p>${Math.max(1,Math.round(i.dur/60))} min${pos[i.id]?' · ⏸ '+audMmss(pos[i.id]):''}</p></div>
+    </button>`).join('');}).join('');
+}
+function audOpen(id){
+  const it=AUD&&AUD.items.find(i=>i.id===id);if(!it)return;
+  beep(400);vibrate(40);AUD_CUR=it;
+  document.getElementById('aud-title').textContent=audTx(it.t);
+  go('audio');audRender();audLoad(it);
+}
+function audRender(st){
+  const it=AUD_CUR;if(!it)return;const el=document.getElementById('aud-content'),a=_audEl,ready=!!(a&&a.src&&a._id===it.id);
+  const playing=ready&&!a.paused,cur=ready?a.currentTime:(audPos()[it.id]||0);
+  el.innerHTML=`<div class="aud-card">
+    <div class="aud-ico">${audEsc(it.e||'🎧')}</div>
+    ${it.d?`<p class="aud-desc">${audEsc(audTx(it.d))}</p>`:''}
+    <p class="aud-st" id="aud-st">${st||(ready?t('aud_ready'):'')}</p>
+    <button class="aud-play" id="aud-play" onclick="audToggle()" ${ready?'':'disabled'} aria-label="${playing?t('aud_pause'):t('aud_play')}">${playing?'⏸':'▶'}</button>
+    <input type="range" class="aud-bar" id="aud-bar" min="0" max="${Math.round(it.dur)}" step="1" value="${Math.floor(cur)}" ${ready?'':'disabled'} oninput="audSeek(this.value)" aria-label="${t('aud_h')}">
+    <div class="aud-time"><span id="aud-cur">${audMmss(cur)}</span><span>${audMmss(it.dur)}</span></div>
+    <div class="aud-row"><button onclick="audSkip(-15)" ${ready?'':'disabled'}>${t('aud_back')}</button><button onclick="audSkip(15)" ${ready?'':'disabled'}>${t('aud_fwd')}</button></div>
+    ${ready&&cur>5&&!playing?`<div class="aud-row"><button onclick="audSeek(0);audToggle()">${t('aud_restart')}</button></div>`:''}
+    <p class="aud-st">${t('aud_screen')}</p>
+  </div>`;
+}
+/* El audio: el guardado en este aparato o, si no, se descarga (trozo a trozo, cifrado) y se guarda */
+async function audLoad(it){
+  const my=++_audBusy;let blob=await audGet('aud:'+it.id);
+  if(!(blob instanceof Blob)){
+    try{const c=audCfg(),key=await audKey(c),parts=[];
+      for(let i=0;i<it.chunks.length;i++){if(my!==_audBusy)return;
+        audRender(t('aud_dl',{p:Math.round(i/it.chunks.length*100)}));
+        parts.push(await audDec(key,await audFetch(it.chunks[i])));}
+      blob=new Blob(parts,{type:it.type||'audio/mp4'});await audPut('aud:'+it.id,blob);
+    }catch(e){if(my===_audBusy)audRender(t('aud_err'));return;}
+  }
+  if(my!==_audBusy||S.view!=='audio')return;
+  if(!_audEl){_audEl=new Audio();_audEl.preload='auto';
+    _audEl.addEventListener('timeupdate',()=>{const b=document.getElementById('aud-bar'),c=document.getElementById('aud-cur');if(b&&document.activeElement!==b)b.value=Math.floor(_audEl.currentTime);if(c)c.textContent=audMmss(_audEl.currentTime);});
+    _audEl.addEventListener('play',()=>audRender());_audEl.addEventListener('pause',()=>{audSavePos();audRender();});
+    _audEl.addEventListener('ended',()=>{audSavePos();markCalmaDone();beep(700,.3);audRender();});}
+  if(_audUrl)URL.revokeObjectURL(_audUrl);_audUrl=URL.createObjectURL(blob);
+  _audEl.src=_audUrl;_audEl._id=it.id;
+  const p=audPos()[it.id];if(p){const go2=()=>{try{_audEl.currentTime=p;}catch(e){}};if(_audEl.readyState>=1)go2();else _audEl.addEventListener('loadedmetadata',go2,{once:true});}
+  audRender(p?t('aud_resume',{t:audMmss(p)}):t('aud_ready'));
+  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:audTx(it.t),artist:'Quico',artwork:[{src:'../icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
+    navigator.mediaSession.setActionHandler('play',()=>_audEl.play());navigator.mediaSession.setActionHandler('pause',()=>_audEl.pause());
+    navigator.mediaSession.setActionHandler('seekbackward',()=>audSkip(-15));navigator.mediaSession.setActionHandler('seekforward',()=>audSkip(15));}catch(e){}
+}
+function audToggle(){if(!_audEl||!_audEl.src)return;if(_audEl.paused){const p=_audEl.play();if(p&&p.catch)p.catch(()=>{});}else _audEl.pause();}
+function audSeek(v){if(!_audEl||!_audEl.src)return;try{_audEl.currentTime=Math.max(0,Math.min(+v,AUD_CUR?AUD_CUR.dur:+v));}catch(e){}const c=document.getElementById('aud-cur');if(c)c.textContent=audMmss(v);}
+function audSkip(d){if(_audEl&&_audEl.src)audSeek((_audEl.currentTime||0)+d);}
+function audStop(){_audBusy++;if(_audEl){audSavePos();_audEl.pause();}}
+function audLeave(){audStop();go('meditations');}
+// al salir de Quico o cerrar el módulo, se apunta por dónde iba
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&_audEl&&!_audEl.paused)audSavePos();});
+window.addEventListener('pagehide',()=>audSavePos());
 function setBreathAnim(b){
   // Genera la animación del círculo con el ritmo de esta meditación
   const hold=b.hold||0, total=b.in+hold+b.out;
@@ -1327,6 +1452,8 @@ function renderCrisis(){const el=document.getElementById('crisis-nums');if(!el)r
 applyStaticI18n();renderCrisis();
 /* Acceso directo: si el index abre este módulo con #transition, va a «Soltar el móvil» */
 if(location.hash==='#transition')go('transition');
+/* Desde el enlace de sus audios (index): directa a Meditaciones */
+if(location.hash==='#meditaciones')go('meditations');
 /* Botón atrás del móvil: la app pregunta si este módulo puede retroceder una pantalla */
 /* Atrás del móvil: el padre llama __crisBack() (síncrono); true = retrocedió */
 window.__crisBack=function(){
