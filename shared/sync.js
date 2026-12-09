@@ -94,6 +94,9 @@
   function diaMerge(b,l,r,ln){const day=[l.day,r.day].sort().pop();
     const o=m3(diaRoll(b,day),diaRoll(l,day),diaRoll(r,day),ln);
     if(isO(o)&&Array.isArray(o.items)&&Array.isArray(o.pending)){const ids=new Set(o.items.map(i=>i&&i.id));o.pending=o.pending.filter(i=>!(i&&ids.has(i.id)));}
+    // una cita o clase que entró sola en los dos aparatos (con ids distintos) queda una vez; hecha si lo está en alguno
+    if(isO(o)&&Array.isArray(o.items)){const by=new Map();o.items=o.items.filter(i=>{const k=i&&i.cls&&i.cls.occ;if(!k)return true;
+      const f=by.get(k);if(!f){by.set(k,i);return true;}if(i.done)f.done=true;return false;});}
     return o;}
   function mergeVal(k,bv,lv,rv,ln){
     if(lv===null||rv===null)return ln?lv:rv; // borrado en un lado y cambiado en el otro: el más reciente

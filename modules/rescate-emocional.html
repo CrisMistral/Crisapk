@@ -219,10 +219,6 @@ body{font-family:'Outfit',sans-serif;background:var(--mint);min-height:100vh;col
     <span class="aicon">❓</span>
     <div class="ainfo"><span class="atitle" data-i18n="c_find_t">NO SÉ QUÉ SIENTO</span><span class="asub" data-i18n="c_find_s">Ayúdame a identificar lo que me pasa</span></div>
   </button>
-  <button class="acard c-calm" data-sub="c-calm" onclick="go('meditations')">
-    <span class="aicon">🧘</span>
-    <div class="ainfo"><span class="atitle" data-i18n="c_calm_t">MEDITAR</span><span class="asub" data-i18n="c_calm_s">Meditaciones guiadas para calmarme</span></div>
-  </button>
   <button class="acard c-anniv" data-sub="c-anniv" onclick="go('anniversary')">
     <span class="aicon">🕯️</span>
     <div class="ainfo"><span class="atitle" data-i18n="c_anniv_t">ÉPOCA DIFÍCIL</span><span class="asub" data-i18n="c_anniv_s">Plan de 7 días para un aniversario duro</span></div>
@@ -311,7 +307,7 @@ body{font-family:'Outfit',sans-serif;background:var(--mint);min-height:100vh;col
 <div id="v-meditations" class="screen">
 <div class="mw">
   <div class="topbar">
-    <button class="back" onclick="go('home')">←</button>
+    <button class="back" onclick="medListBack()">←</button>
     <h1 data-i18n="med_h">Meditaciones</h1>
   </div>
   <div class="mlist" id="med-list"></div>
@@ -1031,6 +1027,7 @@ let __beepCtx=null;function __getCtx(){try{if(!__beepCtx)__beepCtx=new(window.Au
 function beep(f=600,d=0.2){if(!__allow('sound'))return;try{const c=__getCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=f;g.gain.setValueAtTime(0.3,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+d);o.start();o.stop(c.currentTime+d);}catch(e){}}
 function vibrate(ms=80){if(!__allow('vib'))return;try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 // Marca diaria para que el panel «Hoy» tache «Momento de calma» al volver
+function markMeditarDone(){try{var _n=new Date();localStorage.setItem('cris_meditar_v1_'+_n.getFullYear()+'-'+String(_n.getMonth()+1).padStart(2,'0')+'-'+String(_n.getDate()).padStart(2,'0'),'1');}catch(e){}}
 function markCalmaDone(){try{var _n=new Date();localStorage.setItem('cris_calma_v1_'+_n.getFullYear()+'-'+String(_n.getMonth()+1).padStart(2,'0')+'-'+String(_n.getDate()).padStart(2,'0'),'1');}catch(e){}}
 let _utt=null;
 function speak(t){
@@ -1333,7 +1330,7 @@ async function audLoad(it){
   if(!_audEl){_audEl=new Audio();_audEl.preload='auto';
     _audEl.addEventListener('timeupdate',()=>{const b=document.getElementById('aud-bar'),c=document.getElementById('aud-cur');if(b&&document.activeElement!==b)b.value=Math.floor(_audEl.currentTime);if(c)c.textContent=audMmss(_audEl.currentTime);});
     _audEl.addEventListener('play',()=>audRender());_audEl.addEventListener('pause',()=>{audSavePos();audRender();});
-    _audEl.addEventListener('ended',()=>{audSavePos();markCalmaDone();beep(700,.3);audRender();});}
+    _audEl.addEventListener('ended',()=>{audSavePos();markCalmaDone();markMeditarDone();beep(700,.3);audRender();});}
   if(_audUrl)URL.revokeObjectURL(_audUrl);_audUrl=URL.createObjectURL(blob);
   _audEl.src=_audUrl;_audEl._id=it.id;
   const p=audPos()[it.id];if(p){const go2=()=>{try{_audEl.currentTime=p;}catch(e){}};if(_audEl.readyState>=1)go2();else _audEl.addEventListener('loadedmetadata',go2,{once:true});}
@@ -1443,7 +1440,7 @@ function medAdv(){
     S.medTimer=Math.round(med.steps[S.medStep].time*SPEED[S.medSpeed]);
     renderMedStep();
     speakThen(med.steps[S.medStep].instruction,()=>{if(S.medPlaying&&!timerInterval)medCount();});
-  } else {beep(700,0.3);setTimeout(()=>beep(900,0.4),300);vibrate([60,40,60]);S.medDone=true;S.medPlaying=false;releaseAwake();markCalmaDone();renderMedStep();}
+  } else {beep(700,0.3);setTimeout(()=>beep(900,0.4),300);vibrate([60,40,60]);S.medDone=true;S.medPlaying=false;releaseAwake();markCalmaDone();markMeditarDone();renderMedStep();}
 }
 function medNext(){stopTimer();S.medPlaying=false;medAdv();}
 function medPrev(){if(S.medStep<=0)return;stopTimer();releaseAwake();S.medPlaying=false;S.medTimer=0;S.medLeft=null;S.medDone=false;S.medStep--;renderMedStep();}
@@ -1467,11 +1464,15 @@ function renderCrisis(){const el=document.getElementById('crisis-nums');if(!el)r
 applyStaticI18n();renderCrisis();
 /* Acceso directo: si el index abre este módulo con #transition, va a «Soltar el móvil» */
 if(location.hash==='#transition')go('transition');
-/* Desde el enlace de sus audios (index): directa a Meditaciones */
-if(location.hash==='#meditaciones')go('meditations');
+/* «Meditar» es su propio apartado (menú, «De Quico» y el enlace de sus audios): abre directa en Meditaciones,
+   y su ← vuelve al inicio de Quico, no al botiquín */
+const MED_SOLO=location.hash==='#meditaciones';
+if(MED_SOLO)go('meditations');
+function medListBack(){if(MED_SOLO){try{parent.document.getElementById('homeBtn').click();return;}catch(e){}}go('home');}
 /* Botón atrás del móvil: la app pregunta si este módulo puede retroceder una pantalla */
 /* Atrás del móvil: el padre llama __crisBack() (síncrono); true = retrocedió */
 window.__crisBack=function(){
+  if(MED_SOLO&&S.view==='meditations')return false; // el inicio cierra el apartado
   var el=document.querySelector('.screen.active .back');
   if(el){el.click();return true;}
   return false;
@@ -1494,11 +1495,9 @@ window.addEventListener('message',function(e){
   function hidden(){try{const o=JSON.parse(localStorage.getItem('cris_hidden_v1')||'{}');return o[AREA]||[];}catch(e){return[];}}
   let showAll=false;
   function apply(){
-    const hid=hidden();
+    const here=new Set([...document.querySelectorAll('[data-sub]')].map(el=>el.getAttribute('data-sub'))),hid=hidden().filter(id=>here.has(id));
     document.querySelectorAll('[data-sub]').forEach(el=>{
-      // con sus audios puestos, «Meditar» siempre a la vista (es donde están)
-      const aud=el.getAttribute('data-sub')==='c-calm'&&(function(){try{return !!localStorage.getItem('cris_medaudio_v1');}catch(e){return false;}})();
-      el.style.display=(!showAll&&!aud&&hid.indexOf(el.getAttribute('data-sub'))>=0)?'none':'';
+      el.style.display=(!showAll&&hid.indexOf(el.getAttribute('data-sub'))>=0)?'none':'';
     });
     const b=document.getElementById('subShowAll');
     if(b){ if(hid.length){b.style.display='';b.textContent=(showAll?LBL2:LBL)[lang()]+(showAll?'':' ('+hid.length+')');} else b.style.display='none'; }

@@ -13,7 +13,7 @@
   const MAX_T=300,MAX_LINES=100,MAX_PEND=100;
   // módulo → prefijo de su marca diaria (la escribe el módulo al terminar)
   const MODKEY={trabajo:'trabajo',clases:'clasesdia',pilates:'hiit',comida:'comida',limpieza:'limpieza',intereses:'intereses',
-    noche:'noche',calma:'calma',juego:'juego',eco1:'eco1',eco2:'eco2',eco3:'eco3',eco4:'eco4'};
+    noche:'noche',meditar:'meditar',calma:'calma',juego:'juego',eco1:'eco1',eco2:'eco2',eco3:'eco3',eco4:'eco4'};
   // Limpieza: zona de cada día de la semana (la marca va en lim-w<semana>-<año>)
   const ZONE={1:'cocina',2:'bano',3:'salon',4:'dormitorio',5:'comunes'};
   function day(off){const d=new Date();d.setDate(d.getDate()+(off||0));
@@ -57,7 +57,7 @@
     return d;
   }
   function save(d){write(d);}
-  function isDone(i){return !!i.done||(!!i.mod&&modDone(i.mod))||locked(i)||(!!i.cls&&i.cls.en<=Date.now());}
+  function isDone(i){return !!i.done||(!!i.mod&&modDone(i.mod))||locked(i)||(!!i.cls&&!i.cls.ad&&i.cls.en<=Date.now());} // ad: «para ese día», sin hora
   /* Orden en pantalla: primero lo pendiente, lo hecho al final (orden estable) */
   /* Lo hecho en «Mi día» también se marca en la clase de la que vino la tarea */
   function linkDone(i,v){if(i&&i.ct&&window.QCLASES&&QCLASES.setTaskDone)try{QCLASES.setTaskDone(i.ct.occ,i.ct.id,v);}catch(e){}}
@@ -132,7 +132,7 @@
     addTimed(c,src,auto){
       const d=load();if(!c||!c.occ||d.items.some(i=>i.cls&&i.cls.occ===c.occ))return 0;
       if(auto&&(d.clsGone||[]).indexOf(c.occ)>=0)return 0; // la quitaste tú de hoy: no vuelve sola
-      const it={id:newId(),t:c.name,mod:src==='clase'?'clase':'cita',e:c.e||'📌',done:false,min:0,cls:{occ:c.occ,st:c.st,en:c.en,l:c.l||''}};
+      const it={id:newId(),t:c.name,mod:src==='clase'?'clase':'cita',e:c.e||'📌',done:false,min:0,cls:{occ:c.occ,st:c.st,en:c.en,l:c.l||'',...(c.ad?{ad:true}:{})}};
       const later=d.items.findIndex(i=>i.cls&&i.cls.st>c.st);
       if(later>=0)d.items.splice(later,0,it);else d.items.push(it);
       save(d);return 1;

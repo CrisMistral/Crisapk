@@ -246,6 +246,16 @@ module.exports = async ({ ROOT, browser, base, fail, ok }) => {
     igual(fail, 'al volver a entrar, lo no subido de la tablet llega al móvil', m.get('cris_sin_subir'), 'tablet');
   }
 
+  // 18. Una cita que entra sola en «Mi día» de los dos aparatos (ids distintos) queda una sola vez
+  { const { m, t } = await pareja();
+    const cita = { occ: 'cal:x1', name: 'Devolver libros (prueba)', st: Date.now(), en: Date.now() + 3600e3, l: '', e: '📚', ad: true };
+    m.dia({ day: hoy, items: [], pending: [] }); await m.Q.sync(); await t.Q.sync();
+    m.D.addTimed(cita, 'cita', true); t.D.addTimed(cita, 'cita', true);
+    await m.Q.sync(); await t.Q.sync(); await m.Q.sync();
+    igual(fail, 'la misma cita metida en los dos aparatos sale una vez', [m.leeDia().items.length, t.leeDia().items.length], [1, 1]);
+    igual(fail, 'y conserva «para ese día» (sin hora)', m.leeDia().items[0].cls.ad, true);
+  }
+
   // 12. En el inicio: marcas de avisos solo de este aparato, repintado al recibir y módulo abierto que se pone al día
   { const { ctx, page, errs } = await abrir(browser, { storage: { cris_onboarded: '1', cris_notif: JSON.stringify({ on: true, m: '07:00', n: '22:30', lastM: '2026-11-30' }) } });
     await ctx.addInitScript(() => Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => new EventTarget() } }));
