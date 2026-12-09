@@ -460,7 +460,11 @@ body{background:#f6fbfa}
 <script>
 /* Ajustes globales (voz/sonido/vibración/reducir estímulos) — compartidos vía localStorage */
 function __cfg(){try{return JSON.parse(localStorage.getItem('cris_cfg')||'{}');}catch(e){return{};}}
-function __allow(k){const c=__cfg();return c[k]!==false&&(c.calm!==true||(c.calmAudio===true&&(k==='voice'||k==='sound')));}
+/* Silenciar el ejercicio (🔇 de la sesión) vale solo aquí y solo en este aparato: no viaja con la cuenta
+   (si viajara, dejaría muda la rutina nocturna de la tablet). Clave cris_hiit_mute, fuera de la sincronización */
+const HIIT_MUTE='cris_hiit_mute';
+function hiitMuted(){try{return localStorage.getItem(HIIT_MUTE)==='1';}catch(e){return false;}}
+function __allow(k){if((k==='voice'||k==='sound')&&hiitMuted())return false;const c=__cfg();return c[k]!==false&&(c.calm!==true||(c.calmAudio===true&&(k==='voice'||k==='sound')));}
 function __uname(){try{var c=__cfg();var n=(c.name||'').trim();return n;}catch(e){return '';}}
 if(__cfg().calm)document.documentElement.classList.add('calm');
 /* Menos texto: descripciones y frases decorativas ocultas salvo que se activen las explicaciones (☰ Menú) */
@@ -1863,15 +1867,16 @@ function xsTop(){
   if(f&&xs){const fo=xs.classList.contains('focus');f.innerHTML=fo?XS_IC.shrink:XS_IC.expand;f.setAttribute('aria-label',t('xs_focus'));f.setAttribute('aria-pressed',fo?'true':'false');}
 }
 function xsToggleMute(){
-  const c=__cfg(),on=xsSoundOn();
-  if(on){c._aud={voice:c.voice,sound:c.sound};c.voice=false;c.sound=false;}
+  const on=xsSoundOn();
+  if(on){try{localStorage.setItem(HIIT_MUTE,'1');}catch(e){}}
   else{
-    // vuelve lo que había antes de silenciar; si ya estaba todo apagado en el menú, se enciende todo
-    const p=c._aud||{},both=p.voice===false&&p.sound===false;
-    c.voice=both||p.voice!==false;c.sound=both||p.sound!==false;delete c._aud;
-    if(c.calm)c.calmAudio=true;
+    try{localStorage.removeItem(HIIT_MUTE);}catch(e){}
+    // seguía en silencio por los ajustes del menú (o por un silencio de antes, que sí se guardaba en ellos):
+    // como siempre, vuelve lo que había antes de silenciar; si ya estaba todo apagado en el menú, se enciende todo
+    if(!xsSoundOn()){const c=__cfg(),p=c._aud||{},both=p.voice===false&&p.sound===false;
+      c.voice=both||p.voice!==false;c.sound=both||p.sound!==false;delete c._aud;if(c.calm)c.calmAudio=true;
+      try{localStorage.setItem('cris_cfg',JSON.stringify(c));}catch(e){}}
   }
-  try{localStorage.setItem('cris_cfg',JSON.stringify(c));}catch(e){}
   if(on){_speakSeq++;_prioUntil=0;try{speechSynthesis.cancel();}catch(e){}}
   else{__unlockAudio();beep(700,.06);if(__allow('voice')&&window.speechSynthesis&&!['prep','rest','restwait'].includes(S.phase))speak(t('v_sound_on'));}
   xsTop();

@@ -781,22 +781,29 @@ function applyStaticI18n(){document.documentElement.lang=crisLang();document.que
     const list=lsGet('cris_volcado',[]);list.push({t:v,cat:null,step:''});lsSet('cris_volcado',list);
     inp.value='';beep(500,.08);renderVolcado();
   };
+  /* La lista en pantalla puede ser vieja (llegó un cambio del otro aparato): cada botón actúa sobre la idea que se
+     ve (por su texto), no sobre la que ocupe ahora ese puesto. Si ya no está, se repinta y no se toca nada. */
+  let _volShown=[];
+  function volFind(i){const list=lsGet('cris_volcado',[]),want=_volShown[i];
+    const k=want===undefined?-1:(list[i]&&list[i].t===want?i:list.findIndex(x=>x&&x.t===want));
+    if(k<0)renderVolcado();return {list,k};}
   window.setVolcadoCat=function(i,cat){
-    const list=lsGet('cris_volcado',[]);if(!list[i])return;
-    if(cat==='basura'){list.splice(i,1);}else{list[i].cat=cat;}
+    const {list,k}=volFind(i);if(k<0)return;
+    if(cat==='basura'){list.splice(k,1);}else{list[k].cat=cat;}
     lsSet('cris_volcado',list);vib(15);renderVolcado();
   };
-  window.volToDay=function(i){
-    const list=lsGet('cris_volcado',[]);if(!list[i]||!window.QDIA)return;
+  window.volToDay=function(i0){
+    const {list,k:i}=volFind(i0);if(i<0||!window.QDIA)return;
     const txt=(list[i].t+(list[i].step&&list[i].step.trim()?' → '+list[i].step.trim():'')).replace(/\s+/g,' ');
     if(!QDIA.add(txt))return;list.splice(i,1);lsSet('cris_volcado',list);
     beep(700,.1);vib(30);renderVolcado();renderDay();
     const tt=document.getElementById('toast');if(tt){tt.textContent=t('vol_added');tt.classList.add('show');setTimeout(()=>tt.classList.remove('show'),1600);}
   };
-  window.setVolcadoStep=function(i,val){const list=lsGet('cris_volcado',[]);if(list[i]){list[i].step=val;lsSet('cris_volcado',list);}};
+  window.setVolcadoStep=function(i,val){const {list,k}=volFind(i);if(k>=0){list[k].step=val;lsSet('cris_volcado',list);}};
+  window.renderVolcado=function(){renderVolcado();};
   function renderVolcado(){
     const cont=document.getElementById('vo-list');if(!cont)return;
-    const list=lsGet('cris_volcado',[]);
+    const list=lsGet('cris_volcado',[]);_volShown=list.map(x=>x&&x.t);
     if(!list.length){cont.innerHTML='<div style="font-size:.82rem;color:#889;text-align:center;padding:14px">'+t('vol_empty')+'</div>';return;}
     cont.innerHTML=list.map((it,i)=>{
       if(it.cat==='ahora')return `<div class="t-mini" style="flex-wrap:wrap"><span>🔴 <strong>${esc(it.t)}</strong></span><div class="g"><button style="background:#d7f5ec;color:var(--turq)" onclick="volToDay(${i})">${t('vol_today')}</button><button style="background:#eee" onclick="setVolcadoCat(${i},'luego')">${t('vol_to_later')}</button><button style="background:#fdd" onclick="setVolcadoCat(${i},'basura')">🗑️</button></div><input class="tool-field" style="margin:8px 0 0" placeholder="${t('vol_step_p')}" value="${esc(it.step)}" oninput="setVolcadoStep(${i},this.value)"></div>`;
@@ -805,6 +812,12 @@ function applyStaticI18n(){document.documentElement.lang=crisLang();document.que
     }).join('');
   }
 })();
+/* Llegan cambios del otro aparato (o del inicio): el volcado y «Mi día» se ponen al día solos, salvo mientras escribe en ellos */
+window.addEventListener('storage',e=>{
+  const ae=document.activeElement,typing=c=>!!(c&&ae&&c.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
+  try{if(e.key==='cris_volcado'&&!typing(document.getElementById('vo-list'))&&typeof renderVolcado==='function')renderVolcado();}catch(_){}
+  try{if((e.key==='cris_dia_v1'||(e.key||'').indexOf('_v1_')>0)&&!typing(document.body))renderDay();}catch(_){}
+});
 /* ═══ MI DÍA (misma lista que el panel «Hoy» del inicio) ═══ */
 const MODFILE={trabajo:'rutina-diaria.html',pilates:'ejercicios-hiit.html',comida:'comida.html',limpieza:'limpieza.html',intereses:'intereses.html',noche:'rutina-nocturna.html',meditar:'rescate-emocional.html#meditaciones',calma:'rescate-emocional.html',juego:'juegos.html',
   eco1:'rescate-emocional.html',eco2:'ejercicios-hiit.html#suave',eco3:'limpieza.html#express',eco4:'comida.html#basicos',clase:'clases.html',clases:'clases.html',cita:'calendario.html'};

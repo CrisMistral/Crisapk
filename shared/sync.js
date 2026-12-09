@@ -24,7 +24,7 @@
   const ITER=600000;
   const DK='cris_sync_d',TOMB=60*864e5;
   // propias de cada aparato: estado de la cuenta, marcas de «ya avisé», pantalla fija y cachés que cada uno rehace
-  const SKIP=new Set([SK,DK,'cris_ag_rem_v1','cris_pantalla','cris_notif_local','cris_clases_cache_v1','cris_clases_err_v1','cris_clases_rem','cris_clases_setup','cris_cal_setup']);
+  const SKIP=new Set([SK,DK,'cris_ag_rem_v1','cris_pantalla','cris_notif_local','cris_hiit_mute','cris_clases_cache_v1','cris_clases_err_v1','cris_clases_rem','cris_clases_setup','cris_cal_setup']);
   const mine=k=>k&&(k.indexOf('cris_')===0||k.indexOf('lim-')===0)&&!SKIP.has(k);
   function st(){try{const v=JSON.parse(localStorage.getItem(SK));return v&&typeof v==='object'?v:null;}catch(e){return null;}}
   function save(v){try{if(v)localStorage.setItem(SK,JSON.stringify(v));else localStorage.removeItem(SK);}catch(e){}}
