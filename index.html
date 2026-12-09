@@ -1391,6 +1391,12 @@ setTimeout(clsSync,1500);
 (function(){const m=location.hash.match(/^#calendario=(.+)$/);if(!m)return;
   try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
   setTimeout(()=>openModule('modules/calendario.html#setup='+m[1]),400);})();
+/* Enlace de sus audios de meditación: …/#audios=<índice>.<llave> → guarda la llave (viaja cifrada con la cuenta)
+   y abre Meditaciones. Los audios están cifrados en el servidor; la llave solo está en el enlace que se le dio a ella */
+(function(){const m=location.hash.match(/^#audios=([0-9a-f]{64})\.([A-Za-z0-9_-]{43})$/);if(!m)return;
+  try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
+  try{localStorage.setItem('cris_medaudio_v1',JSON.stringify({m:m[1],k:m[2]}));}catch(e){}
+  setTimeout(()=>openModule('modules/rescate-emocional.html#meditaciones'),400);})();
 /* Enlace de configuración de clases de un toque: quico…/#clases=<datos> → abre «Clases» ya configurado */
 (function(){const m=location.hash.match(/^#clases=(.+)$/);if(!m)return;
   try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
