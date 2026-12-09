@@ -145,6 +145,29 @@ body{
 .tp-edit{display:block;margin:12px auto 0;border:2px dashed var(--mint-deep);background:transparent;color:var(--teal-dark);border-radius:14px;padding:10px 16px;font-family:'Outfit',sans-serif;font-size:.8rem;font-weight:700;cursor:pointer;}
 .tp-edit:active{transform:scale(.97);background:var(--mint-soft);}
 /* Hoja inferior: editar el día */
+/* «📅 Apuntar con fecha» (en la hoja del día) */
+.dc{background:var(--white-card);border:2px solid var(--mint-mid);border-radius:16px;margin:0 0 12px;}
+.dc>summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:48px;display:flex;align-items:center;gap:8px;font-family:'Outfit',sans-serif;font-weight:800;color:var(--teal-dark);font-size:.95rem;}
+.dc>summary::-webkit-details-marker{display:none;}
+.dc>summary .dc-sub{display:block;font-weight:600;font-size:.78rem;color:var(--text-soft);margin-top:2px;}
+.dc>summary::after{content:'▾';margin-left:auto;transition:transform .2s;}
+.dc[open]>summary::after{transform:rotate(180deg);}
+.dc-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px;}
+.dc-l{font-size:.82rem;font-weight:700;color:var(--teal-dark);margin-top:4px;}
+.dc-in{width:100%;min-height:48px;border:2px solid var(--mint-mid);border-radius:12px;padding:10px 12px;font-family:'Outfit',sans-serif;font-size:16px;color:var(--teal-dark);background:#fff;}
+.dc-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.dc-chips button{min-height:40px;border:2px solid var(--mint-mid);background:#fff;color:var(--teal-dark);border-radius:999px;padding:6px 12px;font-family:'Outfit',sans-serif;font-weight:700;font-size:.84rem;cursor:pointer;}
+.dc-chips button.on{background:var(--teal);border-color:var(--teal);color:#fff;}
+.dc-chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:.88rem;font-weight:600;color:var(--teal-dark);}
+.dc-chk input{width:22px;height:22px;accent-color:var(--teal);}
+.dc-go{min-height:52px;border:none;border-radius:14px;background:var(--teal);color:#fff;font-family:'Outfit',sans-serif;font-weight:800;font-size:1rem;cursor:pointer;}
+.dc-msg{font-size:.86rem;font-weight:700;color:var(--teal-dark);min-height:1.2em;}
+.dc-list{display:flex;flex-direction:column;gap:6px;margin-top:4px;}
+.dc-row{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--mint-mid);border-radius:12px;padding:6px 6px 6px 12px;font-size:.86rem;color:var(--teal-dark);}
+.dc-row .dc-rt{flex:1;min-width:0;}
+.dc-row .dc-rd{font-weight:800;}
+.dc-row button{min-width:44px;min-height:44px;border:none;background:none;font-size:1.1rem;cursor:pointer;}
+.dc-cal{align-self:flex-start;border:none;background:none;color:var(--teal);font-family:'Outfit',sans-serif;font-weight:800;font-size:.86rem;text-decoration:underline;cursor:pointer;min-height:40px;}
 #daySheetBg{position:fixed;inset:0;background:rgba(15,77,71,.38);z-index:320;opacity:0;pointer-events:none;transition:opacity .28s;}
 #daySheetBg.open{opacity:1;pointer-events:auto;}
 #daySheet{position:fixed;left:0;right:0;bottom:0;z-index:321;background:var(--mint-bg);border-radius:22px 22px 0 0;max-width:440px;margin:0 auto;max-height:82vh;overflow-y:auto;padding:18px 18px 32px;transform:translateY(102%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;box-shadow:0 -6px 30px rgba(15,77,71,.22);}
@@ -473,7 +496,11 @@ body.mod-open #menuBtn{display:none;}
 .cfg-note{font-size:.72rem;color:var(--text-soft);text-align:center;margin-top:8px;opacity:.8;}
 
 /* Selector de idioma */
-.lang-row{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;}
+.lang-row{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.lang-row[hidden]{display:none;}
+.lang-cur{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--mint-mid);background:var(--white-card);color:var(--teal-dark);border-radius:16px;padding:14px;font-family:'Outfit',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;margin-bottom:10px;text-align:left;}
+.lang-cur .lc-car{transition:transform .2s;}
+.lang-cur.open .lc-car{transform:rotate(180deg);}
 .lang-row button{border:2px solid var(--mint-mid);background:var(--white-card);color:var(--teal-dark);border-radius:14px;padding:12px 14px;font-family:'Outfit',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;text-align:left;transition:transform .1s,border-color .1s,background .1s;}
 .lang-row button:active{transform:scale(.98);}
 .lang-row button.on{border-color:var(--teal);background:#fff;}
@@ -494,9 +521,9 @@ body.mod-open #menuBtn{display:none;}
 .simple .hero-sub,.simple .tp-s,.simple .tp-hint,.simple .ao-desc{display:none}
 </style>
 <script src="shared/alergias.js?v=115"></script>
-<script src="shared/dia.js?v=119"></script>
+<script src="shared/dia.js?v=120"></script>
 <script src="shared/clases.js?v=122"></script>
-<script src="shared/cal.js?v=123"></script>
+<script src="shared/cal.js?v=124"></script>
 <script src="shared/sync.js?v=118"></script>
 <script src="shared/avisos.js?v=119"></script>
 </head>
@@ -546,18 +573,18 @@ body.mod-open #menuBtn{display:none;}
     <button class="dw-close" aria-label="Cerrar menú" data-i18n-aria="menu_close" onclick="closeDrawer()">✕</button>
   </div>
 
-  <div class="dw-label" data-i18n="lang_label">Idioma</div>
-  <div class="lang-row" id="langRow">
-    <button data-lang="es" onclick="setLang('es')">🇪🇸 Español</button>
-    <button data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
-    <button data-lang="fr" onclick="setLang('fr')">🇫🇷 Français</button>
-  </div>
-
   <div class="dw-label" data-i18n="modules_label">Módulos</div>
   <div id="moduleList"></div>
   <button id="areasBtn" onclick="closeDrawer();setTimeout(openAreas,320);"><span id="areasBtnLbl">🎨 Personalizar mi Quico</span></button>
 
   <div class="dw-label" data-i18n="settings_label">Ajustes</div>
+  <!-- Idioma: una línea; al tocarla se despliegan los tres (y se pliega al elegir) -->
+  <button id="langCur" class="lang-cur" aria-expanded="false" aria-controls="langRow" onclick="toggleLangRow()">🌐 Idioma</button>
+  <div class="lang-row" id="langRow" hidden>
+    <button data-lang="es" onclick="setLang('es')">🇪🇸 Español</button>
+    <button data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
+    <button data-lang="fr" onclick="setLang('fr')">🇫🇷 Français</button>
+  </div>
   <div class="cfg-zone">
     <button id="notifBtn" onclick="toggleNotif()">🔕 Activar recordatorios</button>
     <div id="notifTimes" style="display:none;">
@@ -612,6 +639,7 @@ body.mod-open #menuBtn{display:none;}
     <button class="ds-done" data-i18n="done" onclick="closeDayEdit()">Listo</button>
   </div>
   <div class="ds-sub" id="ds-sub">Cambia el texto, ponle tiempo, ordénalas o bórralas.</div>
+  <div id="dayCal"></div>
   <div id="daySheetList"></div>
 </aside>
 
@@ -650,7 +678,7 @@ const I18N={
   greet_morning:'¡Buenos días, {name}!', greet_afternoon:'¡Buenas tardes, {name}!', greet_evening:'¡Buenas noches, {name}!', cfg_name:'🙂 Tu nombre',
   bubbles:['¡Aquí estoy! Elige un módulo 🌿','¿Cómo estás hoy? 🫶','¡Tú puedes con esto! 💚','Un paso a la vez, sin prisa 🐾','¡Estoy contigo! Elige algo 🌱','Respira. Vamos juntos 🌬️'],
   mod_trabajo_t:'Trabajo', mod_trabajo_s:'Herramientas anti-bloqueo',
-  mod_clases_t:'Clases', mod_clases_s:'Tu horario y tus asignaturas', mod_calendario_t:'Calendario', mod_calendario_s:'Regla, tutorías y citas', nx_clase:'Próxima clase', nx_tut:'Próxima tutoría', nx_cita:'Próxima cita', per_day:'🩸 Día {n} de la regla', per_soon0:'🩸 La regla puede venir hoy', per_soon1:'🩸 La regla puede venir mañana', per_soonN:'🩸 La regla puede venir en {n} días', ag_rem_min:'{e} En {n} min: {s}', ag_rem_day:'{e} Mañana a las {h}: {s}', cls_now:'AHORA', cls_in:'en {n}', cls_rem:'🎓 En {n} min: {s}', cls_see:'Ver', cls_ready:'Tu horario ya está puesto.', cls_setup:'🎓 Poner mi horario ahora', cls_next:'Próxima clase', cls_today:'hoy', cls_tomorrow:'mañana', cls_err:'No he podido traer tus clases · Ver',
+  mod_clases_t:'Clases', mod_clases_s:'Tu horario y tus asignaturas', mod_calendario_t:'Calendario', mod_calendario_s:'Regla, tutorías y citas', mod_meditar_t:'Meditar', mod_meditar_s:'Meditaciones guiadas y tus audios', day_meditar:'Meditar', r_meditar_t:'Meditar', r_meditar_s:'Una meditación guiada o uno de tus audios', nx_clase:'Próxima clase', nx_tut:'Próxima tutoría', nx_cita:'Próxima cita', per_day:'🩸 Día {n} de la regla', per_soon0:'🩸 La regla puede venir hoy', per_soon1:'🩸 La regla puede venir mañana', per_soonN:'🩸 La regla puede venir en {n} días', ag_rem_min:'{e} En {n} min: {s}', ag_rem_day:'{e} Mañana a las {h}: {s}', cls_now:'AHORA', cls_in:'en {n}', cls_rem:'🎓 En {n} min: {s}', cls_see:'Ver', cls_ready:'Tu horario ya está puesto.', cls_setup:'🎓 Poner mi horario ahora', cls_next:'Próxima clase', cls_today:'hoy', cls_tomorrow:'mañana', cls_err:'No he podido traer tus clases · Ver',
   mod_ejercicios_t:'Ejercicios', mod_ejercicios_s:'Pilates y calistenia: copia a la figura',
   mod_comida_t:'Comer Rico', mod_comida_s:'Menú semanal y compra',
   mod_limpieza_t:'Limpieza', mod_limpieza_s:'Una zona al día · 15 min',
@@ -677,6 +705,7 @@ const I18N={
   energy_q:'🔋 ¿Cómo vienes de energía hoy?', energy_good:'💪 Bien', energy_low:'🪫 Poca',
   badge_now:'AHORA', badge_next:'LUEGO',
   empty:'Tu día está vacío 🌿<br>Añade lo que quieras hacer hoy.',
+  day_fecha:'Apuntar con fecha',dc_h:'Apuntar con fecha',dc_sub:'biblioteca, entregas, tareas…',dc_what:'¿Qué tienes que recordar?',dc_ph:'Devolver libros, entregar un trabajo…',dc_lib:'📚 Libros de la biblioteca',dc_lib_t:'Devolver los libros de la biblioteca',dc_ent:'📝 Entrega',dc_ent_t:'Entrega: ',dc_when:'¿Para cuándo?',dc_d1:'Mañana',dc_d7:'En 1 semana',dc_d14:'En 2 semanas',dc_d21:'En 3 semanas',dc_date_l:'Otro día',dc_rem:'🔔 Avisarme el día antes',dc_day:'☀️ Ponerlo en tu día ese día',dc_go:'📅 Apuntar',dc_ok:'{e} Apuntado para el {d}',dc_need_t:'Escribe qué tienes que recordar ✍️',dc_need_d:'Elige el día 📅',dc_list_h:'Lo que tienes apuntado',dc_del:'Borrar',dc_del_q:'¿Borrar «{t}»?',dc_cal:'Ver el calendario',
   edit_btn:'✏️ Editar',today_q:'¿Qué quieres hacer hoy?',add_ph:'Añade una tarea…',pend_undo:'Deshacer',pend_dropped:'Descartadas: {n}',de_min:'Tiempo',de_nomin:'⏱ Sin tiempo',tm_total:'⏱ {x} · acabas ~{h}',tm_end:'¡Tiempo!',tm_yes:'✓ Hecha',tm_more:'+5 min',tm_not:'Aún no',tm_ok:'Listo',tm_stop:'Parar el temporizador',tm_left:'Tiempo que queda',tm_focus:'Concentración',tm_see:'Ver',add_btn:'Añadir',from_quico:'＋ De Quico',pend:'De otros días: {n}',pend_bring:'Traer',pend_drop:'Descartar',ds_sub_list:'Cambia el texto, ponle tiempo, ordénalas o bórralas.',de_edit:'Cambiar la tarea',de_up:'Subir',de_down:'Bajar',de_del:'Borrar', hint:'Toca el círculo ✓ al terminar · toca la tarea para abrirla',
   mark_done:'hecha', mark_pending:'pendiente', mark_as:'Marcar {t} como {s}',
   r_respira_t:'Respira 2 minutos', r_respira_s:'Con eso ya cuenta',
@@ -716,7 +745,7 @@ const I18N={
   greet_morning:'Good morning, {name}!', greet_afternoon:'Good afternoon, {name}!', greet_evening:'Good evening, {name}!', cfg_name:'🙂 Your name',
   bubbles:['Here I am! Pick a module 🌿','How are you today? 🫶','You’ve got this! 💚','One step at a time, no rush 🐾','I’m with you! Pick something 🌱','Breathe. We go together 🌬️'],
   mod_trabajo_t:'Work', mod_trabajo_s:'Anti-block tools',
-  mod_clases_t:'Classes', mod_clases_s:'Your timetable and subjects', mod_calendario_t:'Calendar', mod_calendario_s:'Period, tutorials and appointments', nx_clase:'Next class', nx_tut:'Next tutorial', nx_cita:'Next appointment', per_day:'🩸 Period day {n}', per_soon0:'🩸 Your period may come today', per_soon1:'🩸 Your period may come tomorrow', per_soonN:'🩸 Your period may come in {n} days', ag_rem_min:'{e} In {n} min: {s}', ag_rem_day:'{e} Tomorrow at {h}: {s}', cls_now:'NOW', cls_in:'in {n}', cls_rem:'🎓 In {n} min: {s}', cls_see:'See', cls_ready:'Your timetable is already set.', cls_setup:'🎓 Set my timetable now', cls_next:'Next class', cls_today:'today', cls_tomorrow:'tomorrow', cls_err:'I couldn’t load your classes · See',
+  mod_clases_t:'Classes', mod_clases_s:'Your timetable and subjects', mod_calendario_t:'Calendar', mod_calendario_s:'Period, tutorials and appointments', mod_meditar_t:'Meditate', mod_meditar_s:'Guided meditations and your recordings', day_meditar:'Meditate', r_meditar_t:'Meditate', r_meditar_s:'A guided meditation or one of your recordings', nx_clase:'Next class', nx_tut:'Next tutorial', nx_cita:'Next appointment', per_day:'🩸 Period day {n}', per_soon0:'🩸 Your period may come today', per_soon1:'🩸 Your period may come tomorrow', per_soonN:'🩸 Your period may come in {n} days', ag_rem_min:'{e} In {n} min: {s}', ag_rem_day:'{e} Tomorrow at {h}: {s}', cls_now:'NOW', cls_in:'in {n}', cls_rem:'🎓 In {n} min: {s}', cls_see:'See', cls_ready:'Your timetable is already set.', cls_setup:'🎓 Set my timetable now', cls_next:'Next class', cls_today:'today', cls_tomorrow:'tomorrow', cls_err:'I couldn’t load your classes · See',
   mod_ejercicios_t:'Exercise', mod_ejercicios_s:'Pilates and calisthenics: copy the figure',
   mod_comida_t:'Eat Well', mod_comida_s:'Weekly menu & shopping',
   mod_limpieza_t:'Cleaning', mod_limpieza_s:'One area a day · 15 min',
@@ -743,6 +772,7 @@ const I18N={
   energy_q:'🔋 How’s your energy today?', energy_good:'💪 Good', energy_low:'🪫 Low',
   badge_now:'NOW', badge_next:'NEXT',
   empty:'Your day is empty 🌿<br>Add whatever you want to do today.',
+  day_fecha:'Note with a date',dc_h:'Note with a date',dc_sub:'library, assignments, tasks…',dc_what:'What do you need to remember?',dc_ph:'Return books, hand in an assignment…',dc_lib:'📚 Library books',dc_lib_t:'Return the library books',dc_ent:'📝 Assignment',dc_ent_t:'Hand in: ',dc_when:'When is it?',dc_d1:'Tomorrow',dc_d7:'In 1 week',dc_d14:'In 2 weeks',dc_d21:'In 3 weeks',dc_date_l:'Another day',dc_rem:'🔔 Remind me the day before',dc_day:'☀️ Put it in your day on that day',dc_go:'📅 Note it',dc_ok:'{e} Noted for {d}',dc_need_t:'Write what you need to remember ✍️',dc_need_d:'Choose the day 📅',dc_list_h:'What you’ve noted',dc_del:'Delete',dc_del_q:'Delete “{t}”?',dc_cal:'See the calendar',
   edit_btn:'✏️ Edit',today_q:'What do you want to do today?',add_ph:'Add a task…',pend_undo:'Undo',pend_dropped:'Dismissed: {n}',de_min:'Time',de_nomin:'⏱ No time',tm_total:'⏱ {x} · done by ~{h}',tm_end:'Time’s up!',tm_yes:'✓ Done',tm_more:'+5 min',tm_not:'Not yet',tm_ok:'OK',tm_stop:'Stop the timer',tm_left:'Time left',tm_focus:'Focus',tm_see:'See',add_btn:'Add',from_quico:'＋ From Quico',pend:'From other days: {n}',pend_bring:'Bring',pend_drop:'Dismiss',ds_sub_list:'Change the text, give it a time, reorder or delete.',de_edit:'Change the task',de_up:'Move up',de_down:'Move down',de_del:'Delete', hint:'Tap the ✓ circle when done · tap the task to open it',
   mark_done:'done', mark_pending:'pending', mark_as:'Mark {t} as {s}',
   r_respira_t:'Breathe for 2 minutes', r_respira_s:'That already counts',
@@ -782,7 +812,7 @@ const I18N={
   greet_morning:'Bonjour, {name} !', greet_afternoon:'Bon après-midi, {name} !', greet_evening:'Bonsoir, {name} !', cfg_name:'🙂 Ton prénom',
   bubbles:['Je suis là ! Choisis un module 🌿','Comment vas-tu aujourd’hui ? 🫶','Tu vas y arriver ! 💚','Un pas à la fois, sans hâte 🐾','Je suis avec toi ! Choisis quelque chose 🌱','Respire. On y va ensemble 🌬️'],
   mod_trabajo_t:'Travail', mod_trabajo_s:'Outils anti-blocage',
-  mod_clases_t:'Cours', mod_clases_s:'Ton emploi du temps et tes matières', mod_calendario_t:'Calendrier', mod_calendario_s:'Règles, tutorats et rendez-vous', nx_clase:'Prochain cours', nx_tut:'Prochain tutorat', nx_cita:'Prochain rendez-vous', per_day:'🩸 Jour {n} des règles', per_soon0:'🩸 Tes règles peuvent arriver aujourd’hui', per_soon1:'🩸 Tes règles peuvent arriver demain', per_soonN:'🩸 Tes règles peuvent arriver dans {n} jours', ag_rem_min:'{e} Dans {n} min : {s}', ag_rem_day:'{e} Demain à {h} : {s}', cls_now:'MAINTENANT', cls_in:'dans {n}', cls_rem:'🎓 Dans {n} min : {s}', cls_see:'Voir', cls_ready:'Ton emploi du temps est déjà là.', cls_setup:'🎓 Mettre mon emploi du temps', cls_next:'Prochain cours', cls_today:'aujourd’hui', cls_tomorrow:'demain', cls_err:'Je n’ai pas pu charger tes cours · Voir',
+  mod_clases_t:'Cours', mod_clases_s:'Ton emploi du temps et tes matières', mod_calendario_t:'Calendrier', mod_calendario_s:'Règles, tutorats et rendez-vous', mod_meditar_t:'Méditer', mod_meditar_s:'Méditations guidées et tes audios', day_meditar:'Méditer', r_meditar_t:'Méditer', r_meditar_s:'Une méditation guidée ou un de tes audios', nx_clase:'Prochain cours', nx_tut:'Prochain tutorat', nx_cita:'Prochain rendez-vous', per_day:'🩸 Jour {n} des règles', per_soon0:'🩸 Tes règles peuvent arriver aujourd’hui', per_soon1:'🩸 Tes règles peuvent arriver demain', per_soonN:'🩸 Tes règles peuvent arriver dans {n} jours', ag_rem_min:'{e} Dans {n} min : {s}', ag_rem_day:'{e} Demain à {h} : {s}', cls_now:'MAINTENANT', cls_in:'dans {n}', cls_rem:'🎓 Dans {n} min : {s}', cls_see:'Voir', cls_ready:'Ton emploi du temps est déjà là.', cls_setup:'🎓 Mettre mon emploi du temps', cls_next:'Prochain cours', cls_today:'aujourd’hui', cls_tomorrow:'demain', cls_err:'Je n’ai pas pu charger tes cours · Voir',
   mod_ejercicios_t:'Exercices', mod_ejercicios_s:'Pilates et callisthénie : copie la figure',
   mod_comida_t:'Bien Manger', mod_comida_s:'Menu de la semaine et courses',
   mod_limpieza_t:'Ménage', mod_limpieza_s:'Une zone par jour · 15 min',
@@ -809,6 +839,7 @@ const I18N={
   energy_q:'🔋 Comment est ton énergie aujourd’hui ?', energy_good:'💪 Bien', energy_low:'🪫 Faible',
   badge_now:'MAINTENANT', badge_next:'ENSUITE',
   empty:'Ta journée est vide 🌿<br>Ajoute ce que tu veux faire aujourd’hui.',
+  day_fecha:'Noter avec une date',dc_h:'Noter avec une date',dc_sub:'bibliothèque, rendus, devoirs…',dc_what:'Qu’est-ce que tu dois retenir ?',dc_ph:'Rendre des livres, remettre un devoir…',dc_lib:'📚 Livres de la bibliothèque',dc_lib_t:'Rendre les livres à la bibliothèque',dc_ent:'📝 Rendu',dc_ent_t:'Rendu : ',dc_when:'Pour quand ?',dc_d1:'Demain',dc_d7:'Dans 1 semaine',dc_d14:'Dans 2 semaines',dc_d21:'Dans 3 semaines',dc_date_l:'Un autre jour',dc_rem:'🔔 Me prévenir la veille',dc_day:'☀️ Le mettre dans ta journée ce jour-là',dc_go:'📅 Noter',dc_ok:'{e} Noté pour le {d}',dc_need_t:'Écris ce que tu dois retenir ✍️',dc_need_d:'Choisis le jour 📅',dc_list_h:'Ce que tu as noté',dc_del:'Supprimer',dc_del_q:'Supprimer « {t} » ?',dc_cal:'Voir le calendrier',
   edit_btn:'✏️ Modifier',today_q:'Que veux-tu faire aujourd’hui ?',add_ph:'Ajoute une tâche…',pend_undo:'Annuler',pend_dropped:'Ignorées : {n}',de_min:'Durée',de_nomin:'⏱ Sans durée',tm_total:'⏱ {x} · fini vers {h}',tm_end:'C’est l’heure !',tm_yes:'✓ Faite',tm_more:'+5 min',tm_not:'Pas encore',tm_ok:'OK',tm_stop:'Arrêter le minuteur',tm_left:'Temps restant',tm_focus:'Concentration',tm_see:'Voir',add_btn:'Ajouter',from_quico:'＋ De Quico',pend:'D’autres jours : {n}',pend_bring:'Reprendre',pend_drop:'Ignorer',ds_sub_list:'Change le texte, donne une durée, réordonne ou supprime.',de_edit:'Modifier la tâche',de_up:'Monter',de_down:'Descendre',de_del:'Supprimer', hint:'Touche le cercle ✓ à la fin · touche la tâche pour l’ouvrir',
   mark_done:'faite', mark_pending:'à faire', mark_as:'Marquer {t} comme {s}',
   r_respira_t:'Respire 2 minutes', r_respira_s:'Ça compte déjà',
@@ -841,11 +872,17 @@ function applyStaticI18n(){
   document.querySelectorAll('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',t(el.getAttribute('data-i18n-aria'),nv));});
   document.querySelectorAll('[data-i18n-title]').forEach(el=>{el.setAttribute('title',t(el.getAttribute('data-i18n-title'),nv));});
   document.querySelectorAll('#langRow button').forEach(b=>b.classList.toggle('on',b.dataset.lang===crisLang()));
+  renderLangCur();
   const ab=document.getElementById('areasBtnLbl');if(ab)ab.textContent=aL('menu');
   try{renderPersoCard();}catch(e){}
   updateLangBtn();
 }
-const LANG_ORDER=['es','en','fr'];
+const LANG_ORDER=['es','en','fr'],LANG_NAME={es:'Español',en:'English',fr:'Français'};
+/* Idioma en el menú: una sola línea con el actual; los tres solo al desplegarla */
+function renderLangCur(){const b=document.getElementById('langCur');if(!b)return;const c=LANG_BADGE[crisLang()]||LANG_BADGE.es;
+  b.innerHTML=`<span>🌐 ${t('lang_label')}: ${c.flag} ${LANG_NAME[crisLang()]}</span><span class="lc-car" aria-hidden="true">▾</span>`;}
+function toggleLangRow(open){const r=document.getElementById('langRow'),b=document.getElementById('langCur');if(!r||!b)return;
+  const o=open===undefined?r.hidden:!!open;r.hidden=!o;b.setAttribute('aria-expanded',String(o));b.classList.toggle('open',o);}
 const LANG_BADGE={es:{flag:'🇪🇸',code:'ES'},en:{flag:'🇬🇧',code:'EN'},fr:{flag:'🇫🇷',code:'FR'}};
 function updateLangBtn(){
   const b=document.getElementById('langBtn');if(!b)return;
@@ -860,6 +897,7 @@ function cycleLang(){
 function setLang(l){
   if(!I18N[l])return;
   localStorage.setItem('cris_lang',l);
+  toggleLangRow(false); // elegido: se vuelve a plegar
   applyStaticI18n();
   buildModuleList();
   setGreeting();
@@ -878,6 +916,7 @@ const modules = [
   { id:'comida',     icon:'🍲', file:'modules/comida.html' },
   { id:'limpieza',   icon:'🧹', file:'modules/limpieza.html' },
   { id:'intereses',  icon:'🎨', file:'modules/intereses.html' },
+  { id:'meditar',    icon:'🪷', file:'modules/rescate-emocional.html#meditaciones' },
   { id:'botiquin',   icon:'🫀', file:'modules/rescate-emocional.html' },
   { id:'noche',      icon:'🌙', file:'modules/rutina-nocturna.html' },
   { id:'juego',      icon:'🔍', file:'modules/juegos.html' }
@@ -1141,7 +1180,7 @@ function closeDrawer(){
 
 /* ── EDITAR MI DÍA (cambiar, poner tiempo, ordenar o borrar) ── */
 function openDayEdit(){
-  renderDayEdit();
+  renderDayEdit();renderDayCal(false);
   const sub=document.getElementById('ds-sub');
   if(sub)sub.textContent=t('ds_sub_list');
   document.getElementById('daySheet').classList.add('open');
@@ -1166,6 +1205,65 @@ document.addEventListener('keydown',e=>{
   if(document.getElementById('daySheet').classList.contains('open'))closeDayEdit();
   else if(document.getElementById('drawer').classList.contains('open'))closeDrawer();
 });
+/* ── APUNTAR CON FECHA (en la hoja del día y en «De Quico») ──
+   Lo que hay que recordar con su día: devolver libros de la biblioteca, entregas, tareas… Se guarda como una cita
+   del calendario (shared/cal.js: sale en Calendario, viaja con la cuenta y avisa), a las 9:00, con su emoji,
+   aviso el día antes (si lo deja marcado) y, si lo deja marcado, entra en su día ese día (lo elige ella aquí). */
+let _dcEmo='',_dcDays=0;
+function dcEmoji(x){x=String(x||'').toLowerCase();
+  if(/libro|biblio|book|livre/.test(x))return '📚';
+  if(/entreg|trabajo|tarea|examen|práctic|practic|deadline|assignment|essay|homework|exam|rendu|devoir|dossier/.test(x))return '📝';
+  return '📌';}
+function dcFmt(date){const lg=crisLang()==='en'?'en-GB':crisLang(),[y,m,d]=date.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(lg,{weekday:'long',day:'numeric',month:'long'});}
+function dcShort(date){const lg=crisLang()==='en'?'en-GB':crisLang(),[y,m,d]=date.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(lg,{weekday:'short',day:'numeric',month:'short'});}
+function renderDayCal(open){
+  const el=document.getElementById('dayCal');if(!el)return;
+  if(!window.QCAL||!QCAL.areaOn('calendario')){el.innerHTML='';return;}
+  const was=el.querySelector('details'),isOpen=open===undefined?!!(was&&was.open):open,min=QCAL.today();
+  _dcEmo='';_dcDays=0;
+  el.innerHTML=`<details class="dc"${isOpen?' open':''}><summary><span class="dc-ht">📅 ${t('dc_h')}<span class="dc-sub">${t('dc_sub')}</span></span></summary>
+    <div class="dc-body">
+      <label class="dc-l" for="dcT">${t('dc_what')}</label>
+      <input id="dcT" class="dc-in" maxlength="80" autocomplete="off" placeholder="${escH(t('dc_ph'))}" oninput="_dcEmo=''">
+      <div class="dc-chips"><button type="button" onclick="dcQuick('lib')">${t('dc_lib')}</button><button type="button" onclick="dcQuick('ent')">${t('dc_ent')}</button></div>
+      <div class="dc-l">${t('dc_when')}</div>
+      <div class="dc-chips" id="dcWhen">${[1,7,14,21].map(n=>`<button type="button" data-d="${n}" onclick="dcDays(${n})">${t('dc_d'+n)}</button>`).join('')}</div>
+      <input id="dcD" class="dc-in" type="date" min="${min}" aria-label="${escH(t('dc_date_l'))}" onchange="_dcDays=0;dcMark()">
+      <label class="dc-chk"><input type="checkbox" id="dcRem" checked> ${t('dc_rem')}</label>
+      <label class="dc-chk"><input type="checkbox" id="dcDay" checked> ${t('dc_day')}</label>
+      <button type="button" class="dc-go" onclick="dcSave()">${t('dc_go')}</button>
+      <p class="dc-msg" id="dcMsg" role="status"></p>
+      <div id="dcList"></div>
+    </div></details>`;
+  dcRenderList();
+}
+function openDayCal(){openDayEdit();renderDayCal(true);const i=document.getElementById('dcT');if(i)setTimeout(()=>{try{i.focus();}catch(e){}},60);}
+function dcQuick(k){const i=document.getElementById('dcT');if(!i)return;
+  if(k==='lib'){_dcEmo='📚';if(!i.value.trim())i.value=t('dc_lib_t');if(!document.getElementById('dcD').value)dcDays(21);}
+  else{_dcEmo='📝';if(!i.value.trim())i.value=t('dc_ent_t');try{i.focus();i.setSelectionRange(i.value.length,i.value.length);}catch(e){}}}
+function dcDays(n){const d=QCAL.add(QCAL.today(),n);document.getElementById('dcD').value=d;_dcDays=n;dcMark();}
+function dcMark(){document.querySelectorAll('#dcWhen button').forEach(b=>b.classList.toggle('on',+b.dataset.d===_dcDays));}
+function dcSave(){
+  const ti=document.getElementById('dcT'),di=document.getElementById('dcD'),msg=document.getElementById('dcMsg');
+  const title=(ti.value||'').replace(/\s+/g,' ').trim().slice(0,80),date=di.value;
+  if(!title){msg.textContent=t('dc_need_t');ti.focus();return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<QCAL.today()){msg.textContent=t('dc_need_d');di.focus();return;}
+  const e=_dcEmo||dcEmoji(title),day=document.getElementById('dcDay').checked;
+  QCAL.save({type:'cita',t:title,w:'',l:'',date,a:'09:00',b:'',rem:document.getElementById('dcRem').checked?1440:0,day,e});
+  if(day&&date===QCAL.today()){QCAL.syncDay();renderToday();}
+  if(hapticOK())navigator.vibrate(25);
+  pushSync(); // el aviso del día antes, también con Quico cerrado
+  renderDayCal(true);
+  document.getElementById('dcMsg').textContent=t('dc_ok',{e,d:dcFmt(date)});
+}
+/* Lo que tiene apuntado con fecha (las próximas, sueltas): para verlo de un vistazo y borrar lo que ya no toca */
+function dcRenderList(){
+  const el=document.getElementById('dcList');if(!el||!window.QCAL)return;
+  const k=QCAL.today(),l=QCAL.events().filter(e=>!QCAL.isRep(e)&&e.date>=k).slice(0,8);
+  el.innerHTML=(l.length?`<div class="dc-l">${t('dc_list_h')}</div><div class="dc-list">`+l.map(e=>`<div class="dc-row"><span class="dc-rt"><span class="dc-rd">${e.e||(e.type==='tut'?'👩‍🏫':'📌')} ${escH(dcShort(e.date))}</span> · ${escH(e.t||'')}</span><button type="button" onclick="dcDel('${escH(e.id)}')" aria-label="${escH(t('dc_del')+': '+(e.t||''))}">🗑️</button></div>`).join('')+'</div>':'')
+    +`<button type="button" class="dc-cal" onclick="closeDayEditUI();openModule('modules/calendario.html')">${t('dc_cal')}</button>`;
+}
+function dcDel(id){const e=QCAL.get(id);if(!e)return;if(!confirm(t('dc_del_q',{t:e.t||''})))return;QCAL.remove(id);pushSync();renderToday();dcRenderList();}
 const MIN_OPTS=[5,10,15,20,25,30,45,60,90,120];
 function renderDayEdit(){
   const el=document.getElementById('daySheetList');
@@ -1421,6 +1519,7 @@ const DAY_CATALOG=[
   {id:'limpieza', e:'🧹', def:true},
   {id:'intereses',e:'🎨', def:false},
   {id:'noche',    e:'🌙', def:true},
+  {id:'meditar',  e:'🪷', def:false},
   {id:'calma',    e:'🫀', def:false},
   {id:'juego',    e:'🔍', def:false}
 ];
@@ -1444,7 +1543,9 @@ function quicoChips(){
     QCAL.between(s0.getTime(),QCAL.pd(QCAL.add(QCAL.dk(s0),1)).getTime()).filter(o=>QCAL.dk(o.st)===QCAL.dk(s0)&&o.en>Date.now()&&!inDay.has(o.id)).forEach(o=>{
       cit.push(['cita:'+o.id,o.e,null,new Date(o.st).toLocaleTimeString(lg,{hour:'2-digit',minute:'2-digit'})+' '+o.name,o]);});
   }
-  return [...src.filter(c=>!has(c[0])),...cit];
+  // «📅 Apuntar con fecha» (biblioteca, entregas…): abre la hoja del día con el apartado desplegado
+  const fecha=!isEco()&&window.QCAL&&QCAL.areaOn('calendario')?[['fecha','📅','day_fecha']]:[];
+  return [...fecha,...src.filter(c=>!has(c[0])),...cit];
 }
 function dayAdd(){
   const el=document.getElementById('tp-in');if(!el)return;
@@ -1455,6 +1556,7 @@ function dayAdd(){
   const again=document.getElementById('tp-in');if(again)again.focus(); // seguir escribiendo sin tocar nada más
 }
 function dayAddMod(id){
+  if(id==='fecha'){openDayCal();return;}
   const c=quicoChips().find(x=>x[0]===id);if(!c)return;
   const all=[...document.querySelectorAll('#tp-chips .tp-chip')],k=all.findIndex(b=>b.getAttribute('data-mod')===id);
   const nid=(all[k+1]||all[k-1]||{}).getAttribute?(all[k+1]||all[k-1]).getAttribute('data-mod'):null;
@@ -1727,6 +1829,7 @@ function modBuild(){
     },
     intereses:()=>{const k='cris_intereses_v1_'+tl;return {e:'🎨',t:t('r_intereses_t'),s:t('r_intereses_s'),f:'modules/intereses.html',done:markDone(k)};},
     noche:()=>{const k='cris_noche_v1_'+tl;return {e:'🌙',t:t('r_noche_t'),s:h>=20?t('r_noche_s_night',{m:nocheMin()}):t('r_noche_s_eve',{m:nocheMin()}),f:'modules/rutina-nocturna.html',done:markDone(k)};},
+    meditar:()=>{const k='cris_meditar_v1_'+tl;return {e:'🪷',t:t('r_meditar_t'),s:t('r_meditar_s'),f:'modules/rescate-emocional.html#meditaciones',done:markDone(k)};},
     calma:()=>{const k='cris_calma_v1_'+tl;return {e:'🫀',t:t('r_calma_t'),s:t('r_calma_s'),f:'modules/rescate-emocional.html',done:markDone(k)};},
     juego:()=>{const k='cris_juego_v1_'+tl;return {e:'🔍',t:t('r_juego_t'),s:t('r_juego_s'),f:'modules/juegos.html',done:markDone(k)};},
     eco1:()=>({e:'🫁',t:t('r_respira_t'),s:t('r_respira_s'),f:'modules/rescate-emocional.html',done:markDone(ek(1))}),

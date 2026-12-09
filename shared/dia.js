@@ -13,7 +13,7 @@
   const MAX_T=300,MAX_LINES=100,MAX_PEND=100;
   // módulo → prefijo de su marca diaria (la escribe el módulo al terminar)
   const MODKEY={trabajo:'trabajo',clases:'clasesdia',pilates:'hiit',comida:'comida',limpieza:'limpieza',intereses:'intereses',
-    noche:'noche',calma:'calma',juego:'juego',eco1:'eco1',eco2:'eco2',eco3:'eco3',eco4:'eco4'};
+    noche:'noche',meditar:'meditar',calma:'calma',juego:'juego',eco1:'eco1',eco2:'eco2',eco3:'eco3',eco4:'eco4'};
   // Limpieza: zona de cada día de la semana (la marca va en lim-w<semana>-<año>)
   const ZONE={1:'cocina',2:'bano',3:'salon',4:'dormitorio',5:'comunes'};
   function day(off){const d=new Date();d.setDate(d.getDate()+(off||0));

@@ -80,7 +80,7 @@ module.exports = async ({ browser, base, fail, ok }) => {
     if (q.errs.length) fail('llave mala: errores: ' + q.errs.join(' | '));
     await q.ctx.close(); }
   // sin enlace (p. ej. la app instalada en el iPhone, que no abre enlaces): se puede pegar aquí
-  { const q = await abrir(browser, { storage: { cris_hidden_v1: JSON.stringify({ botiquin: ['c-calm'] }) } });
+  { const q = await abrir(browser, {});
     await q.ctx.route('**/api/sync', servidor); sinRed = false;
     await q.page.goto(base + 'modules/rescate-emocional.html#meditaciones'); await q.page.waitForTimeout(500);
     const l0 = await q.page.textContent('#med-list');
@@ -93,8 +93,6 @@ module.exports = async ({ browser, base, fail, ok }) => {
     await q.page.click('.aud-add button');
     await q.page.locator('#med-list >> text=Audio de prueba uno').waitFor({ timeout: 5000 });
     cierto(fail, 'pegar el enlace en la app añade sus audios', (await q.page.textContent('#med-list')).includes('Para dormir'));
-    await q.page.evaluate(() => go('home')); await q.page.reload(); await q.page.waitForTimeout(500);
-    cierto(fail, 'con audios, la tarjeta «Meditar» se ve aunque estuviera escondida', await q.page.evaluate(() => getComputedStyle(document.querySelector('[data-sub="c-calm"]')).display !== 'none'));
     if (q.errs.length) fail('pegar: errores: ' + q.errs.join(' | '));
     await q.ctx.close(); }
   ok('enlace, lista por grupos, descarga cifrada, escuchar, por dónde iba, sin conexión y llave equivocada');

@@ -3,6 +3,7 @@
    Trabajo («Mi día») y el módulo «📅 Calendario».
    cris_cal_v1 = {
      ev:  [{id, type:'tut'|'cita', t: título, w: con quién, l: dónde, date:'AAAA-MM-DD', a:'HH:MM', b:'HH:MM', rem: min antes,
+            e?: emoji propio (📚 libros de la biblioteca, 📝 entrega…; si no, el del tipo), day?: entra sola en «Mi día» ese día,
             rep?: {days:[0-6 (0 = domingo)], until?:'AAAA-MM-DD'}  se repite cada semana esos días desde «date»,
             ex?: ['AAAA-MM-DD']  días sueltos que no hay (p. ej. un festivo)}],
      per: [{s:'AAAA-MM-DD', e:'AAAA-MM-DD'|null}]   días de regla (e = null mientras dura),
@@ -31,7 +32,7 @@
   function occ(e){
     const st=at(e.date,e.a),en=Math.max(st,at(e.date,e.b||e.a));
     return {id:'cal:'+e.id,evId:e.id,kind:e.type==='tut'?'tut':'cita',type:e.type,t:e.t||'',w:e.w||'',l:e.l||'',
-      name:(e.t||'')+(e.w?' · '+e.w:''),st,en:en===st?st+30*6e4:en,e:EMO[e.type]||'📌',color:COL[e.type]||COL.cita,rem:e.rem==null?15:+e.rem};
+      name:(e.t||'')+(e.w?' · '+e.w:''),st,en:en===st?st+30*6e4:en,e:(typeof e.e==='string'&&e.e&&e.e.length<=8?e.e:EMO[e.type])||'📌',color:COL[e.type]||COL.cita,rem:e.rem==null?15:+e.rem};
   }
   const isRep=e=>!!(e&&e.rep&&Array.isArray(e.rep.days)&&e.rep.days.length);
   /* Cada día de una que se repite es su propia cita (id «cal:ID@AAAA-MM-DD»): sirve para «Mi día», avisos y tareas */
