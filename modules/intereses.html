@@ -124,6 +124,9 @@ body{font-family:'Outfit',sans-serif;background:var(--ms);min-height:100vh;color
 
 /* modo «menos texto» */
 .simple [data-i18n="home_sub"],.simple #home-motiv{display:none}
+/* lo que lleva cada interés (cada día), a la vista */
+.ic-min{display:block;margin-top:2px;font-size:.72rem;font-weight:700;color:#0f766e;opacity:.85}
+.dr-min{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:700;color:#0f766e;background:#e6f7f3;border-radius:999px;padding:1px 8px;vertical-align:middle;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -542,6 +545,7 @@ function initHome(){
     return `<button class="int-card" onclick="openInt('${it.id}')">
       <span class="ic-em">${it.emoji}</span>
       <span class="ic-name">${iL(it).name}</span>
+      ${it.mins?`<span class="ic-min">⏱ ${it.mins} min</span>`:''}
       <span class="ic-dots">${dots}</span>
     </button>`;
   }).join('')+
@@ -571,7 +575,7 @@ function openInt(id){
     <button class="day-row${done[i]?' done':''}" onclick="openAct('${id}',${i})">
       <span class="dr-num">${done[i]?'✓':i+1}</span>
       <span class="dr-info">
-        <span class="dr-title">${day.title}</span>
+        <span class="dr-title">${day.title}${it.mins&&!done[i]?`<span class="dr-min">⏱ ${it.mins} min</span>`:''}</span>
         <span class="dr-goal">🎯 ${day.goal}</span>
       </span>
       <span class="dr-arrow">›</span>

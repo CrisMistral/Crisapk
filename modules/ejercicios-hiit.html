@@ -34,6 +34,8 @@ body{font-family:'Outfit',sans-serif;background:var(--mint);min-height:100vh;col
 .wday.today-mark{border-color:var(--teal);background:rgba(38,166,154,.1)}
 .wday .wd-emoji{font-size:1.2rem;display:block;margin-bottom:3px}
 .wday .wd-name{font-size:.6rem;font-weight:700;color:var(--teal-dark)}
+.wday .wd-min,.pil-d .pd-min{display:block;font-size:.56rem;font-weight:700;color:var(--teal);opacity:.85;line-height:1.2;white-space:nowrap}
+.pil-d .pd-min{margin-top:1px}
 .day-header{border-radius:20px;padding:22px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
 .dh-focus{font-size:1.1rem;font-weight:800;margin-bottom:4px}
 .dh-meta{font-size:.82rem;opacity:.85}
@@ -1329,14 +1331,15 @@ function initPilHome(){
     card.style.background=d.color;card.onclick=openPilToday;
     card.innerHTML=`<div class="tc-label">${t('pil_challenge')} · ${t('pil_day',{n})}</div><div class="tc-day">${d.focus}</div><div class="tc-meta">${d.stretch?t('tc_meta_st',{m:d.mins}):t('pil_meta',{m:d.mins,lvl:t('plvl')[lv]})}</div>
       <div class="pil-bar" aria-hidden="true"><i style="width:${Math.round(cnt/28*100)}%"></i></div><div class="tc-meta">${t('pil_progress',{d:cnt})}</div><div class="tc-emoji">${d.emoji}</div>`;
-    try{localStorage.setItem('cris_ex_today',JSON.stringify({mode:'pil',n,f:pilFocus(n),m:d.mins}));}catch(e){}
+    try{localStorage.setItem('cris_ex_today',JSON.stringify({mode:'pil',n,f:pilFocus(n),m:d.mins,d:dayKey()}));}catch(e){}
   }else{
     card.style.background='linear-gradient(135deg,#1a6b64,#26a69a)';card.onclick=null;
     card.innerHTML=`<div class="tc-label">${t('pil_challenge')}</div><div class="tc-day">${t('pil_all_done')}</div><div class="tc-meta"><button class="pil-restart" onclick="event.stopPropagation();pilRestart()">${t('pil_restart')}</button></div><div class="tc-emoji">🏆</div>`;
     try{localStorage.setItem('cris_ex_today',JSON.stringify({mode:'pil',n:0,f:'estira',m:0}));}catch(e){}
   }
   document.getElementById('pil-grid').innerHTML=Array.from({length:28},(_,i)=>{const k=i+1,f=pilFocus(k),ok=!!done[k],cur=k===n;
-    return `<button class="pil-d${ok?' ok':''}${cur?' cur':''}${f==='estira'?' rest':''}" onclick="openPilDay(${k})" aria-label="${t('pil_day',{n:k})}: ${t('pf_'+f)}${ok?' ✓':''}">${ok?'✓':f==='estira'?'🌙':k}</button>`;}).join('');
+    const mn=buildPil(f,Math.floor((k-1)/7),k).mins; // lo que dura ese día del reto (con tu nivel)
+    return `<button class="pil-d${ok?' ok':''}${cur?' cur':''}${f==='estira'?' rest':''}" onclick="openPilDay(${k})" aria-label="${t('pil_day',{n:k})}: ${t('pf_'+f)} · ~${mn} min${ok?' ✓':''}">${ok?'✓':f==='estira'?'🌙':k}<span class="pd-min">${mn} min</span></button>`;}).join('');
   document.getElementById('pil-zones').innerHTML=PIL_ZONES.map(z=>{const d=buildPil(z,0,0);
     return `<button class="pil-z" onclick="openPilZone('${z}')"><span class="pz-e" style="background:${PIL_F[z].c}">${PIL_F[z].e}</span><span class="pz-t"><b>${t('pf_'+z)}</b><i>~${d.mins} min · ${d.items.length} ${t('exs_label').toLowerCase()}</i></span><span class="pz-a" aria-hidden="true">›</span></button>`;}).join('');
 }
@@ -1547,13 +1550,13 @@ function initHome(){
   ['pil','cal'].forEach(k=>{const b=document.getElementById('mode-'+k);b.setAttribute('aria-selected',String(k===m));document.getElementById('home-'+k).hidden=k!==m;});
   if(m==='pil'){initPilHome();return;}
   const ti=todayDayIdx(),d=buildDay(ti);
-  try{localStorage.setItem('cris_ex_today',JSON.stringify({mode:'cal'}));}catch(e){}
+  try{localStorage.setItem('cris_ex_today',JSON.stringify({mode:'cal',m:d.mins,d:dayKey()}));}catch(e){} // los minutos de hoy, para tu día
   document.getElementById('lvl-home').innerHTML=levelChips()+`<div class="prog-note">${progText()}</div>`;
   const tc=document.getElementById('today-card');
   tc.style.background=d.color;
   tc.innerHTML=`<div class="tc-label">${t('tc_today',{name:d.name})}</div><div class="tc-day">${d.focus}</div><div class="tc-meta">${d.stretch?t('tc_meta_st',{m:d.mins}):t('tc_meta',{m:d.mins,lvl:t('lvl')[getLevel()]})}</div><div class="tc-emoji">${d.emoji}</div>`;
   const dayNames=t('wl');
-  document.getElementById('week-grid').innerHTML=WEEK.map((w,i)=>`<div class="wday ${i===ti?'today-mark':''}${w.stretch?' st':''}" onclick="openDay(${i})"><span class="wd-emoji">${w.emoji}</span><span class="wd-name">${dayNames[i]}</span></div>`).join('');
+  document.getElementById('week-grid').innerHTML=WEEK.map((w,i)=>`<div class="wday ${i===ti?'today-mark':''}${w.stretch?' st':''}" onclick="openDay(${i})"><span class="wd-emoji">${w.emoji}</span><span class="wd-name">${dayNames[i]}</span><span class="wd-min">${buildDay(i).mins} min</span></div>`).join('');
 }
 function openTodayDay(){openDay(todayDayIdx());}
 

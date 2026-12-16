@@ -173,21 +173,21 @@ body{font-family:'Outfit',sans-serif;background:var(--ms);min-height:100vh;color
       <div style="font-size:1.1rem;font-weight:800;" data-i18n="exp_t">Express — Recoge ahora</div>
       <div style="font-size:0.84rem;opacity:.88;margin-top:2px;" data-i18n="exp_s">5 tareas rápidas · toda la casa</div>
     </div>
-    <span class="mc-pill" style="margin:0;white-space:nowrap;" data-i18n="exp_pill">~15 min</span>
+    <span class="mc-pill" style="margin:0;white-space:nowrap;" id="pill-exp">~12 min</span>
   </button>
 
   <button class="mode-card" data-sub="plan5" style="background:linear-gradient(135deg,#26a69a,#1a6b64);" onclick="go('v-week')">
     <span class="mc-em">📅</span>
     <span class="mc-title" data-i18n="plan_t">Plan de 5 días</span>
     <span class="mc-sub" data-i18n="plan_s">Una zona de la casa cada día.<br>El viernes el hogar está limpio.</span>
-    <span class="mc-pill" data-i18n="plan_pill">15-20 min/día</span>
+    <span class="mc-pill" id="pill-plan">21–24 min/día</span>
   </button>
 
   <button class="mode-card" data-sub="general" style="background:linear-gradient(135deg,#7c3aed,#a855f7);" onclick="startGeneral()">
     <span class="mc-em">🏠</span>
     <span class="mc-title" data-i18n="full_t">Limpieza Completa</span>
     <span class="mc-sub" data-i18n="full_s">Todas las zonas de una vez.<br>Para cuando tienes energía extra.</span>
-    <span class="mc-pill" data-i18n="full_pill">~90 min</span>
+    <span class="mc-pill" id="pill-full">~1 h 54 min</span>
   </button>
   <button id="subShowAll" class="sub-showall" onclick="__subToggleAll()" style="display:none"></button>
 </div>
@@ -264,15 +264,15 @@ if(__cfg().explain!==true)document.documentElement.classList.add('simple');
 /* ── IDIOMAS (es · en · fr) ── */
 const UI={
  es:{home_title:'🧹 Limpieza',home_sub:'15-20 min al día · sin agobios',today_tag:'Hoy toca',mode_label:'Elige tu modo',
-   exp_t:'Limpieza exprés con temporizador',exp_s:'5 tareas rápidas · toda la casa',exp_pill:'~15 min',
-   plan_t:'Plan de limpieza progresiva (5 días)',plan_s:'Una zona de la casa cada día.<br>El viernes el hogar está limpio.',plan_pill:'15-20 min/día',
-   full_t:'Limpieza a fondo',full_s:'Todas las zonas de una vez.<br>Para cuando tienes energía extra.',full_pill:'~90 min',
+   exp_t:'Limpieza exprés con temporizador',exp_s:'5 tareas rápidas · toda la casa',
+   plan_t:'Plan de limpieza progresiva (5 días)',plan_s:'Una zona de la casa cada día.<br>El viernes el hogar está limpio.',
+   full_t:'Limpieza a fondo',full_s:'Todas las zonas de una vez.<br>Para cuando tienes energía extra.',
    week_title:'Plan semanal',clean:'Limpieza',start_btn:'▶ Iniciar',pause_btn:'⏸ Pausa',skip_btn:'Saltar ⏭',
    press_start:'Pulsa Iniciar para empezar',mins_left:'minutos restantes',tasks:'tareas',minutes:'minutos',
    see_week:'📅 Ver el plan semanal',back_home:'🏠 Volver al inicio',
    task_of:'Tarea {i} de {n}',tasks_time:'{n} tareas · ~{m} min',already_clean:'¡Ya la tienes limpia esta semana!',
    week0:'🏁 Empieza por donde quieras — cada zona cuenta',weekN:'🌟 {d} de 5 zonas listas esta semana. ¡Vas genial!',
-   exp_hdr:'Limpieza exprés ⚡',exp_banner:'⚡ Recogida rápida · 5 tareas · ~12 min',full_hdr:'Limpieza a fondo',
+   exp_hdr:'Limpieza exprés ⚡',exp_banner:'⚡ Recogida rápida · {n} tareas · ~{m} min',min_day:'min/día',full_hdr:'Limpieza a fondo',
    task_done:'¡Tarea completada! ✓',
    done_zone:'¡{z} lista!',done_zone_fb:'Zona',done_exp_t:'¡Express completado!',done_exp_s:'La casa está recogida. Eso es todo lo que necesitabas.',
    done_all:'¡Y ya está toda la casa! 🎉',done_zones_n:'{d} de 5 zonas completadas esta semana.',
@@ -281,15 +281,15 @@ const UI={
    v_cont:'Continuando.',v_next:'Siguiente: {t}',v_min:'Queda un minuto.',v_ten:'Diez segundos.',v_finish:'¡Has terminado! Fantástico trabajo.',v_next2:'¡Muy bien! Siguiente: {t}',
    motivs:['✨ 15 minutos de hoy = casa reluciente el viernes','🧠 Tu cerebro descansa cuando el espacio está despejado','💪 Una zona al día. Sin más. Sin agobios.','🎯 No tienes que hacerlo todo. Solo lo de hoy.','🌟 Cada tarea terminada es una pequeña victoria.','⏱️ El temporizador trabaja por ti — solo tienes que empezar.','🫂 Estás cuidando de tu hogar y de ti. Eso importa.']},
  en:{home_title:'🧹 Cleaning',home_sub:'15-20 min a day · no stress',today_tag:'Today’s zone',mode_label:'Choose your mode',
-   exp_t:'Express clean with a timer',exp_s:'5 quick tasks · whole house',exp_pill:'~15 min',
-   plan_t:'Gradual cleaning plan (5 days)',plan_s:'One area of the house each day.<br>By Friday the home is clean.',plan_pill:'15-20 min/day',
-   full_t:'Deep clean',full_s:'All areas at once.<br>For when you have extra energy.',full_pill:'~90 min',
+   exp_t:'Express clean with a timer',exp_s:'5 quick tasks · whole house',
+   plan_t:'Gradual cleaning plan (5 days)',plan_s:'One area of the house each day.<br>By Friday the home is clean.',
+   full_t:'Deep clean',full_s:'All areas at once.<br>For when you have extra energy.',
    week_title:'Weekly plan',clean:'Cleaning',start_btn:'▶ Start',pause_btn:'⏸ Pause',skip_btn:'Skip ⏭',
    press_start:'Press Start to begin',mins_left:'minutes left',tasks:'tasks',minutes:'minutes',
    see_week:'📅 See the weekly plan',back_home:'🏠 Back to start',
    task_of:'Task {i} of {n}',tasks_time:'{n} tasks · ~{m} min',already_clean:'Already clean this week!',
    week0:'🏁 Start wherever you like — every zone counts',weekN:'🌟 {d} of 5 zones done this week. Doing great!',
-   exp_hdr:'Limpieza exprés ⚡',exp_banner:'⚡ Quick tidy · 5 tasks · ~12 min',full_hdr:'Deep clean',
+   exp_hdr:'Limpieza exprés ⚡',exp_banner:'⚡ Quick tidy · {n} tasks · ~{m} min',min_day:'min/day',full_hdr:'Deep clean',
    task_done:'Task done! ✓',
    done_zone:'{z} done!',done_zone_fb:'Zone',done_exp_t:'Express done!',done_exp_s:'The house is tidy. That’s all you needed.',
    done_all:'And the whole house is done! 🎉',done_zones_n:'{d} of 5 zones completed this week.',
@@ -298,15 +298,15 @@ const UI={
    v_cont:'Continuing.',v_next:'Next: {t}',v_min:'One minute left.',v_ten:'Ten seconds.',v_finish:'You’re done! Fantastic work.',v_next2:'Well done! Next: {t}',
    motivs:['✨ 15 minutes today = sparkling home on Friday','🧠 Your brain rests when the space is clear','💪 One zone a day. Nothing more. No stress.','🎯 You don’t have to do it all. Just today’s.','🌟 Every finished task is a small win.','⏱️ The timer works for you — you just have to start.','🫂 You’re caring for your home and yourself. That matters.']},
  fr:{home_title:'🧹 Ménage',home_sub:'15-20 min par jour · sans stress',today_tag:'Zone du jour',mode_label:'Choisis ton mode',
-   exp_t:'Ménage express avec minuteur',exp_s:'5 tâches rapides · toute la maison',exp_pill:'~15 min',
-   plan_t:'Plan de ménage progressif (5 jours)',plan_s:'Une zone de la maison chaque jour.<br>Vendredi, la maison est propre.',plan_pill:'15-20 min/jour',
-   full_t:'Ménage à fond',full_s:'Toutes les zones d’un coup.<br>Pour quand tu as de l’énergie en plus.',full_pill:'~90 min',
+   exp_t:'Ménage express avec minuteur',exp_s:'5 tâches rapides · toute la maison',
+   plan_t:'Plan de ménage progressif (5 jours)',plan_s:'Une zone de la maison chaque jour.<br>Vendredi, la maison est propre.',
+   full_t:'Ménage à fond',full_s:'Toutes les zones d’un coup.<br>Pour quand tu as de l’énergie en plus.',
    week_title:'Plan de la semaine',clean:'Ménage',start_btn:'▶ Démarrer',pause_btn:'⏸ Pause',skip_btn:'Passer ⏭',
    press_start:'Appuie sur Démarrer pour commencer',mins_left:'minutes restantes',tasks:'tâches',minutes:'minutes',
    see_week:'📅 Voir le plan de la semaine',back_home:'🏠 Retour à l’accueil',
    task_of:'Tâche {i} sur {n}',tasks_time:'{n} tâches · ~{m} min',already_clean:'Déjà propre cette semaine !',
    week0:'🏁 Commence où tu veux — chaque zone compte',weekN:'🌟 {d} zones sur 5 faites cette semaine. Bravo !',
-   exp_hdr:'Limpieza exprés ⚡',exp_banner:'⚡ Rangement rapide · 5 tâches · ~12 min',full_hdr:'Ménage à fond',
+   exp_hdr:'Limpieza exprés ⚡',exp_banner:'⚡ Rangement rapide · {n} tâches · ~{m} min',min_day:'min/jour',full_hdr:'Ménage à fond',
    task_done:'Tâche terminée ! ✓',
    done_zone:'{z} terminée !',done_zone_fb:'Zone',done_exp_t:'Express terminé !',done_exp_s:'La maison est rangée. C’est tout ce qu’il te fallait.',
    done_all:'Et toute la maison est faite ! 🎉',done_zones_n:'{d} zones sur 5 terminées cette semaine.',
@@ -356,7 +356,7 @@ function dS(day){return (DAYS_L[crisLang()]||DAYS_L.es).s[day]||'';}
 function dF(day){return (DAYS_L[crisLang()]||DAYS_L.es).f[day]||'';}
 const EXPRESS_L={en:{n:['Tidy up the kitchen','Tidy the bathroom','Tidy the living room','Tidy the bedroom','Tidy the entrance and hallway'],tip:['Everything in its place, worktop clear','Things away, toss what’s useless','Cushions in place, side tables clear','Clothes to wardrobe or basket, nothing on the floor','Shoes on the rack, coats hung']},fr:{n:['Range la cuisine','Range la salle de bain','Range le salon','Range la chambre','Range l’entrée et le couloir'],tip:['Chaque chose à sa place, plan dégagé','Objets rangés, jette l’inutile','Coussins en place, tables basses dégagées','Vêtements à l’armoire ou au panier, rien au sol','Chaussures au range-chaussures, manteaux suspendus']}};
 function expL(list){const lang=crisLang();if(lang==='es'||!EXPRESS_L[lang])return list;const L=EXPRESS_L[lang];return list.map((task,i)=>({...task,n:L.n[i]||task.n,tip:L.tip[i]||task.tip}));}
-function applyStaticI18n(){document.documentElement.lang=crisLang();document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=t(el.getAttribute('data-i18n'));});}
+function applyStaticI18n(){document.documentElement.lang=crisLang();document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=t(el.getAttribute('data-i18n'));});limPills();}
 
 function __ring(id,frac){const r=document.getElementById(id);if(r)r.style.background='conic-gradient(#26a69a '+(Math.max(0,Math.min(1,frac))*360)+'deg,#cde9e4 0)';}
 
@@ -577,22 +577,32 @@ function startZone(zoneId){
 }
 
 // ── Start express ──────────────────────────────────────
-function startExpress(){
-  // One task from each zone (the "recoger" or quickest task), max 3 min each
-  const EXPRESS_TASKS=[
+/* Exprés: una recogida rápida de cada zona (máx. 3 min cada una) */
+const EXPRESS_TASKS=[
     {n:'Recoge objetos de la cocina',e:'📦',d:3,tip:'Cada cosa a su sitio, encimera despejada'},
     {n:'Recoge el baño',e:'🪥',d:2,tip:'Objetos a su sitio, tira lo que no sirva'},
     {n:'Recoge el salón',e:'🛋️',d:3,tip:'Cojines en su sitio, mesitas despejadas'},
     {n:'Recoge el dormitorio',e:'👕',d:2,tip:'Ropa al armario o al cesto, nada en el suelo'},
     {n:'Recoge la entrada y el pasillo',e:'🚪',d:2,tip:'Zapatos al zapatero, abrigos colgados'},
-  ];
+];
+/* Lo que lleva cada cosa, sumando los minutos de sus tareas (no a ojo): cada zona del plan, el exprés y la limpieza a fondo */
+function limMins(){const z={};ZONES.forEach(x=>{z[x.day]=x.tasks.reduce((a,t)=>a+t.d,0);});
+  return {z,ex:EXPRESS_TASKS.reduce((a,t)=>a+t.d,0),all:ZONES.reduce((a,x)=>a+z[x.day],0)};}
+function limFmt(m){const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+r+' min':''):m+' min';}
+function limPills(){
+  const L=limMins(),v=Object.values(L.z),set=(id,tx)=>{const el=document.getElementById(id);if(el)el.textContent=tx;};
+  set('pill-exp','~'+L.ex+' min');set('pill-plan',Math.min(...v)+'–'+Math.max(...v)+' '+t('min_day'));set('pill-full','~'+limFmt(L.all));
+  // el inicio usa estos minutos para «Limpieza» en tu día (la zona de hoy; el finde, el exprés)
+  try{const j=JSON.stringify({...L.z,express:L.ex});if(localStorage.getItem('cris_lim_mins')!==j)localStorage.setItem('cris_lim_mins',j);}catch(e){}
+}
+function startExpress(){
   // Shuffle for variety
   const shuffled=expL([...EXPRESS_TASKS]).sort(()=>Math.random()-.5);
   S={tasks:shuffled,idx:0,timeLeft:0,totalSecs:0,interval:null,
      paused:false,mode:'express',zoneId:'express',sessionStart:Date.now(),tasksDone:0};
   document.getElementById('sess-hdr').textContent='Express ⚡';
   const banner=document.getElementById('sess-banner');
-  banner.textContent='⚡ Recogida rápida · 5 tareas · ~12 min';
+  banner.textContent=t('exp_banner',{n:EXPRESS_TASKS.length,m:limMins().ex});
   banner.style.display='block';
   renderSession();
   go('v-session');

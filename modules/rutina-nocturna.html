@@ -99,6 +99,7 @@ body {
 
 /* Plan de la noche: los 6 pasos como botones que se quitan o se ponen */
 .steprow { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; margin:0 0 12px; }
+.stp-min { display:block; font-size:.6rem; font-weight:700; margin-top:3px; opacity:.85; white-space:nowrap; }
 .stp { min-height:48px; padding:0; font-size:1.5rem; line-height:1; border-radius:12px; cursor:pointer;
   color:var(--text); background:rgba(79,209,199,.14); border:2px solid rgba(79,209,199,.6); }
 .stp.off { opacity:.4; background:transparent; border-style:dashed; border-color:rgba(255,255,255,.4); filter:grayscale(1); }
@@ -502,7 +503,8 @@ const emo = s => String(s).split(' ')[0];
 function renderHome(){
   const o=offIds();
   document.getElementById('stepRow').innerHTML=steps.map((s,i)=>{const on=!o.includes(s.id),n=plain(stepL(i).title);
-    return `<button class="stp${on?'':' off'}" aria-pressed="${on}" aria-label="${n}" title="${n}" onclick="toggleStep('${s.id}')">${emo(s.title)}</button>`;}).join('');
+    const mn=Math.max(1,Math.round(s.duration/60)); // lo que lleva cada paso, debajo del dibujo
+    return `<button class="stp${on?'':' off'}" aria-pressed="${on}" aria-label="${n} · ${mn} min" title="${n} · ${mn} min" onclick="toggleStep('${s.id}')">${emo(s.title)}<span class="stp-min">${mn} min</span></button>`;}).join('');
   const m=planMinutes(o);
   document.getElementById('planH').textContent=m===1?t('plan_h1'):t('plan_h',{m});
   try{const c=JSON.parse(localStorage.getItem('cris_noche_cfg')||'{}');if(c.min!==m||c.v!==3){c.off=o;c.min=m;c.v=3;delete c.snd;localStorage.setItem('cris_noche_cfg',JSON.stringify(c));}}catch(e){}
