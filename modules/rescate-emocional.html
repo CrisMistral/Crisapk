@@ -90,6 +90,9 @@ body{font-family:'Outfit',sans-serif;background:var(--mint);min-height:100vh;col
 .titem:active{transform:scale(.98)}
 .tico{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0}
 .tinfo h3{font-size:.92rem;font-weight:700;color:var(--teal-dark)}
+/* lo que lleva cada técnica, junto al nombre (se ve también en modo «menos texto») */
+.tdur{display:inline-block;margin-left:6px;font-size:.74rem;font-weight:700;color:var(--teal);background:var(--mint-bg,#e6f7f3);border-radius:999px;padding:1px 8px;vertical-align:middle;white-space:nowrap}
+.adur{font-size:.76rem;font-weight:700;color:#fff;opacity:.92}
 .tinfo p{font-size:.74rem;color:var(--teal);margin-top:2px;line-height:1.3}
 .tcard{background:rgba(255,255,255,.88);border-radius:20px;padding:20px;box-shadow:0 4px 16px rgba(38,166,154,.1);margin-bottom:16px}
 .ttag{display:inline-block;padding:3px 12px;border-radius:999px;font-size:.72rem;font-weight:700;margin-bottom:10px;color:#fff}
@@ -229,7 +232,7 @@ body{font-family:'Outfit',sans-serif;background:var(--mint);min-height:100vh;col
   </button>
   <button class="acard c-trans" data-sub="c-trans" onclick="go('transition')">
     <span class="aicon">📴</span>
-    <div class="ainfo"><span class="atitle" data-i18n="c_trans_t">SOLTAR EL MÓVIL</span><span class="asub" data-i18n="c_trans_s">Cambia de tarea con una mini-guía</span></div>
+    <div class="ainfo"><span class="atitle" data-i18n="c_trans_t">SOLTAR EL MÓVIL</span><span class="adur">⏱ 1 min</span><span class="asub" data-i18n="c_trans_s">Cambia de tarea con una mini-guía</span></div>
   </button>
   <button id="subShowAll" class="sub-showall" onclick="__subToggleAll()" style="display:none"></button>
   <details class="crisis-box">
@@ -822,7 +825,7 @@ function renderPP(){
     <div class="tlist">${PP_RESCUES.map(r0=>{const r=rescL(r0);return `
       <button class="titem" onclick="startTec(${r.id},'pp')">
         <div class="tico" style="background:${r.color}22">${r.icon}</div>
-        <div class="tinfo"><h3>${r.name}</h3><p>${r.when}</p></div>
+        <div class="tinfo"><h3>${r.name}<span class="tdur">⏱ ${medDur(r)}</span></h3><p>${r.when}</p></div>
       </button>`;}).join('')}</div>
     <div class="slabel">${t('pp_know')}</div>
     ${card(t('pp_k1_h'),t('pp_k1'))}${card(t('pp_k2_h'),t('pp_k2'))}${card(t('pp_k4_h'),t('pp_k4'))}${card(t('pp_k3_h'),t('pp_k3'))}
@@ -1089,7 +1092,7 @@ function renderTecList(){
     ${g.ids.map(id=>{const r=rescL(RESCUES.find(x=>x.id===id));return`
       <button class="titem" onclick="startTec(${r.id},'techniques')">
         <div class="tico" style="background:${r.color}22">${r.icon}</div>
-        <div class="tinfo"><h3>${r.name}</h3><p>${r.desc}</p></div>
+        <div class="tinfo"><h3>${r.name}<span class="tdur">⏱ ${medDur(r)}</span></h3><p>${r.desc}</p></div>
       </button>`;}).join('')}
     </div>`).join('');
 }
@@ -1193,7 +1196,7 @@ function showEmo(id, source){
         <div class="isub">${e.helpsDesc}</div>
       </div>
     </div>
-    <button class="btn bpri bful" onclick="startTec(${tec.id},'emotion-detail')">${tec.icon} ${t('emo_start')} ${tec.name}</button>
+    <button class="btn bpri bful" onclick="startTec(${tec.id},'emotion-detail')">${tec.icon} ${t('emo_start')} ${tec.name} · ⏱ ${medDur(tec)}</button>
     <button class="btn bsec bful" style="margin-top:10px" onclick="go('${S.emoSource}')">${t('emo_other')}</button>`;
   go('emotion-detail');
 }

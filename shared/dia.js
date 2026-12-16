@@ -57,6 +57,24 @@
     return d;
   }
   function save(d){write(d);}
+  /* Lo que lleva cada actividad de Quico, en minutos (para verlo y para el total del día). Lo de verdad cuando se sabe
+     (tu rutina nocturna, la sesión de ejercicio de hoy, tus clases de hoy); si no, lo que suele llevar. Ella puede
+     cambiarlo en «Editar» (i.min manda). 0 = sin tiempo */
+  const ACT_MIN={trabajo:25,comida:30,intereses:15,meditar:10,calma:5,juego:5,eco1:3,eco2:5,eco3:5,eco4:10};
+  function actMin(mod){
+    try{
+      if(mod==='noche'){const c=JSON.parse(localStorage.getItem('cris_noche_cfg')||'{}'),m=+c.min;return c.v===3&&m>0?m:23;}
+      if(mod==='pilates'){const x=JSON.parse(localStorage.getItem('cris_ex_today')||'null');return x&&x.d===day()&&+x.m>0?Math.round(+x.m):12;}
+      // la zona de hoy (lun–vie) o el exprés del finde, con los minutos que suma el módulo de limpieza
+      if(mod==='limpieza'){const g=new Date().getDay(),m=JSON.parse(localStorage.getItem('cris_lim_mins')||'{}'),wk=g>=1&&g<=5;
+        const v=+(wk?m[g]:m.express);return v>0?v:(wk?23:12);}
+      if(mod==='clases'){if(!window.QCLASES||!QCLASES.hasData())return 0;
+        return Math.round(QCLASES.day(0).filter(o=>!o.ad&&!o.hidden).reduce((s,o)=>s+Math.max(0,o.en-o.st),0)/6e4);}
+    }catch(e){}
+    return ACT_MIN[mod]||0;
+  }
+  /* Lo que lleva una cosa del día: su tiempo si se lo puso ella; si es de Quico, lo de la actividad; las de hora fija, nada */
+  function itemMin(i){if(!i||i.cls)return 0;if(i.min>0)return i.min;return i.mod?actMin(i.mod):0;}
   function isDone(i){return !!i.done||(!!i.mod&&modDone(i.mod))||locked(i)||(!!i.cls&&!i.cls.ad&&i.cls.en<=Date.now());} // ad: «para ese día», sin hora
   /* Orden en pantalla: primero lo pendiente, lo hecho al final (orden estable) */
   /* Lo hecho en «Mi día» también se marca en la clase de la que vino la tarea */
@@ -149,6 +167,13 @@
       const done=isDone(v[k]),j=k+dir;if(j<0||j>=v.length||isDone(v[j])!==done)return;
       const ia=a.indexOf(v[k]),ib=a.indexOf(v[j]);[a[ia],a[ib]]=[a[ib],a[ia]];save(d);
     },
+    /* Llevarla a un puesto (arrastrando): entre las de su mismo estado, como se ve (lo hecho siempre al final) */
+    moveTo(id,to){
+      const d=load(),v=view(d.items),k=v.findIndex(x=>x.id===id);if(k<0)return;
+      const done=isDone(v[k]),first=v.findIndex(x=>isDone(x)===done),n=v.filter(x=>isDone(x)===done).length;
+      to=Math.max(first,Math.min(first+n-1,Math.round(+to)||0));if(to===k)return;
+      v.splice(to,0,v.splice(k,1)[0]);d.items=v;save(d);
+    },
     canMove(id,dir){const v=view(load().items),k=v.findIndex(x=>x.id===id),j=k+dir;return k>=0&&j>=0&&j<v.length&&isDone(v[j])===isDone(v[k]);},
     bringPending(){const d=load();const have=new Set(d.items.map(i=>i.id));d.pending.forEach(p=>{if(!have.has(p.id))d.items.push({...p,done:false});});d.pending=[];save(d);},
     bringOne(id){const d=load();const k=d.pending.findIndex(p=>p.id===id);if(k<0)return;const p=d.pending.splice(k,1)[0];if(!d.items.some(i=>i.id===p.id))d.items.push({...p,done:false});save(d);},
@@ -159,7 +184,9 @@
     /* Primera tarea propia sin hacer, en el orden en que se ve (para el temporizador de Trabajo) */
     nextTask(){return view(load().items).find(i=>!i.mod&&!isDone(i))||null;},
     /* Minutos previstos de lo que queda por hacer */
-    totalMin(){return load().items.filter(i=>!isDone(i)).reduce((s,i)=>s+(i.min||0),0);},
+    // lo que queda por hacer: tareas y actividades (las clases y citas tienen su hora y no se suman)
+    totalMin(){return load().items.filter(i=>!isDone(i)&&!i.cls&&i.mod!=='clases').reduce((s,i)=>s+itemMin(i),0);},
+    actMin,itemMin,
     /* ── Temporizador: {id (o null), min, end (ms), fired} ── */
     timer(){const tm=load().timer;return tm&&tm.end?tm:null;},
     startTimer(id,min){const d=load();min=clampMin(min)||15;d.timer={id:id||null,min,end:Date.now()+min*60000,fired:false};save(d);return d.timer;},

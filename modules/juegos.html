@@ -71,6 +71,8 @@ h1{color:var(--td);font-size:1.5rem;font-weight:800;text-align:center;}
 .spark{position:fixed;font-size:1.3rem;pointer-events:none;animation:spark 1.2s ease-out forwards;z-index:21;}
 @keyframes spark{0%{transform:scale(0);opacity:0}30%{opacity:1}100%{transform:scale(1.5) translateY(-40px);opacity:0}}
 .calm *,.calm *::before,.calm *::after{animation:none !important;transition:none !important}
+/* lo que suele llevar cada misterio (más pistas, más rato) */
+.pdur{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:700;color:#0f766e;background:#e6f7f3;border-radius:999px;padding:1px 8px;vertical-align:middle;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -205,7 +207,7 @@ function renderPicker(){
       ${done.includes(c.id)?'<span class="pick-badge">✅</span>':''}
       <span class="pick-num">${i+1}</span>
       <span class="pick-em">${c.emoji}</span>
-      <span class="pick-info"><h3>${L.title}</h3><p>${c.pool.map(id=>EM[id]).join(' ')} · ${c.N} ${t('tray_label').toLowerCase()}</p></span>
+      <span class="pick-info"><h3>${L.title}<span class="pdur">⏱ ~${Math.max(2,L.clues.length-1)} min</span></h3><p>${c.pool.map(id=>EM[id]).join(' ')} · ${c.N} ${t('tray_label').toLowerCase()}</p></span>
     </button>`;
   }).join('');
 }
