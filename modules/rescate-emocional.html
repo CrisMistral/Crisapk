@@ -1302,6 +1302,8 @@ function audPaste(){
 function audOpen(id){
   const it=AUD&&AUD.items.find(i=>i.id===id);if(!it)return;
   beep(400);vibrate(40);AUD_CUR=it;
+  // hasta que audLoad lo deje listo (y en su sitio), ▶ no se puede pulsar: así no suena el de antes ni empieza en 0:00
+  if(_audEl)_audEl._id=null;
   document.getElementById('aud-title').textContent=audTx(it.t);
   go('audio');audRender();audLoad(it);
 }

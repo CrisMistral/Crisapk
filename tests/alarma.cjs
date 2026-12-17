@@ -8,18 +8,37 @@ const DIA = '2026-11-19', MAN = '2026-11-20';
 const cfg = (o) => JSON.stringify({ on: true, m: '07:00', n: '22:30', lastM: '2026-11-18', lastN: '2026-11-18', ...o });
 
 const WL = () => { window.__wl = []; Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { const o = new EventTarget(); o.release = () => window.__wl.push('suelta'); window.__wl.push('pide'); return o; } } }); };
+// voz de mentira: apunta lo que se dice (cada frase «suena» 1,5 s)
+const VOZ = () => { window.__voz = []; const ss = { speaking: false, pending: false, paused: false, getVoices: () => [], addEventListener() {},
+  speak(u) { if (String(u.text).trim()) window.__voz.push(u.text); this.speaking = true; setTimeout(() => { this.speaking = false; if (u.onend) u.onend(); }, 1500); },
+  cancel() { this.speaking = false; }, resume() {}, pause() {} };
+  Object.defineProperty(window, 'speechSynthesis', { value: ss, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; };
+// voz que no arranca nunca (iPhone sin un toque previo): speak() no hace nada ni avisa
+const VOZ_MUDA = () => { window.__voz = []; const ss = { speaking: false, pending: false, paused: false, getVoices: () => [], addEventListener() {},
+  speak(u) { window.__voz.push(u.text); }, cancel() {}, resume() {}, pause() {} };
+  Object.defineProperty(window, 'speechSynthesis', { value: ss, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; };
+// audio que suena (y se para) de mentira, y la vibración apuntada
+const SUENA = () => { HTMLMediaElement.prototype.play = function () { Object.defineProperty(this, 'paused', { value: false, configurable: true }); return Promise.resolve(); };
+  HTMLMediaElement.prototype.pause = function () { Object.defineProperty(this, 'paused', { value: true, configurable: true }); };
+  window.__vib = []; Object.defineProperty(navigator, 'vibrate', { value: (p) => { window.__vib.push(p); return true; }, configurable: true }); };
+// el móvil no deja sonar nada sin un toque reciente (lo que le pasa a ella: solo vibra)
+const BLOQUEADO = () => { HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('sin toque', 'NotAllowedError')); }; };
 const hora = (h) => new Date(`${h}+01:00`).getTime();
 const deHoy = (page, g) => page.evaluate((g) => pushItems().filter((x) => x.g === g), g);
 const visible = (page, id) => page.evaluate((id) => document.getElementById(id).classList.contains('show'), id);
 
-module.exports = async ({ browser, base, fail, ok }) => {
+module.exports = async ({ browser, base, ROOT, fail, ok }) => {
   /* Abre el inicio a esa hora; sin servidor de avisos ni altavoz: apunta lo que mandaría y cada pitido con su volumen */
-  async function cargar(time, storage, { permiso = false, abierto } = {}) {
+  async function cargar(time, storage, { permiso = false, abierto, voz = false, bloqueado = false, muda = false, suena = false } = {}) {
     const q = await abrir(browser, { time: time + '+01:00', storage: { cris_onboarded: '"1"', ...storage } });
     // permiso de avisos concedido (el navegador de pruebas los deniega): se apuntan en vez de enseñarse
     if (permiso) await q.page.addInitScript(() => { window.__notifs = []; const N = function (t, o) { window.__notifs.push([t, o]); };
       N.permission = 'granted'; N.requestPermission = async () => 'granted'; window.Notification = N; });
     await q.page.addInitScript(WL);
+    if (voz) await q.page.addInitScript(VOZ);
+    if (bloqueado) await q.page.addInitScript(BLOQUEADO);
+    if (muda) await q.page.addInitScript(VOZ_MUDA);
+    if (suena) await q.page.addInitScript(SUENA);
     await q.page.goto(base + 'index.html');
     await q.page.evaluate((abierto) => {
       window.__sched = []; window.__beeps = [];
@@ -148,5 +167,102 @@ module.exports = async ({ browser, base, fail, ok }) => {
     if (q.errs.length) fail('F: errores: ' + q.errs.join(' | '));
     await q.ctx.close();
   }
-  ok('alarma en pantalla, repeticiones, vista al abrir, sin permiso, rutina abierta, apagada y pantalla fija');
+  /* G. 💬 Su frase para despertarse: la elige la víspera (en el cartel de dormir o en Ajustes); la alarma de la mañana
+     la enseña en grande y la dice en voz alta, y va en el aviso del móvil */
+  {
+    const q = await cargar(`${DIA}T22:29:00`, { cris_notif: cfg() });
+    await q.page.clock.runFor(100e3);
+    const f = await q.page.evaluate(() => { const z = document.getElementById('alFrase'); return { ve: !z.hidden, q: z.querySelector('label').textContent, sug: [...z.querySelectorAll('.alf-sug button')].map((b) => b.textContent) }; });
+    cierto(fail, `al irse a dormir, pregunta con qué frase despertarse (${f.q})`, f.ve && /despertarte mañana/.test(f.q) && f.sug.length === 4);
+    await q.page.click('#alFrase .alf-sug button:nth-child(2)'); await q.page.clock.runFor(600);
+    igual(fail, 'elegir una propuesta la guarda', await q.page.evaluate(() => [localStorage.getItem('cris_alarm_frase'), document.getElementById('alFraseIn').value]), [f.sug[1], f.sug[1]]);
+    await q.page.fill('#alFraseIn', 'Hoy   empiezo   por lo fácil'); await q.page.clock.runFor(600);
+    igual(fail, 'o escribir la suya (sin espacios de más)', await q.page.evaluate(() => localStorage.getItem('cris_alarm_frase')), 'Hoy empiezo por lo fácil');
+    await q.page.click('#alOk');
+    igual(fail, 'y el aviso de mañana la lleva', (await deHoy(q.page, 'q-m-' + MAN)).map((x) => x.b), ['💬 Hoy empiezo por lo fácil', '💬 Hoy empiezo por lo fácil', '💬 Hoy empiezo por lo fácil']);
+    if (q.errs.length) fail('G noche: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
+  }
+  {
+    const q = await cargar(`${DIA}T06:59:00`, { cris_notif: cfg(), cris_alarm_frase: 'Hoy empiezo por lo fácil' }, { voz: true });
+    await q.page.clock.runFor(70e3);
+    const m = await q.page.evaluate(() => ({ ve: document.getElementById('alarmBox').classList.contains('show'), b: document.getElementById('alB').textContent, big: document.getElementById('alB').classList.contains('big'), sin: document.getElementById('alFrase').hidden }));
+    igual(fail, 'por la mañana, su frase en grande (y sin la pregunta de la noche)', m, { ve: true, b: '💬 Hoy empiezo por lo fácil', big: true, sin: true });
+    await q.page.clock.runFor(40e3);
+    const dichas = await q.page.evaluate(() => window.__voz.filter((x) => x === 'Hoy empiezo por lo fácil').length);
+    cierto(fail, `y la dice en voz alta, cada poco (${dichas} veces)`, dichas >= 2);
+    await q.page.click('#alOk');
+    const n = await q.page.evaluate(() => window.__voz.length); await q.page.clock.runFor(60e3);
+    igual(fail, '«Vale» la calla', await q.page.evaluate(() => window.__voz.length), n);
+    // también se cambia en Ajustes
+    await q.page.evaluate(() => { const i = document.getElementById('nt-frase'); i.value = 'Paso a paso'; i.dispatchEvent(new Event('input')); }); await q.page.clock.runFor(600);
+    igual(fail, 'en Ajustes también se cambia', await q.page.evaluate(() => localStorage.getItem('cris_alarm_frase')), 'Paso a paso');
+    if (q.errs.length) fail('G mañana: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
+  }
+
+  /* G2. Si la voz no llega a hablar (iPhone sin un toque antes), la alarma NO se queda callada */
+  {
+    const q = await cargar(`${DIA}T06:59:00`, { cris_notif: cfg(), cris_alarm_frase: 'Paso a paso 💛' }, { muda: true, suena: true });
+    await q.page.clock.runFor(60e3 + 20e3);
+    const r = await q.page.evaluate(() => ({ ve: document.getElementById('alarmBox').classList.contains('show'), suena: alarmSounding(), dicho: window.__voz }));
+    cierto(fail, `con la voz muda, el sonido sigue (suena: ${r.suena})`, r.ve && r.suena);
+    igual(fail, 'la frase se intenta decir, sin leer el emoji', r.dicho.filter((x) => x.trim()).slice(0, 1), ['Paso a paso']);
+    await q.page.click('#alOk');
+    if (q.errs.length) fail('G2: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
+  }
+  /* G3. Al irse a dormir, mientras escribe su frase la alarma se calla, y el cartel espera a «Vale» */
+  {
+    const q = await cargar(`${DIA}T22:29:00`, { cris_notif: cfg() }, { suena: true });
+    await q.page.clock.runFor(100e3);
+    cierto(fail, 'la alarma de dormir suena', await q.page.evaluate(() => document.getElementById('alarmBox').classList.contains('show') && alarmSounding()));
+    await q.page.focus('#alFraseIn'); await q.page.keyboard.type('Hoy descanso'); // con teclado (sin tocar): también se calla
+    const n0 = await q.page.evaluate(() => ({ b: window.__beeps.length, v: window.__vib.filter((x) => x && x !== 0 && !(Array.isArray(x) && !x.length)).length }));
+    await q.page.clock.runFor(30e3);
+    const n1 = await q.page.evaluate(() => ({ b: window.__beeps.length, v: window.__vib.filter((x) => x && x !== 0 && !(Array.isArray(x) && !x.length)).length, suena: alarmSounding() }));
+    igual(fail, 'escribiendo la frase: ni sonido, ni pitidos, ni vibración', [n1.suena, n1.b - n0.b, n1.v - n0.v], [false, 0, 0]);
+    await q.page.clock.runFor(6 * 60e3);
+    cierto(fail, 'y el cartel no se va solo mientras escribe (espera a «Vale»)', await visible(q.page, 'alarmBox'));
+    igual(fail, 'lo escrito se guarda', await q.page.evaluate(() => localStorage.getItem('cris_alarm_frase')), 'Hoy descanso');
+    await q.page.click('#alOk');
+    cierto(fail, '«Vale» lo cierra', !(await visible(q.page, 'alarmBox')));
+    // con el dedo, igual: tocar el cuadro de la frase la calla
+    await q.page.evaluate(() => alarmRing('n', t('notif_n_title'), '', () => {})); await q.page.clock.runFor(3000);
+    await q.page.dispatchEvent('#alFrase', 'pointerdown');
+    cierto(fail, 'tocar el cuadro de la frase también la calla', await q.page.evaluate(() => _ringQuiet && !alarmSounding()));
+    await q.page.click('#alOk');
+    if (q.errs.length) fail('G3: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
+  }
+
+  /* H. Si el móvil no la deja sonar (solo vibraría): un botón grande «Toca aquí para oírla», y al probarla, qué mirar */
+  {
+    const q = await cargar(`${DIA}T12:00:00`, {}, { bloqueado: true });
+    await q.page.evaluate(() => alarmTry()); await q.page.clock.runFor(2500);
+    const h = await q.page.evaluate(() => ({ tap: !document.getElementById('alTap').hidden, txt: document.getElementById('alTap').textContent, pista: document.getElementById('alB').textContent }));
+    cierto(fail, `si no suena, sale «${h.txt}»`, h.tap && /Toca aquí para oírla/.test(h.txt));
+    cierto(fail, `al probarla, dice qué mirar (${h.pista})`, /volumen multimedia/.test(h.pista));
+    await q.page.evaluate(() => { HTMLMediaElement.prototype.play = function () { Object.defineProperty(this, 'paused', { value: false, configurable: true }); return Promise.resolve(); }; });
+    await q.page.click('#alTap'); await q.page.clock.runFor(100);
+    cierto(fail, 'con el toque suena, y el botón se va', await q.page.evaluate(() => alarmSounding() && document.getElementById('alTap').hidden));
+    await q.page.click('#alOk');
+    if (q.errs.length) fail('H: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
+  }
+
+  /* I. Con versión nueva, la pantalla fija no se recarga de noche (tras recargar, el móvil no deja sonar la alarma sin un toque) */
+  {
+    const q = await cargar(`${DIA}T12:00:00`, { cris_notif: cfg() });
+    const en = async (h, o) => { if (o) await q.page.evaluate((o) => localStorage.setItem('cris_notif', o), o);
+      await q.page.clock.setSystemTime(new Date(`${DIA}T${h}:00+01:00`)); return q.page.evaluate(() => nearAlarm()); };
+    const r = [await en('15:00'), await en('22:00'), await en('22:20'), await en('03:00'), await en('07:10'), await en('07:20')];
+    igual(fail, 'no recarga de la alarma de dormir (22:30) a la de despertar (7:00), con un margen', r, [false, false, true, true, true, false]);
+    const s = [await en('22:30', cfg({ n: '' })), await en('23:30')];
+    igual(fail, 'sin alarma de dormir: las 8 h antes de despertar', s, [false, true]);
+    await q.ctx.close();
+  }
+  const sk = (require('fs').readFileSync(require('path').join(ROOT, 'shared/sync.js'), 'utf8').match(/SKIP=new Set\(\[([^\]]*)\]/) || [])[1] || '';
+  cierto(fail, 'la frase viaja con la cuenta (no está entre lo que se queda en el aparato)', sk.length > 0 && !/cris_alarm_frase/.test(sk));
+  ok('alarma en pantalla, repeticiones, vista al abrir, sin permiso, rutina abierta, apagada, pantalla fija, su frase, «toca para oírla» y sin recargar de noche');
 };

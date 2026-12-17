@@ -36,17 +36,74 @@
   /* «Email a Ana 10 min» → {t:'Email a Ana', min:10} · también «1 h», «1h30», «45'» */
   function parseMin(s){
     // Horas solo de 1 a 4 y sin «a las»: «Médico a las 17h» es una hora del día, no una duración
-    let m=s.match(/^(.*?\S)\s*[(\-–·,]?\s*([1-4])\s*(?:h|hr?s?|horas?|hours?|heures?)\s*(?:y\s*)?(\d{1,2})?\s*(?:min|m)?\.?\)?$/i);
-    if(m&&!/\b(?:a las|a la|at|à)$/i.test(m[1]))return {t:m[1],min:clampMin(+m[2]*60+(+m[3]||0))};
-    m=s.match(/^(.*?\S)\s*[(\-–·,]?\s*(\d{1,3})\s*(?:min|mins|minutos?|minutes?|['’′]|m(?=\)?$))\.?\)?$/i);
+    let m=s.match(/^(.*?\S)\s*[(\-–·,]?\s*\b([1-4])\s*(?:h|hr?s?|horas?|hours?|heures?)\s*(?:y\s*)?(\d{1,2})?\s*(?:min|m)?\.?\)?$/i);
+    if(m&&!/(?:^|\s)(?:a las|a la|sobre las|hacia las|at|around|à|vers)$/i.test(m[1]))return {t:m[1],min:clampMin(+m[2]*60+(+m[3]||0))};
+    m=s.match(/^(.*?\S)\s*[(\-–·,]?\s*\b(\d{1,3})\s*(?:min|mins|minutos?|minutes?|['’′]|m(?=\)?$))\.?\)?$/i);
     if(m)return {t:m[1],min:clampMin(m[2])};
     return {t:s,min:0};
   }
+  /* La hora a la que la quiere hacer: «Llamar al médico a las 14:00» → {t:'Llamar al médico', at:'14:00'}.
+     Vale: «a las 14», «a las 14h», «a las 9.30», «a las 5 y media», «a las 6 menos cuarto», «a las 2 de la tarde»,
+     «sobre las 17h», «14:30» (al principio o al final), «at 6pm», «at 2:30», «à 14h30», «à 2 heures et demie».
+     Sin minutos ni «h» («a las 2», «a las 5 y media»): si esa hora ya ha pasado hoy, es la de la tarde.
+     Con minutos o «h» («9:15», «à 9h») va tal cual. Para no comerse palabras normales («dar de comer a las 2 gatas»,
+     «look at 3 options», «Correr 5:30 el km»): «a las N» solo si detrás no viene otra palabra (o viene «con», «en»…),
+     «at N» solo con minutos, am/pm o al final, «à N» solo con «h» o minutos, y «14:30» suelto solo al principio o al final */
+  const AT_RE=/(^|[\s,(])(a\s+las?|sobre\s+las?|hacia\s+las?|at|around|à|vers)\s+(\d{1,2})(?:\s*([:.h])\s*(\d{2}))?(\s*h\b|\s*horas?\b|\s*heures?\b)?(\s+(?:y\s+media|y\s+cuarto|menos\s+cuarto|y\s+\d{1,2}(?!\s*(?:h|min|m|horas?|minutos?)\b)|et\s+demie|et\s+quart|moins\s+(?:le\s+)?quart|en\s+punto|pile))?(\s*(?:am|pm|a\.m\.|p\.m\.|de\s+la\s+mañana|de\s+la\s+tarde|de\s+la\s+noche|del\s+mediodía|du\s+matin|de\s+l['’]après-midi|du\s+soir))?(?=$|[\s,.;:!?()·\-–])/i;
+  const AT_BARE=/(^|[\s,(])(\d{1,2}):(\d{2})(\s*(?:am|pm))?(?=$|[\s,.;:!?()·\-–])/i;
+  const AT_NEXT=/^(con|en|para|por|al|del|desde|junto|cerca|antes|después|despues)$/i;
+  function cleanAt(v){const m=String(v||'').trim().match(/^(\d{1,2}):(\d{2})/);if(!m)return '';const h=+m[1],mi=+m[2];
+    return h<=23&&mi<=59?String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0'):'';}
+  function parseAt(s){
+    s=String(s||'');let m=s.match(AT_RE),h,mi,suf,exact=false;
+    if(m){const pre=m[2].toLowerCase().replace(/\s+/g,' '),hasMin=m[5]!=null,rest=s.slice(m.index+m[0].length),
+        end=!rest.trim(),punct=/^\s*[,.;:!?()·\-–]/.test(rest),nx=(rest.match(/^\s*([^\s,.;:!?()·\-–]+)/)||[])[1]||'',hW=/^\s*h$/i.test(m[6]||'');
+      const es=/^(a la|a las|sobre la|sobre las|hacia la|hacia las)$/.test(pre),en=pre==='at'||pre==='around';
+      const ok=es?(hasMin||!!m[6]||!!m[7]||!!m[8]||end||punct||AT_NEXT.test(nx)):en?(hasMin||!!m[8]||end||punct):(hasMin||!!m[6]);
+      if(!ok)m=null;
+      else{h=+m[3];mi=hasMin?+m[5]:0;suf=(m[8]||'').trim().toLowerCase().replace(/\s+/g,' ');exact=hasMin||hW;
+        const sp=(m[7]||'').trim().toLowerCase().replace(/\s+/g,' ');
+        if(sp==='y media'||sp==='et demie')mi=30;else if(sp==='y cuarto'||sp==='et quart')mi=15;
+        else if(/^(menos cuarto|moins (le )?quart)$/.test(sp))mi=-15;
+        else if(/^y \d/.test(sp)){const n=+sp.slice(2);if(n<60)mi=n;else m=null;}}}
+    if(!m){m=s.match(AT_BARE);
+      if(m){const rest=s.slice(m.index+m[0].length);if(!(m.index===0&&!m[1]||!rest.trim()||/^\s*[,.;:!?()·\-–]/.test(rest)))m=null;}
+      if(!m)return {t:s,at:''};
+      h=+m[2];mi=+m[3];suf=(m[4]||'').trim().toLowerCase();exact=true;}
+    if(!(h<=23&&mi<=59))return {t:s,at:''};
+    const pm=/^(pm|p\.m\.|de la tarde|de la noche|de l.après-midi|du soir)$/.test(suf),am=/^(am|a\.m\.|de la mañana|du matin)$/.test(suf);
+    if(pm&&h<12)h+=12;else if(am&&h===12)h=0;
+    else if(!pm&&!am&&!exact&&h>=1&&h<=11){const n=new Date(),cur=n.getHours()*60+n.getMinutes();if(h*60+mi<cur&&(h+12)*60+mi>cur)h+=12;}
+    const tot=((h*60+mi)%1440+1440)%1440;h=Math.floor(tot/60);mi=tot%60;
+    const t=clean(s.slice(0,m.index)+m[1]+s.slice(m.index+m[0].length)).replace(/\(\s*\)/g,'').replace(/\s+([,.;!?)])/g,'$1').replace(/([,;])(\s*[,;])+/g,'$1').replace(/^[\s,.;:·\-–]+/,'').replace(/\s*[,(\-–·:]\s*$/,'').trim();
+    return {t:t||s,at:cleanAt(h+':'+String(mi).padStart(2,'0'))};
+  }
+  // primero la hora y luego, en lo que queda, lo que dura: «Médico a las 14h» no es «dura 4 h»; «Llamar 10 min a las 2»
+  function parseAll(s){const q=parseAt(s);if(q.at&&q.t===s)return {t:s,min:0,at:q.at}; // solo la hora («a las 12h»): el texto, tal cual
+    // solo hora y duración, sin nombre («a las 14 - 10 min»): el texto tal cual, con su hora y su tiempo
+    const d=q.at&&q.t.match(/^\s*(\d{1,3})\s*(?:min|mins|minutos?|minutes?|['’′])\.?\s*$/i);if(d)return {t:s,min:clampMin(d[1]),at:q.at};
+    const p=parseMin(q.t);return {t:p.t,min:p.min,at:q.at};}
   /* Carga el día; si ha cambiado de fecha, lo deja en blanco y guarda lo pendiente */
+  /* ── Histórico: al cambiar de día, lo que quedó hecho se guarda (tareas suyas y actividades de Quico; las clases y
+     citas no, que son de agenda). cris_dia_hist_v1 = {'AAAA-MM-DD':[{id, t, e?, m?: actividad, n?: minutos}]}, 60 días,
+     viaja con la cuenta (con el id, dos aparatos que cambian de día a la vez no lo repiten) */
+  const HK='cris_dia_hist_v1',HDAYS=60;
+  function histRead(){try{const v=JSON.parse(localStorage.getItem(HK));return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(e){return {};}}
+  function modDoneOn(mod,d){const k=modKey(mod,d);try{return !!k&&localStorage.getItem(k)==='1';}catch(e){return false;}}
+  function histSave(d){
+    if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.day||'')||!Array.isArray(d.items))return;
+    const done=d.items.filter(i=>i&&!i.cls&&(i.done||(i.mod&&modDoneOn(i.mod,d.day)))).map(i=>{
+      const o={id:String(i.id||''),t:String(i.t||'').slice(0,160)};if(i.e)o.e=i.e;if(i.mod)o.m=i.mod;const n=i.min>0?i.min:(i.mod?actMin(i.mod,d.day):0);if(n)o.n=n;return o;});
+    if(!done.length)return;
+    const h=histRead();h[d.day]=done;
+    Object.keys(h).sort().slice(0,-HDAYS).forEach(k=>{delete h[k];});
+    try{localStorage.setItem(HK,JSON.stringify(h));}catch(e){}
+  }
   function load(){
     let d=read();const today=day();
     if(!d)d={day:today,items:[],pending:[]};
     if(d.day!==today){
+      histSave(d); // lo hecho ese día, al histórico
       // Pasan a «pendiente» las tareas propias sin terminar (no las rutinas de módulo, que son de cada día)
       const left=(d.items||[]).filter(i=>!i.done&&!i.mod).map(i=>({id:i.id,t:i.t,mod:null,e:i.e||'',done:false,min:i.min||0}));
       const seen=new Set();const pend=[...(d.pending||[]),...left].filter(i=>{if(seen.has(i.id))return false;seen.add(i.id);return true;}).slice(-MAX_PEND);
@@ -61,15 +118,17 @@
      (tu rutina nocturna, la sesión de ejercicio de hoy, tus clases de hoy); si no, lo que suele llevar. Ella puede
      cambiarlo en «Editar» (i.min manda). 0 = sin tiempo */
   const ACT_MIN={trabajo:25,comida:30,intereses:15,meditar:10,calma:5,juego:5,eco1:3,eco2:5,eco3:5,eco4:10};
-  function actMin(mod){
+  function actMin(mod,ds){
     try{
+      ds=/^\d{4}-\d{2}-\d{2}$/.test(ds||'')?ds:day();const d0=new Date(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8,10));
       if(mod==='noche'){const c=JSON.parse(localStorage.getItem('cris_noche_cfg')||'{}'),m=+c.min;return c.v===3&&m>0?m:23;}
-      if(mod==='pilates'){const x=JSON.parse(localStorage.getItem('cris_ex_today')||'null');return x&&x.d===day()&&+x.m>0?Math.round(+x.m):12;}
-      // la zona de hoy (lun–vie) o el exprés del finde, con los minutos que suma el módulo de limpieza
-      if(mod==='limpieza'){const g=new Date().getDay(),m=JSON.parse(localStorage.getItem('cris_lim_mins')||'{}'),wk=g>=1&&g<=5;
+      if(mod==='pilates'){const x=JSON.parse(localStorage.getItem('cris_ex_today')||'null');return x&&x.d===ds&&+x.m>0?Math.round(+x.m):12;}
+      // la zona de ese día (lun–vie) o el exprés del finde, con los minutos que suma el módulo de limpieza
+      if(mod==='limpieza'){const g=d0.getDay(),m=JSON.parse(localStorage.getItem('cris_lim_mins')||'{}'),wk=g>=1&&g<=5;
         const v=+(wk?m[g]:m.express);return v>0?v:(wk?23:12);}
       if(mod==='clases'){if(!window.QCLASES||!QCLASES.hasData())return 0;
-        return Math.round(QCLASES.day(0).filter(o=>!o.ad&&!o.hidden).reduce((s,o)=>s+Math.max(0,o.en-o.st),0)/6e4);}
+        const t0=new Date();t0.setHours(0,0,0,0);const off=Math.round((d0-t0)/864e5);
+        return Math.round(QCLASES.day(off).filter(o=>!o.ad&&!o.hidden).reduce((s,o)=>s+Math.max(0,o.en-o.st),0)/6e4);}
     }catch(e){}
     return ACT_MIN[mod]||0;
   }
@@ -81,7 +140,7 @@
   function linkDone(i,v){if(i&&i.ct&&window.QCLASES&&QCLASES.setTaskDone)try{QCLASES.setTaskDone(i.ct.occ,i.ct.id,v);}catch(e){}}
   function view(a){return [...a.filter(i=>!isDone(i)),...a.filter(i=>isDone(i))];}
   const API={
-    day,modKey,isDone,locked,parseMin,
+    day,modKey,isDone,locked,parseMin,parseAt,cleanAt,
     items(){return load().items;},
     /* Igual que items(), pero en el orden en que se ve */
     view(){return view(load().items);},
@@ -92,10 +151,14 @@
       const d=load();const lines=String(text||'').split(/\r?\n/).map(s=>clean(s.replace(/^\s*(?:[-*•·]|\d{1,2}[.)])\s+/,''))).filter(Boolean);
       if(mod){if(mod==='clase'||mod==='cita'||d.items.some(i=>i.mod===mod))return 0;d.items.push({id:newId(),t:lines[0]||'',mod,e:e||'',done:false,min:0});save(d);return 1;}
       const room=Math.max(0,MAX_LINES-d.items.length),take=lines.slice(0,room);
-      take.forEach(s=>{const p=parseMin(s);d.items.push({id:newId(),t:p.t.slice(0,MAX_T),mod:null,e:'',done:false,min:p.min});});
+      take.forEach(s=>{const p=parseAll(s),it={id:newId(),t:p.t.slice(0,MAX_T),mod:null,e:'',done:false,min:p.min};if(p.at)it.at=p.at;d.items.push(it);});
       save(d);API.rest=lines.slice(take.length).join('\n');return take.length;
     },
     rest:'',
+    /* Una tarea suya con emoji y tiempo (p. ej. las de «Mi mañana»); si ya está hoy (mismo texto), no se repite */
+    addTask(text,e,min){const d=load(),tx=clean(text).slice(0,MAX_T),k=tx.toLowerCase();
+      if(!tx||d.items.length>=MAX_LINES||d.items.some(i=>!i.mod&&String(i.t).toLowerCase()===k))return 0;
+      d.items.push({id:newId(),t:tx,mod:null,e:e||'',done:false,min:clampMin(min)});save(d);return 1;},
     /* Una tarea que viene de una clase concreta (ct = {occ, id}): devuelve su id */
     addLinked(text,ct){const d=load();const p=parseMin(clean(text));if(!p.t||d.items.length>=MAX_LINES)return null;
       const it={id:newId(),t:p.t.slice(0,MAX_T),mod:null,e:'',done:false,min:p.min,ct};d.items.push(it);save(d);return it.id;},
@@ -116,9 +179,13 @@
     setDone(id,v){const d=load();const i=d.items.find(x=>x.id===id);if(!i)return;i.done=!!v;if(v&&d.timer&&d.timer.id===id)d.timer=null;save(d);linkDone(i,!!v);},
     /* Cambiar el texto de una tarea propia (vacío = no se cambia) */
     rename(id,text){const v=clean(text);const d=load();const i=d.items.find(x=>x.id===id);if(!i||i.mod||!v)return false;
-      const p=parseMin(v);i.t=p.t.slice(0,MAX_T);if(p.min)i.min=p.min;save(d);return true;},
+      const p=parseAll(v);i.t=p.t.slice(0,MAX_T);if(p.min)i.min=p.min;if(p.at)i.at=p.at;save(d);return true;},
     /* Tiempo previsto de una tarea (0 = sin tiempo) */
     setMin(id,min){const d=load();const i=d.items.find(x=>x.id===id);if(!i)return;i.min=clampMin(min);save(d);},
+    /* A qué hora la quiere hacer hoy («HH:MM»; vacío = sin hora). Las clases y citas ya llevan la suya */
+    setAt(id,hhmm){const d=load();const i=d.items.find(x=>x.id===id);if(!i||i.cls)return;const v=cleanAt(hhmm);if(v)i.at=v;else delete i.at;save(d);},
+    /* Esa hora, hoy, en milisegundos (0 si no tiene) */
+    atMs(i){const v=i&&!i.cls?cleanAt(i.at):'';if(!v)return 0;const x=new Date();x.setHours(+v.slice(0,2),+v.slice(3),0,0);return x.getTime();},
     remove(id){const d=load(),it=d.items.find(x=>x.id===id);
       // una clase quitada a mano no vuelve a aparecer ese día
       if(it&&it.cls){d.clsGone=Array.isArray(d.clsGone)?d.clsGone:[];d.clsGone.push(it.cls.occ);}
@@ -187,6 +254,8 @@
     // lo que queda por hacer: tareas y actividades (las clases y citas tienen su hora y no se suman)
     totalMin(){return load().items.filter(i=>!isDone(i)&&!i.cls&&i.mod!=='clases').reduce((s,i)=>s+itemMin(i),0);},
     actMin,itemMin,
+    /* Los días anteriores con lo hecho, del más reciente al más antiguo: [{day, items:[{t,e,m,n}]}] */
+    history(){const h=histRead();return Object.keys(h).filter(k=>k<day()).sort().reverse().map(k=>({day:k,items:Array.isArray(h[k])?h[k]:[]}));},
     /* ── Temporizador: {id (o null), min, end (ms), fired} ── */
     timer(){const tm=load().timer;return tm&&tm.end?tm:null;},
     startTimer(id,min){const d=load();min=clampMin(min)||15;d.timer={id:id||null,min,end:Date.now()+min*60000,fired:false};save(d);return d.timer;},

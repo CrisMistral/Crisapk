@@ -1475,20 +1475,21 @@ function speak(tx){try{if(!__allow('voice')||!window.speechSynthesis)return;__hu
 function speakCue(w){try{if(!__allow('voice')||!window.speechSynthesis||!w||performance.now()<_prioUntil)return;__hush();window.speechSynthesis.speak(__utter(w,1.05));}catch(e){}}
 let _speakSeq=0;
 function speakThen(tx,cb){
-  const seq=++_speakSeq;let done=false;
+  const seq=++_speakSeq;let done=false,started=false;
   const fin=()=>{if(done||seq!==_speakSeq)return;done=true;cb();};
   try{
     if(!__allow('voice')||!window.speechSynthesis){fin();return;}
     __hush();
     _utt=__utter(tx,.9);
-    _utt.onend=fin;_utt.onerror=fin;
+    _utt.onend=fin;_utt.onerror=fin;_utt.onstart=()=>{started=true;};
     window.speechSynthesis.speak(_utt);
     _prioUntil=0;
     // Red de seguridad: algunos móviles no avisan del final. Se mira si sigue hablando
-    // (tras un margen para que empiece) y, como último recurso, un tope generoso.
+    // (cuando ya empezó a sonar, o tras 4 s si el motor ni arranca) y, como último recurso, un tope generoso.
     const t0=performance.now();
     const poll=setInterval(()=>{if(done||seq!==_speakSeq){clearInterval(poll);return;}
-      if(performance.now()-t0>1500&&!speechSynthesis.speaking&&!speechSynthesis.pending){clearInterval(poll);fin();}},300);
+      const el=performance.now()-t0;
+      if(el>1500&&(started||el>4000)&&!speechSynthesis.speaking&&!speechSynthesis.pending){clearInterval(poll);fin();}},300);
     setTimeout(()=>{clearInterval(poll);fin();},Math.max(6000,tx.length*150));
   }catch(e){fin();}
 }
@@ -1611,6 +1612,8 @@ function exText(ex,first){
   // Sin explicaciones: solo el nombre. La técnica está en el botón ⓘ para quien la quiera.
   return (first?t('v_first'):t('v_next'))+ex.name+'.'+(first?' '+t('v_follow'):'');
 }
+// Al arrancar se repite el nombre: si el aviso del descanso se cortó (pausa, ⏭, un móvil lento), no se pierde
+function goText(ex){return t('v_go')+' '+ex.name+'.';}
 function goActive(ex){
   S.phase='active';S.timer=ex.duration;S.total=ex.duration;
   figReset();beep(800,.15);vibrate(60);
@@ -1634,7 +1637,7 @@ function advanceExDirect(){
   if(S.exIdx>=L.length){S.phase='done';releaseAwake();renderSession();return;}
   if(!voiceOn()){startPrep();return;}
   const ex=L[S.exIdx];
-  goActive(ex);speak(t('v_go',{n:ex.duration}));
+  goActive(ex);speak(goText(ex));
   S.interval=setInterval(sessionTick,1000);
   renderSession();
 }
@@ -1652,7 +1655,7 @@ function sessionTick(){
   stopTimer();
   const L=exList(),ex=L[S.exIdx];
   if(S.phase==='prep'){
-    goActive(ex);speak(t('v_go',{n:ex.duration}));
+    goActive(ex);speak(goText(ex));
     S.interval=setInterval(sessionTick,1000);
   }else if(S.phase==='active'&&ex.sides===2&&S.side===1){
     S.side=2;S.phase='switch';S.timer=5;S.total=5;
@@ -1703,7 +1706,7 @@ function skipPhase(){
   const ph=S.phase==='paused'?(S.pausedPhase||'active'):S.phase;
   S.pausedPhase=null;figPause(false);
   if(ph==='prep'||ph==='switch'){
-    goActive(ex);S.interval=setInterval(sessionTick,1000);renderSession();
+    goActive(ex);if(ph==='prep'&&voiceOn())speak(goText(ex));S.interval=setInterval(sessionTick,1000);renderSession();
   }else if(ph==='active'&&ex.sides===2&&S.side===1){
     S.side=2;S.phase='switch';S.timer=5;S.total=5;
     S.interval=setInterval(sessionTick,1000);renderSession();

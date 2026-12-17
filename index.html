@@ -146,6 +146,41 @@ body{
 .tp-edit:active{transform:scale(.97);background:var(--mint-soft);}
 /* Hoja inferior: editar el día */
 /* «📅 Apuntar con fecha» (en la hoja del día) */
+/* Histórico, «¿Cuánto tiempo tienes?» y la frase de la alarma */
+.tp-foot{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.tp-foot .tp-edit{margin:12px 0 0;}
+.hist-day{background:var(--white-card);border:2px solid var(--mint-mid);border-radius:14px;padding:10px 12px;margin-bottom:10px;}
+.hist-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px;color:var(--teal-dark);font-size:.86rem;}
+.hist-h span{font-size:.76rem;color:var(--text-soft);white-space:nowrap;}
+.hist-i{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.9rem;color:var(--teal-dark);font-weight:600;}
+.hist-ck{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:.75rem;display:flex;align-items:center;justify-content:center;}
+.hist-i .tp-min{margin-left:auto;}
+.hist-empty{text-align:center;color:var(--text-soft);font-size:.9rem;padding:18px 8px;line-height:1.5;}
+.tp-bud-q{display:block;margin:2px auto 8px;min-height:44px;border:2px dashed var(--teal);background:#fff;color:var(--teal-dark);border-radius:999px;padding:8px 16px;font-family:'Outfit',sans-serif;font-weight:800;font-size:.88rem;cursor:pointer;}
+.tb-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px;}
+.tb-c{min-height:44px;border:2px solid var(--mint-mid);background:#fff;color:var(--teal-dark);border-radius:999px;padding:6px 14px;font-family:'Outfit',sans-serif;font-weight:800;font-size:.86rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.tb-until input{border:none;background:transparent;font-family:inherit;font-weight:800;font-size:.95rem;color:var(--teal-dark);max-width:96px;}
+.tb-man{border-color:#f3d9a4;background:#fdf6e3;color:#8a6410;}
+.tp-bud{background:#fff;border:2px solid var(--teal);border-radius:16px;padding:10px 12px;margin:0 0 10px;}
+.tb-top{display:flex;justify-content:space-between;align-items:center;color:var(--teal-dark);font-size:1rem;}
+.tb-x{min-width:40px;min-height:40px;border:none;border-radius:12px;background:var(--mint-bg);color:var(--teal-dark);font-weight:800;cursor:pointer;}
+.tb-fits{font-size:.92rem;font-weight:700;color:var(--teal-dark);margin:2px 0 6px;}
+.tb-bar{height:10px;border-radius:999px;background:var(--mint-bg);overflow:hidden;}
+.tb-bar i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .3s;}
+.tb-sub{font-size:.74rem;color:var(--text-soft);margin-top:6px;}
+.tp-row.bud-fit{border-color:var(--teal)!important;}
+.tp-row.bud-no{opacity:.45;}
+.tp-badge.nofit{background:#e5e7eb;color:#4b5563;}
+#alarmBox .al-b.big{font-size:1.35rem;font-weight:800;line-height:1.35;max-width:560px;}
+#alarmBox .al-tap{border:none;background:#fde68a;color:#7c4a03;}
+.al-frase{width:min(86vw,420px);display:flex;flex-direction:column;gap:8px;margin-bottom:4px;}
+.alf-q{font-weight:800;font-size:1rem;}
+#alFraseIn{min-height:48px;border:none;border-radius:14px;padding:10px 12px;font-family:'Outfit',sans-serif;font-size:16px;color:var(--teal-dark);}
+.alf-sug{display:flex;flex-direction:column;gap:6px;}
+#alarmBox .alf-sug button{width:100%;min-height:44px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:12px;font-size:.92rem;font-weight:700;padding:6px 10px;}
+#alarmBox .alf-sug button.on{background:#fff;color:var(--teal-dark);}
+.nt-frase-l{display:block;font-size:.86rem;font-weight:600;color:var(--teal-dark);margin:10px 0 4px;}
+.nt-frase{width:100%;min-height:44px;border:2px solid var(--mint-mid);border-radius:10px;padding:8px 10px;font-family:'Outfit',sans-serif;font-size:16px;color:var(--teal-dark);background:#fff;}
 .tp-chip-min{font-weight:600;opacity:.75;white-space:nowrap;}
 .dc{background:var(--white-card);border:2px solid var(--mint-mid);border-radius:16px;margin:0 0 12px;}
 .dc>summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:48px;display:flex;align-items:center;gap:8px;font-family:'Outfit',sans-serif;font-weight:800;color:var(--teal-dark);font-size:.95rem;}
@@ -325,10 +360,20 @@ html.calm #alarmBox .al-emo{animation:none;}
 /* Tarea propia: el texto arriba y debajo su tiempo y los botones */
 .de-row{flex-wrap:wrap;}
 /* primera línea: asa ⠿ y nombre; debajo, el tiempo y los botones */
-.de-row .de-in,.de-row .de-t{flex:1 1 calc(100% - 52px);}
-.de-row .de-min{margin-right:auto;}
+.de-row .de-in,.de-row .de-t{flex:1 1 calc(100% - 100px);}
+.de-row .de-min{margin-right:0;}
 .de-row.done .de-t,.de-row.done .de-in{color:#5f6b72;text-decoration:line-through;}
-.de-min{margin-right:auto;height:40px;border:2px solid var(--mint-mid);border-radius:12px;background:#fff;color:var(--teal-dark);font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:700;padding:0 8px;}
+.de-atw{display:inline-flex;align-items:center;height:40px;border:2px solid var(--mint-mid);border-radius:12px;background:#fff;flex-shrink:0;}
+.de-atw.on{border-color:var(--teal);background:var(--mint-bg);}
+.de-atw:focus-within{box-shadow:0 0 0 3px rgba(26,107,100,.3);}
+.de-at{position:relative;display:flex;align-items:center;height:100%;padding:0 10px;font-size:.88rem;font-weight:700;color:var(--teal-dark);cursor:pointer;white-space:nowrap;}
+.de-at-in{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer;font-size:16px;}
+.de-row button.de-at-x{width:30px;height:30px;margin-right:4px;border-radius:9px;font-size:.78rem;}
+body.kbd .de-at-in:focus{opacity:1;background:#fff;border-radius:10px;color:var(--teal-dark);font-family:'Outfit',sans-serif;font-weight:700;padding:0 6px;}
+.de-atw:focus{outline:none;}
+.de-atw:not(.on) .de-at-x{display:none;}
+.de-mv{display:flex;gap:8px;margin-left:auto;}
+.de-min{margin-right:0;height:40px;border:2px solid var(--mint-mid);border-radius:12px;background:#fff;color:var(--teal-dark);font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:700;padding:0 8px;}
 
 /* ── Quokka asomado agarrando el panel ── */
 .quokka-peek{display:flex;justify-content:center;margin-bottom:-30px;position:relative;z-index:1;}
@@ -542,10 +587,10 @@ body.mod-open #menuBtn{display:none;}
 .simple .hero-sub,.simple .tp-s,.simple .tp-hint,.simple .ao-desc{display:none}
 </style>
 <script src="shared/alergias.js?v=115"></script>
-<script src="shared/dia.js?v=121"></script>
-<script src="shared/clases.js?v=122"></script>
+<script src="shared/dia.js?v=122"></script>
+<script src="shared/clases.js?v=123"></script>
 <script src="shared/cal.js?v=124"></script>
-<script src="shared/sync.js?v=120"></script>
+<script src="shared/sync.js?v=121"></script>
 <script src="shared/avisos.js?v=119"></script>
 </head>
 <body>
@@ -613,6 +658,8 @@ body.mod-open #menuBtn{display:none;}
       <div class="nt-row"><span data-i18n="notif_night">🌙 Rutina nocturna</span><input type="time" id="nt-n" value="21:30" onchange="saveNotifTimes()"></div>
       <div class="nt-row"><span data-i18n="notif_alarm">⏰ Que pite como alarma</span><button id="nt-al" class="nt-sw" onclick="toggleAlarm()"></button></div>
       <button id="nt-try" class="nt-try" onclick="alarmTry()" data-i18n="al_try">🔔 Probar la alarma</button>
+      <label class="nt-frase-l" for="nt-frase" data-i18n="al_frase_l">💬 Tu frase para despertarte</label>
+      <input id="nt-frase" class="nt-frase" maxlength="140" autocomplete="off" oninput="setFrase(this.value)">
       <div class="cfg-note" id="nt-al-note" data-i18n="notif_alarm_note">Si no abres Quico, vuelve a pitar a los 5 y a los 10 min. Con el móvil en silencio no suena: para despertarte, pon también la alarma del reloj.</div>
       <div class="cfg-note" data-i18n="notif_hint">Suenan aunque Quico esté cerrado. En iPhone, añade Quico a la pantalla de inicio.</div>
     </div>
@@ -665,7 +712,7 @@ body.mod-open #menuBtn{display:none;}
 </aside>
 
 <!-- Aviso de fin del temporizador mientras hay otro módulo abierto -->
-<div id="alarmBox" role="alertdialog" aria-modal="true" aria-labelledby="alT"><div class="al-emo" id="alEmo">⏰</div><div class="al-t" id="alT"></div><div class="al-b" id="alB"></div><button id="alGo" onclick="alarmAct(true)" hidden></button><button id="alOk" onclick="alarmAct(false)" data-i18n="al_ok">Vale</button></div>
+<div id="alarmBox" role="alertdialog" aria-modal="true" aria-labelledby="alT"><div class="al-emo" id="alEmo">⏰</div><div class="al-t" id="alT"></div><div class="al-b" id="alB"></div><button id="alTap" class="al-tap" onclick="alarmTap()" hidden></button><div id="alFrase" class="al-frase" hidden></div><button id="alGo" onclick="alarmAct(true)" hidden></button><button id="alOk" onclick="alarmAct(false)" data-i18n="al_ok">Vale</button></div>
 <div id="nightClock" aria-hidden="true"></div>
 <div id="tmToast" role="alert"><span id="tmToastT"></span><button onclick="tmToastGo()" data-i18n="tm_see">Ver</button></div>
 
@@ -727,7 +774,11 @@ const I18N={
   badge_now:'AHORA', badge_next:'LUEGO',
   empty:'Tu día está vacío 🌿<br>Añade lo que quieras hacer hoy.',
   day_fecha:'Apuntar con fecha',dc_h:'Apuntar con fecha',dc_sub:'biblioteca, entregas, tareas…',dc_what:'¿Qué tienes que recordar?',dc_ph:'Devolver libros, entregar un trabajo…',dc_lib:'📚 Libros de la biblioteca',dc_lib_t:'Devolver los libros de la biblioteca',dc_ent:'📝 Entrega',dc_ent_t:'Entrega: ',dc_when:'¿Para cuándo?',dc_d1:'Mañana',dc_d7:'En 1 semana',dc_d14:'En 2 semanas',dc_d21:'En 3 semanas',dc_date_l:'Otro día',dc_rem:'🔔 Avisarme el día antes',dc_day:'☀️ Ponerlo en tu día ese día',dc_go:'📅 Apuntar',dc_ok:'{e} Apuntado para el {d}',dc_need_t:'Escribe qué tienes que recordar ✍️',dc_need_d:'Elige el día 📅',dc_rem_1:'te aviso el día antes 🔔',dc_rem_60:'como es tan pronto, te aviso ese día a las 8:00 🔔',dc_rem_late:'ya no da tiempo a avisarte antes',dc_rem_no:'sin aviso',dc_rem_off:'para que te avise, activa los recordatorios en el Menú',dc_list_h:'Lo que tienes apuntado',dc_del:'Borrar',dc_del_q:'¿Borrar «{t}»?',dc_cal:'Ver el calendario',
-  edit_btn:'✏️ Editar',today_q:'¿Qué quieres hacer hoy?',add_ph:'Añade una tarea…',pend_undo:'Deshacer',pend_dropped:'Descartadas: {n}',de_min:'Tiempo',de_nomin:'⏱ Sin tiempo',de_drag:'Arrastra para colocarla',de_quico:'~{m} (lo normal)',tm_total:'⏱ {x} · acabas ~{h}',tm_end:'¡Tiempo!',tm_yes:'✓ Hecha',tm_more:'+5 min',tm_not:'Aún no',tm_ok:'Listo',tm_stop:'Parar el temporizador',tm_left:'Tiempo que queda',tm_focus:'Concentración',tm_see:'Ver',add_btn:'Añadir',from_quico:'＋ De Quico',pend:'De otros días: {n}',pend_bring:'Traer',pend_drop:'Descartar',ds_sub_list:'Cambia el texto, ponle tiempo, arrastra ⠿ para ordenarlas o bórralas.',de_edit:'Cambiar la tarea',de_up:'Subir',de_down:'Bajar',de_del:'Borrar', hint:'Toca el círculo ✓ al terminar · toca la tarea para abrirla',
+  edit_btn:'✏️ Editar',today_q:'¿Qué quieres hacer hoy?',add_ph:'Añade una tarea…',pend_undo:'Deshacer',pend_dropped:'Descartadas: {n}',de_min:'Tiempo',de_nomin:'⏱ Sin tiempo',hist_btn:'📜 Otros días',hist_h:'📜 Lo que has hecho',hist_sub:'Lo que tachaste cada día (los últimos 60 días).',hist_today:'Hoy',hist_yest:'Ayer',hist_n:'{n} hechas',hist_n1:'1 hecha',hist_empty:'Aún no hay días guardados. Desde mañana verás aquí lo que tachas cada día 🌱',
+  bud_q:'⏳ ¿Cuánto tiempo tienes?',bud_until:'Hasta las',bud_have:'⏳ Tienes {x}',bud_fits:'Te da para {n} cosas · {x}',bud_fits1:'Te da para 1 cosa · {x}',bud_none:'No te da para nada de la lista: descansa o elige algo corto 🌿',bud_end:'acabas ~{h}',bud_clear:'Quitar el tiempo',bud_nofit:'no da',bud_hint:'En tu orden. Para cambiar qué va antes: ✏️ Editar.',
+  man_btn:'☀️ Mi mañana',man_orden:'Ordenar un poco la habitación',man_ducha:'Ducharme',man_pc:'Una tarea en el ordenador',man_limpia:'Limpiar algo de la casa rápido',
+  al_frase_l:'💬 Tu frase para despertarte',al_frase_ph:'Escríbela o elige una',al_frase_q:'💬 ¿Con qué frase quieres despertarte mañana?',frases:['Hoy voy paso a paso 💛','Me trato con cariño, también hoy','No tiene que ser perfecto: solo empezar','Lo que haga hoy ya cuenta'],
+  al_try_hint_and:'Si solo vibra, sube el volumen multimedia (el de la música y los vídeos) 🔊',al_try_hint_ios:'Si no la oyes, sube el volumen del iPhone 🔊',al_tap:'🔔 Toca aquí para oírla',de_drag:'Arrastra para colocarla',de_quico:'~{m} (lo normal)',tm_total:'⏱ {x} · acabas ~{h}',tm_end:'¡Tiempo!',tm_yes:'✓ Hecha',tm_more:'+5 min',tm_not:'Aún no',tm_ok:'Listo',tm_stop:'Parar el temporizador',tm_left:'Tiempo que queda',tm_focus:'Concentración',tm_see:'Ver',add_btn:'Añadir',from_quico:'＋ De Quico',pend:'De otros días: {n}',pend_bring:'Traer',pend_drop:'Descartar',ds_sub_list:'Cambia el texto, ponle lo que dura ⏱ y, si quieres, a qué hora 🕑; arrastra ⠿ para ordenarlas o bórralas.',de_at:'Hora',de_at_x:'Quitar la hora',at_now:'🕑 {h} · Ahora toca: {t}',de_edit:'Cambiar la tarea',de_up:'Subir',de_down:'Bajar',de_del:'Borrar', hint:'Toca el círculo ✓ al terminar · toca la tarea para abrirla',
   mark_done:'hecha', mark_pending:'pendiente', mark_as:'Marcar {t} como {s}',
   r_respira_t:'Respira 2 minutos', r_respira_s:'Con eso ya cuenta',
   r_movilidad_t:'Movilidad suave', r_movilidad_s:'Solo lo que te apetezca, sin más',
@@ -794,7 +845,11 @@ const I18N={
   badge_now:'NOW', badge_next:'NEXT',
   empty:'Your day is empty 🌿<br>Add whatever you want to do today.',
   day_fecha:'Note with a date',dc_h:'Note with a date',dc_sub:'library, assignments, tasks…',dc_what:'What do you need to remember?',dc_ph:'Return books, hand in an assignment…',dc_lib:'📚 Library books',dc_lib_t:'Return the library books',dc_ent:'📝 Assignment',dc_ent_t:'Hand in: ',dc_when:'When is it?',dc_d1:'Tomorrow',dc_d7:'In 1 week',dc_d14:'In 2 weeks',dc_d21:'In 3 weeks',dc_date_l:'Another day',dc_rem:'🔔 Remind me the day before',dc_day:'☀️ Put it in your day on that day',dc_go:'📅 Note it',dc_ok:'{e} Noted for {d}',dc_need_t:'Write what you need to remember ✍️',dc_need_d:'Choose the day 📅',dc_rem_1:'I’ll remind you the day before 🔔',dc_rem_60:'as it’s so soon, I’ll remind you that day at 8:00 🔔',dc_rem_late:'there’s no time left to remind you beforehand',dc_rem_no:'no reminder',dc_rem_off:'to get a reminder, turn on reminders in the Menu',dc_list_h:'What you’ve noted',dc_del:'Delete',dc_del_q:'Delete “{t}”?',dc_cal:'See the calendar',
-  edit_btn:'✏️ Edit',today_q:'What do you want to do today?',add_ph:'Add a task…',pend_undo:'Undo',pend_dropped:'Dismissed: {n}',de_min:'Time',de_nomin:'⏱ No time',de_drag:'Drag to place it',de_quico:'~{m} (usual)',tm_total:'⏱ {x} · done by ~{h}',tm_end:'Time’s up!',tm_yes:'✓ Done',tm_more:'+5 min',tm_not:'Not yet',tm_ok:'OK',tm_stop:'Stop the timer',tm_left:'Time left',tm_focus:'Focus',tm_see:'See',add_btn:'Add',from_quico:'＋ From Quico',pend:'From other days: {n}',pend_bring:'Bring',pend_drop:'Dismiss',ds_sub_list:'Change the text, give it a time, drag ⠿ to reorder, or delete.',de_edit:'Change the task',de_up:'Move up',de_down:'Move down',de_del:'Delete', hint:'Tap the ✓ circle when done · tap the task to open it',
+  edit_btn:'✏️ Edit',today_q:'What do you want to do today?',add_ph:'Add a task…',pend_undo:'Undo',pend_dropped:'Dismissed: {n}',de_min:'Time',de_nomin:'⏱ No time',hist_btn:'📜 Other days',hist_h:'📜 What you’ve done',hist_sub:'What you ticked off each day (the last 60 days).',hist_today:'Today',hist_yest:'Yesterday',hist_n:'{n} done',hist_n1:'1 done',hist_empty:'No days saved yet. From tomorrow you’ll see here what you tick off each day 🌱',
+  bud_q:'⏳ How much time do you have?',bud_until:'Until',bud_have:'⏳ You have {x}',bud_fits:'Enough for {n} things · {x}',bud_fits1:'Enough for 1 thing · {x}',bud_none:'Nothing on your list fits: rest or pick something short 🌿',bud_end:'done by ~{h}',bud_clear:'Clear the time',bud_nofit:'no time',bud_hint:'In your order. To change what goes first: ✏️ Edit.',
+  man_btn:'☀️ My morning',man_orden:'Tidy up the bedroom a bit',man_ducha:'Have a shower',man_pc:'A task on the computer',man_limpia:'Quickly clean something at home',
+  al_frase_l:'💬 Your wake-up phrase',al_frase_ph:'Write one or pick one',al_frase_q:'💬 Which phrase do you want to wake up to tomorrow?',frases:['Today I go step by step 💛','I treat myself kindly, today too','It doesn’t have to be perfect: I just start','Whatever I do today counts'],
+  al_try_hint_and:'If it only vibrates, turn up the media volume (the one for music and videos) 🔊',al_try_hint_ios:'If you can’t hear it, turn up the iPhone volume 🔊',al_tap:'🔔 Tap here to hear it',de_drag:'Drag to place it',de_quico:'~{m} (usual)',tm_total:'⏱ {x} · done by ~{h}',tm_end:'Time’s up!',tm_yes:'✓ Done',tm_more:'+5 min',tm_not:'Not yet',tm_ok:'OK',tm_stop:'Stop the timer',tm_left:'Time left',tm_focus:'Focus',tm_see:'See',add_btn:'Add',from_quico:'＋ From Quico',pend:'From other days: {n}',pend_bring:'Bring',pend_drop:'Dismiss',ds_sub_list:'Change the text, say how long it takes ⏱ and, if you like, at what time 🕑; drag ⠿ to reorder, or delete.',de_at:'Start time',de_at_x:'Remove the time',at_now:'🕑 {h} · Time for: {t}',de_edit:'Change the task',de_up:'Move up',de_down:'Move down',de_del:'Delete', hint:'Tap the ✓ circle when done · tap the task to open it',
   mark_done:'done', mark_pending:'pending', mark_as:'Mark {t} as {s}',
   r_respira_t:'Breathe for 2 minutes', r_respira_s:'That already counts',
   r_movilidad_t:'Gentle mobility', r_movilidad_s:'Only what you feel like, nothing more',
@@ -861,7 +916,11 @@ const I18N={
   badge_now:'MAINTENANT', badge_next:'ENSUITE',
   empty:'Ta journée est vide 🌿<br>Ajoute ce que tu veux faire aujourd’hui.',
   day_fecha:'Noter avec une date',dc_h:'Noter avec une date',dc_sub:'bibliothèque, rendus, devoirs…',dc_what:'Qu’est-ce que tu dois retenir ?',dc_ph:'Rendre des livres, remettre un devoir…',dc_lib:'📚 Livres de la bibliothèque',dc_lib_t:'Rendre les livres à la bibliothèque',dc_ent:'📝 Rendu',dc_ent_t:'Rendu : ',dc_when:'Pour quand ?',dc_d1:'Demain',dc_d7:'Dans 1 semaine',dc_d14:'Dans 2 semaines',dc_d21:'Dans 3 semaines',dc_date_l:'Un autre jour',dc_rem:'🔔 Me prévenir la veille',dc_day:'☀️ Le mettre dans ta journée ce jour-là',dc_go:'📅 Noter',dc_ok:'{e} Noté pour le {d}',dc_need_t:'Écris ce que tu dois retenir ✍️',dc_need_d:'Choisis le jour 📅',dc_rem_1:'je te préviens la veille 🔔',dc_rem_60:'comme c’est tout bientôt, je te préviens ce jour-là à 8 h 🔔',dc_rem_late:'il est trop tard pour te prévenir avant',dc_rem_no:'sans rappel',dc_rem_off:'pour que je te prévienne, active les rappels dans le Menu',dc_list_h:'Ce que tu as noté',dc_del:'Supprimer',dc_del_q:'Supprimer « {t} » ?',dc_cal:'Voir le calendrier',
-  edit_btn:'✏️ Modifier',today_q:'Que veux-tu faire aujourd’hui ?',add_ph:'Ajoute une tâche…',pend_undo:'Annuler',pend_dropped:'Ignorées : {n}',de_min:'Durée',de_nomin:'⏱ Sans durée',de_drag:'Fais-la glisser pour la placer',de_quico:'~{m} (d’habitude)',tm_total:'⏱ {x} · fini vers {h}',tm_end:'C’est l’heure !',tm_yes:'✓ Faite',tm_more:'+5 min',tm_not:'Pas encore',tm_ok:'OK',tm_stop:'Arrêter le minuteur',tm_left:'Temps restant',tm_focus:'Concentration',tm_see:'Voir',add_btn:'Ajouter',from_quico:'＋ De Quico',pend:'D’autres jours : {n}',pend_bring:'Reprendre',pend_drop:'Ignorer',ds_sub_list:'Change le texte, donne une durée, fais glisser ⠿ pour réordonner, ou supprime.',de_edit:'Modifier la tâche',de_up:'Monter',de_down:'Descendre',de_del:'Supprimer', hint:'Touche le cercle ✓ à la fin · touche la tâche pour l’ouvrir',
+  edit_btn:'✏️ Modifier',today_q:'Que veux-tu faire aujourd’hui ?',add_ph:'Ajoute une tâche…',pend_undo:'Annuler',pend_dropped:'Ignorées : {n}',de_min:'Durée',de_nomin:'⏱ Sans durée',hist_btn:'📜 Autres jours',hist_h:'📜 Ce que tu as fait',hist_sub:'Ce que tu as coché chaque jour (les 60 derniers jours).',hist_today:'Aujourd’hui',hist_yest:'Hier',hist_n:'{n} faites',hist_n1:'1 faite',hist_empty:'Aucun jour enregistré pour l’instant. Dès demain, tu verras ici ce que tu coches chaque jour 🌱',
+  bud_q:'⏳ Combien de temps as-tu ?',bud_until:'Jusqu’à',bud_have:'⏳ Tu as {x}',bud_fits:'Ça suffit pour {n} choses · {x}',bud_fits1:'Ça suffit pour 1 chose · {x}',bud_none:'Rien de ta liste ne rentre : repose-toi ou choisis quelque chose de court 🌿',bud_end:'fini vers {h}',bud_clear:'Enlever le temps',bud_nofit:'pas le temps',bud_hint:'Dans ton ordre. Pour changer ce qui passe d’abord : ✏️ Modifier.',
+  man_btn:'☀️ Mon matin',man_orden:'Ranger un peu la chambre',man_ducha:'Prendre ma douche',man_pc:'Une tâche sur l’ordinateur',man_limpia:'Nettoyer vite quelque chose à la maison',
+  al_frase_l:'💬 Ta phrase pour te réveiller',al_frase_ph:'Écris-la ou choisis-en une',al_frase_q:'💬 Avec quelle phrase veux-tu te réveiller demain ?',frases:['Aujourd’hui, j’avance pas à pas 💛','Je prends soin de moi, aujourd’hui aussi','Pas besoin que ce soit parfait : je commence, c’est tout','Ce que je fais aujourd’hui compte déjà'],
+  al_try_hint_and:'Si ça vibre seulement, monte le volume multimédia (celui de la musique et des vidéos) 🔊',al_try_hint_ios:'Si tu ne l’entends pas, monte le volume de l’iPhone 🔊',al_tap:'🔔 Touche ici pour l’entendre',de_drag:'Fais-la glisser pour la placer',de_quico:'~{m} (d’habitude)',tm_total:'⏱ {x} · fini vers {h}',tm_end:'C’est l’heure !',tm_yes:'✓ Faite',tm_more:'+5 min',tm_not:'Pas encore',tm_ok:'OK',tm_stop:'Arrêter le minuteur',tm_left:'Temps restant',tm_focus:'Concentration',tm_see:'Voir',add_btn:'Ajouter',from_quico:'＋ De Quico',pend:'D’autres jours : {n}',pend_bring:'Reprendre',pend_drop:'Ignorer',ds_sub_list:'Change le texte, indique la durée ⏱ et, si tu veux, l’heure 🕑 ; fais glisser ⠿ pour réordonner, ou supprime.',de_at:'Heure',de_at_x:'Enlever l’heure',at_now:'🕑 {h} · C’est l’heure : {t}',de_edit:'Modifier la tâche',de_up:'Monter',de_down:'Descendre',de_del:'Supprimer', hint:'Touche le cercle ✓ à la fin · touche la tâche pour l’ouvrir',
   mark_done:'faite', mark_pending:'à faire', mark_as:'Marquer {t} comme {s}',
   r_respira_t:'Respire 2 minutes', r_respira_s:'Ça compte déjà',
   r_movilidad_t:'Mobilité douce', r_movilidad_s:'Seulement ce dont tu as envie, rien de plus',
@@ -1199,10 +1258,16 @@ function closeDrawer(){
 }
 
 /* ── EDITAR MI DÍA (cambiar, poner tiempo, ordenar o borrar) ── */
-function openDayEdit(){
+/* La hoja de abajo sirve para editar el día o para ver lo hecho otros días (📜) */
+var _sheetMode='edit';
+function openHist(){_sheetMode='hist';openDayEdit(true);}
+function openDayEdit(keep){
+  if(!keep)_sheetMode='edit';
   renderDayEdit();renderDayCal(false);
-  const sub=document.getElementById('ds-sub');
-  if(sub)sub.textContent=t('ds_sub_list');
+  const sub=document.getElementById('ds-sub'),ti=document.querySelector('#daySheet .ds-title'),sh=document.getElementById('daySheet'),hk=_sheetMode==='hist';
+  if(sub){sub.setAttribute('data-i18n',hk?'hist_sub':'ds_sub_list');sub.textContent=t(hk?'hist_sub':'ds_sub_list');}
+  if(ti){ti.setAttribute('data-i18n',hk?'hist_h':'day_title');ti.innerHTML=t(hk?'hist_h':'day_title');}
+  if(sh){sh.setAttribute('data-i18n-aria',hk?'hist_h':'day_title');sh.setAttribute('aria-label',t(hk?'hist_h':'day_title'));}
   document.getElementById('daySheet').classList.add('open');
   document.getElementById('daySheetBg').classList.add('open');
   document.body.style.overflow='hidden'; // sin scroll-bleed del panel de detrás
@@ -1213,7 +1278,7 @@ function closeDayEditUI(){
   const sh=document.getElementById('daySheet'),had=sh.contains(document.activeElement);
   // Si había un texto a medio cambiar, se guarda antes de cerrar
   if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('de-in'))document.activeElement.blur();
-  sh.classList.remove('open');
+  sh.classList.remove('open');_sheetMode='edit';
   document.getElementById('daySheetBg').classList.remove('open');
   document.body.style.overflow='';
   if(had){const b=document.querySelector('#today-panel .tp-edit')||document.getElementById('tp-in');if(b)try{b.focus({preventScroll:true});}catch(e){}}
@@ -1238,6 +1303,7 @@ function dcFmt(date){const lg=crisLang()==='en'?'en-GB':crisLang(),[y,m,d]=date.
 function dcShort(date){const lg=crisLang()==='en'?'en-GB':crisLang(),[y,m,d]=date.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(lg,{weekday:'short',day:'numeric',month:'short'});}
 function renderDayCal(open){
   const el=document.getElementById('dayCal');if(!el)return;
+  if(_sheetMode==='hist'){el.innerHTML='';return;}
   if(!window.QCAL||!QCAL.areaOn('calendario')){el.innerHTML='';return;}
   const was=el.querySelector('details'),isOpen=open===undefined?!!(was&&was.open):open,min=QCAL.today();
   _dcEmo='';_dcDays=0;
@@ -1297,22 +1363,21 @@ const MIN_OPTS=[5,10,15,20,25,30,45,60,90,120];
 function renderDayEdit(){
   const el=document.getElementById('daySheetList');
   if(!el)return;
+  if(_sheetMode==='hist'){renderHist();return;}
   const fk=focusKey(el);
   const items=QDIA.view(); // mismo orden que el panel: lo hecho al final
   if(!items.length){el.innerHTML='<div class="tp-q">'+t('today_q')+'</div>';focusBack(el,fk);return;}
   el.innerHTML=items.map(it=>{
     const done=QDIA.isDone(it),m=modRow(it),name=escH(m?m.plain:it.t);
     const opts=MIN_OPTS.indexOf(it.min||0)<0&&it.min?[...MIN_OPTS,it.min].sort((a,b)=>a-b):MIN_OPTS;
-    const est=it.mod&&!it.cls?QDIA.actMin(it.mod):0;
+    const est=it.mod&&!it.cls?QDIA.actMin(it.mod):0,del=`<button class="del" onclick="dayRemove('${it.id}')" aria-label="${t('de_del')}: ${name}">🗑️</button>`;
     return `<div class="de-row${it.mod?'':' own'}${done?' done':''}" data-id="${it.id}" data-done="${done?1:0}">
       <span class="de-drag" aria-hidden="true" onpointerdown="deDragStart(event,'${it.id}')" title="${escH(t('de_drag'))}">⠿</span>
-      ${it.mod?`<span class="de-t">${m?m.e+' '+m.t:(it.e?it.e+' ':'')+(it.cls&&!it.cls.ad?new Date(it.cls.st).toLocaleTimeString(crisLang()==='en'?'en-GB':crisLang(),{hour:'2-digit',minute:'2-digit'})+' · ':'')+escH(it.t)}</span>`
-        +(it.cls||it.mod==='clases'?'':`<select class="de-min" aria-label="${t('de_min')}: ${name}" onchange="daySetMin('${it.id}',this.value)"><option value="0">${est?'⏱ '+t('de_quico',{m:QDIA.fmtMin(est)}):t('de_nomin')}</option>${opts.map(n=>`<option value="${n}"${n===it.min?' selected':''}>⏱ ${QDIA.fmtMin(n)}</option>`).join('')}</select>`)
-        :`<input class="de-in" value="${escH(it.t)}" maxlength="300" aria-label="${t('de_edit')}: ${name}" onchange="dayRename('${it.id}',this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">
-      <select class="de-min" aria-label="${t('de_min')}: ${name}" onchange="daySetMin('${it.id}',this.value)"><option value="0">${t('de_nomin')}</option>${opts.map(n=>`<option value="${n}"${n===it.min?' selected':''}>⏱ ${QDIA.fmtMin(n)}</option>`).join('')}</select>`}
-      <button class="de-up" onclick="dayMove('${it.id}',-1)" aria-label="${t('de_up')}: ${name}"${QDIA.canMove(it.id,-1)?'':' disabled'}>↑</button>
-      <button class="de-down" onclick="dayMove('${it.id}',1)" aria-label="${t('de_down')}: ${name}"${QDIA.canMove(it.id,1)?'':' disabled'}>↓</button>
-      <button class="del" onclick="dayRemove('${it.id}')" aria-label="${t('de_del')}: ${name}">🗑️</button>
+      ${it.mod?`<span class="de-t">${m?m.e+' '+m.t:(it.e?it.e+' ':'')+(it.cls&&!it.cls.ad?new Date(it.cls.st).toLocaleTimeString(crisLang()==='en'?'en-GB':crisLang(),{hour:'2-digit',minute:'2-digit'})+' · ':'')+escH(it.t)}</span>${del}`
+        +(it.cls||it.mod==='clases'?'':`<select class="de-min" aria-label="${t('de_min')}: ${name}" onchange="daySetMin('${it.id}',this.value)"><option value="0">${est?'⏱ '+t('de_quico',{m:QDIA.fmtMin(est)}):t('de_nomin')}</option>${opts.map(n=>`<option value="${n}"${n===it.min?' selected':''}>⏱ ${QDIA.fmtMin(n)}</option>`).join('')}</select>`+deAt(it,name))
+        :`<input class="de-in" value="${escH(it.t)}" maxlength="300" aria-label="${t('de_edit')}: ${name}" onchange="dayRename('${it.id}',this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${del}
+      <select class="de-min" aria-label="${t('de_min')}: ${name}" onchange="daySetMin('${it.id}',this.value)"><option value="0">${t('de_nomin')}</option>${opts.map(n=>`<option value="${n}"${n===it.min?' selected':''}>⏱ ${QDIA.fmtMin(n)}</option>`).join('')}</select>${deAt(it,name)}`}
+      <span class="de-mv"><button class="de-up" onclick="dayMove('${it.id}',-1)" aria-label="${t('de_up')}: ${name}"${QDIA.canMove(it.id,-1)?'':' disabled'}>↑</button><button class="de-down" onclick="dayMove('${it.id}',1)" aria-label="${t('de_down')}: ${name}"${QDIA.canMove(it.id,1)?'':' disabled'}>↓</button></span>
     </div>`;}).join('');
   focusBack(el,fk);
 }
@@ -1345,6 +1410,21 @@ function deDragEnd(ev){
   g.rows.forEach(r=>{r.style.transform='';});g.row.classList.remove('dragging');g.list.classList.remove('drag');
   if(g.to!==g.from){QDIA.moveTo(g.id,g.to);if(hapticOK())navigator.vibrate(25);renderDayEdit();renderToday();}
 }
+/* 📜 Lo hecho otros días: hoy (lo tachado hasta ahora) y los días guardados, del más reciente al más antiguo */
+function histLabel(m,tx){if(m){const k='day_'+m,v=t(k);if(v!==k)return v;}return tx||'';}
+function histDay(title,items){const tot=items.reduce((a,x)=>a+(+x.n||0),0);
+  return `<div class="hist-day"><div class="hist-h"><b>${title}</b><span>${t(items.length===1?'hist_n1':'hist_n',{n:items.length})}${tot?' · ⏱ '+QDIA.fmtMin(tot):''}</span></div>`
+    +items.map(x=>`<div class="hist-i"><span class="hist-ck" aria-hidden="true">✓</span><span>${x.e?escH(x.e)+' ':''}${escH(histLabel(x.m,x.t))}</span>${+x.n?`<span class="tp-min">⏱ ${QDIA.fmtMin(+x.n)}</span>`:''}</div>`).join('')+'</div>';}
+function renderHist(){
+  const el=document.getElementById('daySheetList');if(!el)return;
+  const lg=crisLang()==='en'?'en-GB':crisLang(),y=QDIA.day(-1);
+  const hoy=QDIA.view().filter(i=>QDIA.isDone(i)&&!i.cls).map(i=>({t:i.t,e:i.e,m:i.mod,n:QDIA.itemMin(i)}));
+  let h=hoy.length?histDay(t('hist_today'),hoy):'';
+  (QDIA.history?QDIA.history():[]).forEach(d=>{if(!d.items.length)return;const[yy,mm,dd]=d.day.split('-').map(Number);
+    const f=new Date(yy,mm-1,dd).toLocaleDateString(lg,{weekday:'long',day:'numeric',month:'long'});
+    h+=histDay(d.day===y?t('hist_yest')+' · '+escH(f):escH(f.charAt(0).toUpperCase()+f.slice(1)),d.items);});
+  el.innerHTML=h||`<div class="hist-empty">${t('hist_empty')}</div>`;
+}
 function dayMove(id,dir){
   QDIA.move(id,dir);renderDayEdit();renderToday();
   // si la flecha se ha quedado sin uso (arriba del todo), el foco pasa a la otra
@@ -1354,18 +1434,32 @@ function dayMove(id,dir){
 function dayRemove(id){
   const rows=[...document.querySelectorAll('#daySheetList .de-row')],k=rows.findIndex(r=>r.getAttribute('data-id')===id);
   const next=rows[k+1]||rows[k-1],nid=next&&next.getAttribute('data-id');
-  QDIA.remove(id);renderDayEdit();renderToday();
+  const had=QDIA.get(id);QDIA.remove(id);renderDayEdit();renderToday();if(had&&had.at)pushSoon();
   const f=(nid&&document.querySelector('#daySheetList [data-id="'+nid+'"] .del'))||document.querySelector('#daySheet .ds-done');if(f)f.focus();
 }
 /* Cambiar el texto: si se deja vacío, vuelve al que tenía */
 function dayRename(id,el){
-  QDIA.rename(id,el.value);
+  QDIA.rename(id,el.value);pushSoon();
   const it=QDIA.get(id);if(it){el.value=it.t; // «Informe 30 min» → texto «Informe» y tiempo 30
     const sel=el.parentNode.querySelector('.de-min');
     if(sel){if(it.min&&![...sel.options].some(o=>+o.value===it.min)){const o=document.createElement('option');o.value=it.min;o.textContent='⏱ '+QDIA.fmtMin(it.min);sel.appendChild(o);}sel.value=String(it.min||0);}}
   renderToday();
 }
 function daySetMin(id,v){QDIA.setMin(id,+v);renderToday();}
+/* Si el móvil junta este inicio con un dia.js viejo (la copia sin conexión), lo nuevo no rompe nada */
+function qAt(it){return QDIA.atMs?QDIA.atMs(it):0;}
+// con teclado (Tab) se ve el campo de hora al escribir; con el dedo o el ratón, no
+document.addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('kbd');});
+document.addEventListener('pointerdown',()=>document.body.classList.remove('kbd'),true);
+/* 🕑 A qué hora la quiere hacer (además de lo que dura). Sin repintar la hoja: el selector de hora sigue abierto/enfocado */
+function deAt(it,name){if(!QDIA.setAt)return '';const v=it.at||'';
+  return `<span class="de-atw${v?' on':''}" tabindex="-1" role="group" aria-label="${t('de_at')}: ${name}"><label class="de-at" title="${t('de_at')}"><span class="de-at-v" aria-hidden="true">🕑 ${v?escH(v):t('de_at')}</span>`
+    +`<input type="time" class="de-at-in" value="${escH(v)}" aria-label="${t('de_at')}: ${name}" onclick="try{this.showPicker()}catch(e){}" onchange="daySetAt('${it.id}',this.value)"></label>`
+    +`<button class="de-at-x" onclick="const w=this.parentNode;daySetAt('${it.id}','');w.focus();" aria-label="${t('de_at_x')}: ${name}">✕</button></span>`;}
+function daySetAt(id,v){if(!QDIA.setAt)return;QDIA.setAt(id,v);const it=QDIA.get(id),at=it&&it.at||'',row=document.querySelector('#daySheetList [data-id="'+id+'"]');
+  if(row){const w=row.querySelector('.de-atw'),inp=row.querySelector('.de-at-in'),tx=row.querySelector('.de-at-v');
+    if(w)w.classList.toggle('on',!!at);if(tx)tx.textContent='🕑 '+(at||t('de_at'));if(inp&&inp.value!==at)inp.value=at;}
+  renderToday();pushSoon();}
 
 /* ── AJUSTES GLOBALES (voz/sonido/vibración/reducir estímulos) ── */
 function getCfg(){try{return JSON.parse(localStorage.getItem('cris_cfg')||'{}');}catch(e){return{};}}
@@ -1450,6 +1544,7 @@ function renderNotif(){
   sw.classList.toggle('on',al);sw.textContent=al?t('al_yes'):t('al_no');sw.setAttribute('aria-pressed',al);
   document.getElementById('nt-al-note').style.display=al?'block':'none';
   document.getElementById('nt-try').style.display=al?'block':'none';
+  const fi=document.getElementById('nt-frase');if(fi){fi.placeholder=t('al_frase_ph');if(document.activeElement!==fi)fi.value=getFrase();}
 }
 function fireNotif(title,body,tag,alarm){
   // tag: el mismo que lleva el aviso push de esa hora; si los dos llegan, el segundo sustituye al primero sin repetir
@@ -1483,7 +1578,7 @@ function checkNotif(){
   const al=alarmOn(n);
   // "¿ya pasó la hora objetivo y aún no he avisado hoy?" — así, al abrir la app,
   // salta el aviso pendiente aunque no estuviera abierta a la hora exacta.
-  const mT=t('notif_m_title',{name:cfgName()}),mB=()=>{const day=now.getDay(),zona=ZONES[day]?t('zone')[ZONES[day][2]]:t('notif_finde');return t('notif_m_body',{p:t('pil')[day],z:zona});};
+  const mT=t('notif_m_title',{name:cfgName()}),mB=()=>{if(getFrase())return '💬 '+getFrase();const day=now.getDay(),zona=ZONES[day]?t('zone')[ZONES[day][2]]:t('notif_finde');return t('notif_m_body',{p:t('pil')[day],z:zona});};
   if(canN&&n.m&&n.lastM!==today&&nowMin>=minsOf(n.m)){
     n.lastM=today;setNotifCfg(n);
     fireNotifOnce(mT,mB(),'q-m-'+today,al);
@@ -1528,7 +1623,7 @@ function pushItems(){
   const al=alarmOn(n),alarm=(it,seen)=>{out.push(it);if(!al)return;it.a=1;if(!seen)ALARM_REP.forEach(m=>out.push({...it,at:it.at+m*6e4}));};
   for(let i=0;i<7;i++){
     const d=new Date(now);d.setDate(d.getDate()+i);const day=d.getDay(),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    if(n.m){const zona=ZONES[day]?t('zone')[ZONES[day][2]]:t('notif_finde');alarm({at:at(d,n.m),t:t('notif_m_title',{name:cfgName()}),b:t('notif_m_body',{p:t('pil')[day],z:zona}),g:'q-m-'+key},n.seenM===key);}
+    if(n.m){const zona=ZONES[day]?t('zone')[ZONES[day][2]]:t('notif_finde');alarm({at:at(d,n.m),t:t('notif_m_title',{name:cfgName()}),b:getFrase()?'💬 '+getFrase():t('notif_m_body',{p:t('pil')[day],z:zona}),g:'q-m-'+key},n.seenM===key);}
     if(n.n&&!nightDoneAt(at(d,n.n))){out.push({at:at(d,n.n,10),t:t('notif_pre_title'),b:t('notif_pre_body'),g:'q-pre-'+key});
       alarm({at:at(d,n.n),t:t('notif_n_title'),b:t('notif_n_body',{m:nocheMin()}),g:'q-n-'+key},n.seenN===key);}
   }
@@ -1536,8 +1631,28 @@ function pushItems(){
     // lo «para ese día» (biblioteca, entregas) también si está a más de una semana (el servidor guarda hasta 15 días)
     [...QCAL.agenda(now,now+7*864e5),...QCAL.agenda(now+7*864e5,now+14*864e5).filter(o=>o.ad)].forEach(o=>{
       if(!(o.rem>0)||seen.has(agTag(o)))return;seen.add(agTag(o));const at=remAt(o);out.push({at,t:agText(o,o.st-at),b:'',g:agTag(o)});});}
+  // lo de hoy con hora (Mi día) que aún no está hecho: aviso a esa hora
+  if(window.QDIA)QDIA.view().forEach(i=>{const a=qAt(i);if(a&&!QDIA.isDone(i))out.push({at:a,t:atText(i),b:'',g:atTag(i)});});
   return out.filter(x=>x.at>now+60e3).sort((a,b)=>a.at-b.at).slice(0,150);
 }
+const atTag=i=>'q-at-'+i.id+'@'+i.at;
+function atText(i){const m=modRow(i),nm=m?m.plain:i.t;
+  return t('at_now',{h:new Date(qAt(i)).toLocaleTimeString(crisLang()==='en'?'en-GB':crisLang(),{hour:'2-digit',minute:'2-digit'}),t:nm});}
+/* Con Quico abierto, a la hora de una tarea con hora: el aviso amable de abajo (una vez; si el push ya avisó, no) */
+function checkTaskAt(){const n=getNotifCfg();if(!n.on||!window.QDIA)return;const now=Date.now();
+  const due=QDIA.view().filter(i=>{const a=qAt(i);return a&&a<=now&&now-a<10*6e4&&!QDIA.isDone(i);});if(!due.length)return;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem('cris_ag_rem_v1')||'[]');}catch(e){}
+  const i=due.find(x=>seen.indexOf(atTag(x))<0);if(!i)return;
+  seen.push(atTag(i));try{localStorage.setItem('cris_ag_rem_v1',JSON.stringify(seen.slice(-40)));}catch(e){}
+  (window.QPUSH?QPUSH.shown():Promise.resolve([])).catch(()=>[]).then(s=>{if(s.indexOf(atTag(i))<0)atShow(i);});}
+function atShow(i){const txt=atText(i);if(hapticOK())navigator.vibrate([60,60,60]);
+  if(document.hidden){if('Notification' in window&&Notification.permission==='granted')fireNotif(txt,'',atTag(i));return;}
+  document.getElementById('tmToastT').textContent=txt;
+  const b=i.mod&&modBuild()[i.mod],f=b?b().f:'modules/rutina-diaria.html#foco='+encodeURIComponent(i.id);
+  _toastAct=f?()=>openModule(f):null;
+  document.getElementById('tmToast').classList.add('show');
+  setTimeout(()=>document.getElementById('tmToast').classList.remove('show'),20000);
+  if(!document.body.classList.contains('mod-open'))renderToday();}
 function pushSync(force,keepalive){
   const n=getNotifCfg();
   if(!window.QPUSH||!QPUSH.supported()||navigator.onLine===false)return;
@@ -1547,7 +1662,8 @@ function pushSync(force,keepalive){
 }
 // lo que guardan los módulos (calendario, clases, rutina…) llega aquí como evento «storage»: lista al día enseguida
 let _pushT=null;
-window.addEventListener('storage',()=>{clearTimeout(_pushT);_pushT=setTimeout(()=>pushSync(),1500);});
+function pushSoon(){clearTimeout(_pushT);_pushT=setTimeout(()=>pushSync(),1500);}
+window.addEventListener('storage',pushSoon);
 setTimeout(()=>pushSync(),4000);
 setInterval(()=>{if(!document.hidden)pushSync();},15*60e3);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){_visSince=Date.now();checkNotif();alarmsSeenOnOpen();pantLock();pantTick();homeTick();clsSync();pushSync();} });
@@ -1620,6 +1736,7 @@ function dayAdd(){
   const el=document.getElementById('tp-in');if(!el)return;
   const n=QDIA.add(el.value);if(!n)return;
   el.value=QDIA.rest; // lo que no cabe se queda en el cuadro: no se pierde nada
+  if(QDIA.items().some(i=>i.at))pushSoon(); // «… a las 14:00»: su aviso
   if(hapticOK())navigator.vibrate(25);
   renderToday();
   const again=document.getElementById('tp-in');if(again)again.focus(); // seguir escribiendo sin tocar nada más
@@ -1674,7 +1791,7 @@ function clsSync(){if(window.QCLASES&&QCLASES.cfg().url)QCLASES.refresh(false).t
 /* ── TEMPORIZADOR DE TAREAS (lo lleva Trabajo; aquí se ve, avisa y se responde) ── */
 function mmss(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function tmName(tm){const it=tm&&tm.id?QDIA.get(tm.id):null;return it?it.t:t('tm_focus');}
-function tmDone(){const tm=QDIA.timer();if(tm&&tm.id)QDIA.setDone(tm.id,true);QDIA.stopTimer();if(hapticOK())navigator.vibrate([40,40,40]);renderToday();}
+function tmDone(){const tm=QDIA.timer();if(tm&&tm.id)QDIA.setDone(tm.id,true);QDIA.stopTimer();if(hapticOK())navigator.vibrate([40,40,40]);renderToday();pushSoon();}
 function tmMore(){QDIA.addTime(5);renderToday();}
 function tmStop(){QDIA.stopTimer();renderToday();}
 function tmOpen(){const tm=QDIA.timer();openModule('modules/rutina-diaria.html#foco='+encodeURIComponent((tm&&tm.id)||''));}
@@ -1715,16 +1832,58 @@ function alarmWavUrl(){
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
 }
 function alAudio(){if(!_alAudio){try{_alAudio=new Audio(alarmWavUrl());_alAudio.loop=true;_alAudio.preload='auto';}catch(e){}}return _alAudio;}
-function alarmPrime(){if(_alPrimed)return;const a=alAudio();if(!a)return;a.muted=true;
+/* iPhone/iPad: la voz solo habla sola si esta página ya habló dentro de un toque. Cada toque, mientras haya frase y
+   la voz no esté preparada, dice «nada» en silencio (también al elegir la frase y al pulsar «Vale») */
+let _voxPrimed=false;
+function voxPrime(){if(_voxPrimed||!getFrase())return;try{if(!window.speechSynthesis)return;if(speechSynthesis.speaking)return;
+  const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);_voxPrimed=true;}catch(e){}}
+function alarmPrime(){voxPrime();if(_alPrimed)return;
+  const a=alAudio();if(!a)return;a.muted=true;
   try{const p=a.play();if(p&&p.then)p.then(()=>{_alPrimed=true;if(!_ringKind){a.pause();a.currentTime=0;}a.muted=false;}).catch(()=>{a.muted=false;});}catch(e){a.muted=false;}}
 function alarmSounding(){return !!(_alAudio&&!_alAudio.paused&&!_alAudio.muted);}
 /* «Probar la alarma»: suena ya (y así queda preparada para sonar sola) */
 function alarmTry(){alarmPrime();alarmRing('t',t('al_try_t'),t('notif_alarm'));}
+/* 💬 La frase con la que se despierta: la decide ella la víspera (en el cartel de dormir o en Ajustes).
+   La alarma de la mañana la enseña en grande y la dice en voz alta; con Quico cerrado, va en el aviso. Viaja con la cuenta */
+function getFrase(){try{return (localStorage.getItem('cris_alarm_frase')||'').trim();}catch(e){return '';}}
+let _fraseT=null;
+function setFrase(v){clearTimeout(_fraseT);_fraseT=setTimeout(()=>{const x=String(v||'').replace(/\s+/g,' ').trim().slice(0,140);
+  try{if(x)localStorage.setItem('cris_alarm_frase',x);else localStorage.removeItem('cris_alarm_frase');}catch(e){}pushSync();},400);}
+function pickFrase(b){const i=document.getElementById('alFraseIn');if(i){i.value=b.textContent;}setFrase(b.textContent);_voxPrimed=false;voxPrime();
+  document.querySelectorAll('#alFrase .alf-sug button').forEach(x=>x.classList.toggle('on',x===b));}
+/* Dice la frase (la alarma se calla mientras habla) */
+let _saidAt=0;
+function alSay(tx){try{tx=String(tx||'').replace(/\p{Extended_Pictographic}\uFE0F?/gu,'').replace(/\s+/g,' ').trim(); // la voz no lee «corazón amarillo»
+  if(!tx||!window.speechSynthesis)return;_saidAt=Date.now();const a=_alAudio;
+  const u=new SpeechSynthesisUtterance(tx);u.lang=VOICE_LANG[crisLang()]||'es-ES';u.rate=.95;
+  u.onstart=()=>{if(a&&!a.paused)try{a.pause();}catch(e){}};
+  u.onend=u.onerror=()=>{if(_ringKind&&!_ringQuiet&&a&&_ringEnd)a.play().catch(()=>{});};
+  if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+/* Si el móvil no deja que suene sola (sin un toque reciente), un botón grande: el toque la hace sonar */
+function alarmTap(){const a=alAudio();_lastTouch=Date.now();try{if(_alarmCtx&&_alarmCtx.state!=='running')_alarmCtx.resume();}catch(e){}
+  if(a)try{a.muted=false;const p=a.play();if(p&&p.then)p.then(()=>{document.getElementById('alTap').hidden=true;}).catch(()=>{});}catch(e){}
+  if(_ringKind==='m'&&getFrase()){_voxPrimed=true;alSay(getFrase());}}
+/* Mientras escribe o elige su frase (cartel de dormir), la alarma se calla y el cartel espera a «Vale» */
+let _ringQuiet=false,_alPausedAt=0;
+function alQuiet(){if(!_ringKind||_ringQuiet)return;_ringQuiet=true;_ringEnd=Math.max(_ringEnd,Date.now()+10*60e3);
+  if(_ringKind==='m'||_ringKind==='n')alarmsSeen([_ringKind]); // la ha visto: el servidor no manda las repeticiones
+  if(_alAudio)try{_alAudio.pause();}catch(e){}try{if('vibrate' in navigator)navigator.vibrate(0);}catch(e){}document.getElementById('alTap').hidden=true;}
 function alarmRing(kind,title,body,act){
-  alarmStop();_ringKind=kind;_ringAct=act||null;const t0=Date.now();_ringEnd=t0+5*60e3;
+  alarmStop();_ringKind=kind;_ringAct=act||null;const t0=Date.now();_ringEnd=t0+5*60e3;_ringQuiet=false;_alPausedAt=0;
   document.getElementById('alEmo').textContent=kind==='n'?'🌙':'⏰';
   // el emoji grande ya va arriba: el título sin el suyo (no «🌙 🌙 Hora de…»)
-  document.getElementById('alT').textContent=String(title).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'');document.getElementById('alB').textContent=body||'';
+  document.getElementById('alT').textContent=String(title).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'');
+  // por la mañana, su frase en grande (si la eligió); al probar, qué mirar si no la oye
+  const frase=kind==='m'?getFrase():'',ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),bEl=document.getElementById('alB');
+  bEl.textContent=frase?'💬 '+frase:kind==='t'?t(ios?'al_try_hint_ios':'al_try_hint_and'):(body||'');bEl.classList.toggle('big',!!frase);
+  const tap=document.getElementById('alTap');tap.hidden=true;tap.textContent=t('al_tap');
+  // al irse a dormir: ¿con qué frase quieres despertarte mañana?
+  const fz=document.getElementById('alFrase');fz.hidden=kind!=='n';
+  if(kind==='n'){const cur=getFrase(),sug=t('frases');
+    fz.innerHTML=`<label class="alf-q" for="alFraseIn">${t('al_frase_q')}</label><input id="alFraseIn" maxlength="140" autocomplete="off" value="${escH(cur)}" placeholder="${escH(t('al_frase_ph'))}" oninput="setFrase(this.value)">
+      <div class="alf-sug">${(Array.isArray(sug)?sug:[]).map(x=>`<button type="button" class="${x===cur?'on':''}" onclick="pickFrase(this)">${escH(x)}</button>`).join('')}</div>`;}
+  if(!fz._q){fz._q=1;const q=()=>{if(_ringKind==='n')alQuiet();};fz.addEventListener('pointerdown',q);fz.addEventListener('focusin',q);}
+  _saidAt=0;
   const go=document.getElementById('alGo');go.hidden=!act;go.textContent=t('al_go_n');
   const box=document.getElementById('alarmBox');box.classList.toggle('solo',!act);box.classList.add('show');
   document.getElementById('tmToast').classList.remove('show');pantTick();
@@ -1732,15 +1891,27 @@ function alarmRing(kind,title,body,act){
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
   const a=alAudio();
   if(a)try{a.muted=false;a.currentTime=0;a.volume=.5;const p=a.play();if(p&&p.then)p.then(()=>{if(!_ringKind)a.pause();}).catch(()=>{});}catch(e){}
+  // si a los 2 s no suena nada (el móvil no lo deja sin un toque), el botón «toca aquí para oírla»
+  setTimeout(()=>{if(_ringKind===kind&&!alarmSounding()&&!(_alarmCtx&&_alarmCtx.state==='running'))tap.hidden=false;},2000);
   const tick=()=>{if(!_ringKind)return;
     if(Date.now()>=_ringEnd){alarmStop();pantTick();return;} // se calla y se quita (sin darla por vista: siguen las repeticiones)
-    if(!document.hidden){const k=Math.min(1,(Date.now()-t0)/30000);
+    if(_ringQuiet){_ringT=setTimeout(tick,1600);return;} // escribiendo su frase: en silencio
+    const talking=!!(window.speechSynthesis&&speechSynthesis.speaking);
+    // si el sonido se quedó parado (la voz no llegó a hablar, o el sistema lo cortó), a los 6 s se vuelve a poner
+    if(a&&!talking){if(!a.paused)_alPausedAt=0;else if(!_alPausedAt)_alPausedAt=Date.now();
+      else if(Date.now()-_alPausedAt>6000){_alPausedAt=0;try{const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
+    // y si sigue sin sonar nada, el botón «toca aquí para oírla» (no solo a los 2 s)
+    if(!talking&&Date.now()-t0>2000&&!alarmSounding()&&!(_alarmCtx&&_alarmCtx.state==='running'))tap.hidden=false;
+    // su frase: a los 4 s y luego cada 25 s
+    if(frase&&!talking&&!document.hidden&&Date.now()-t0>4000&&Date.now()-_saidAt>25000)alSay(frase);
+    else if(!document.hidden&&!talking){const k=Math.min(1,(Date.now()-t0)/30000);
       if(alarmSounding()){try{a.volume=.5+.5*k;}catch(e){}}else beepTones(.12+.33*k); // mientras el audio no suena (o si no pudo), el sonido generado
       if('vibrate' in navigator)try{navigator.vibrate([400,150,400]);}catch(e){}}
     _ringT=setTimeout(tick,1600);};
   tick();
 }
-function alarmStop(){clearTimeout(_ringT);_ringT=null;_ringKind=null;_ringEnd=0;if(_alAudio)try{_alAudio.pause();}catch(e){}document.getElementById('alarmBox').classList.remove('show');
+function alarmStop(){clearTimeout(_ringT);_ringT=null;_ringKind=null;_ringEnd=0;_ringQuiet=false;_alPausedAt=0;if(_alAudio)try{_alAudio.pause();}catch(e){}document.getElementById('alarmBox').classList.remove('show');
+  if(_saidAt)try{speechSynthesis.cancel();}catch(e){}_saidAt=0;
   try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch(e){}}
 /* «Vale» o «Empezar la rutina»: se apaga, cuenta como vista (no se repite) y, si toca, abre la rutina */
 function alarmAct(go){const k=_ringKind,a=_ringAct;alarmStop();_lastTouch=Date.now();if(k==='m'||k==='n')alarmsSeen([k]);if(go&&a)a();}
@@ -1790,10 +1961,10 @@ function tmToastGo(){
 /* Cada segundo: cuenta atrás en el panel y aviso al acabar (solo avisa una pantalla) */
 let _clsMin=-1;
 function homeTick(){
-  checkClassRemind();
+  checkClassRemind();checkTaskAt();
   // «en 25 min» de las clases: se repinta una vez por minuto
   const mn=Math.floor(Date.now()/6e4);
-  if(mn!==_clsMin){_clsMin=mn;if(!document.hidden&&!document.body.classList.contains('mod-open')&&((window.QCLASES&&QCLASES.hasData())||(window.QCAL&&QCAL.events().length)))renderToday();}
+  if(mn!==_clsMin){_clsMin=mn;if(!document.hidden&&!document.body.classList.contains('mod-open')&&((window.QCLASES&&QCLASES.hasData())||(window.QCAL&&QCAL.events().length)||localStorage.getItem('cris_dia_budget')||QDIA.items().some(i=>i.at)))renderToday();}
   // día nuevo: el panel en blanco y, si hay un módulo abierto (calendario, clases…), que se ponga al día cuando no moleste
   if(todayLocal()!==_shownDay){if(document.body.classList.contains('mod-open'))_modStale=true;renderToday();return;}
   const tm=QDIA.timer(),modOpen=document.body.classList.contains('mod-open');
@@ -1926,28 +2097,36 @@ function renderToday(){
   if(localStorage.getItem('cris_dia_noauto')!=='1'){QDIA.syncClasses([],'clase');QDIA.syncClasses([],'cita');try{localStorage.setItem('cris_dia_noauto','1');}catch(e){}}
   if(window.QCAL)QCAL.syncDay(); // solo las citas que marcaste «Ponerla en mi día»
   const hmc=ms=>new Date(ms).toLocaleTimeString(crisLang()==='en'?'en-GB':crisLang(),{hour:'2-digit',minute:'2-digit'});
+  // junto al nombre: «🕑 14:00–14:10» si tiene hora, «⏱ 10 min» si solo dura (lo hecho, sin nada)
+  const tbadge=(it,mn,done)=>{if(done)return '';const a=qAt(it);
+    if(a)return '<span class="tp-min tp-at">🕑 '+hmc(a)+(mn?'–'+hmc(a+mn*6e4):'')+'</span>';
+    return mn?'<span class="tp-min">⏱ '+QDIA.fmtMin(mn)+'</span>':'';};
   const rows=QDIA.view().map(it=>{
     if(it.cls&&it.cls.ad)return {id:it.id,e:it.e||'📌',t:escH(it.t),name:it.t,s:'',f:'modules/calendario.html',done:QDIA.isDone(it)};
     if(it.cls)return {id:it.id,e:it.e||'🎓',t:escH(it.t)+'<span class="tp-min">'+hmc(it.cls.st)+'–'+hmc(it.cls.en)+'</span>',name:it.t,s:escH(it.cls.l||''),f:it.mod==='cita'?'modules/calendario.html':'modules/clases.html',done:QDIA.isDone(it),cls:it.cls};
     if(it.mod&&build[it.mod]){const b=build[it.mod](),done=b.done||QDIA.isDone(it),mn=QDIA.itemMin(it);
-      return {...b,t:b.t+(mn&&!done?'<span class="tp-min">⏱ '+QDIA.fmtMin(mn)+'</span>':''),id:it.id,done,lock:b.lock||QDIA.locked(it)};}
+      return {...b,t:b.t+tbadge(it,mn,done),id:it.id,done,lock:b.lock||QDIA.locked(it),atMs:qAt(it),mn};}
     const done=QDIA.isDone(it);
     // el tiempo va junto al nombre (se ve también en modo sencillo)
-    return {id:it.id,e:it.e||'📝',t:escH(it.t)+(it.min&&!done?'<span class="tp-min">⏱ '+QDIA.fmtMin(it.min)+'</span>':''),name:it.t,s:'',
-      f:done?'modules/rutina-diaria.html':'modules/rutina-diaria.html#foco='+encodeURIComponent(it.id),done};
+    return {id:it.id,e:it.e||'📝',t:escH(it.t)+tbadge(it,it.min,done),name:it.t,s:'',
+      f:done?'modules/rutina-diaria.html':'modules/rutina-diaria.html#foco='+encodeURIComponent(it.id),done,atMs:qAt(it),mn:it.min||0};
   });
 
+  // ⏳ ¿Cuánto tiempo tienes?: lo que cabe, en su orden
+  const bud=eco?null:budGet(),plan=bud?budPlan(rows,bud.rem):null;
   // AHORA / LUEGO: la primera pendiente es «ahora» y la siguiente «luego». Desde las 20h,
   // si la rutina nocturna está en el día, ella manda (con la nocturna hecha, el día se cierra).
   let nowIdx;
   const nocheIdx=rows.findIndex(r=>r.f&&r.f.indexOf('rutina-nocturna')>=0);
-  // una clase es «ahora» desde media hora antes hasta que acaba; antes no le quita el sitio a las tareas
-  const tnow=Date.now(),soon=r=>!r.cls||(r.cls.st-30*6e4<=tnow&&r.cls.en>tnow);
-  const clsNow=rows.findIndex(r=>r.cls&&!r.done&&soon(r));
+  // una clase es «ahora» desde media hora antes hasta que acaba; antes no le quita el sitio a las tareas.
+  // Lo que tiene hora, igual: desde media hora antes, y en su rato (hasta 1 h después de acabar) pasa delante
+  const tnow=Date.now(),soon=r=>r.cls?(r.cls.st-30*6e4<=tnow&&r.cls.en>tnow):(!r.atMs||r.atMs-30*6e4<=tnow),
+    hot=r=>r.cls?soon(r):!!r.atMs&&r.atMs-30*6e4<=tnow&&tnow<r.atMs+((r.mn||0)+60)*6e4;
+  const clsNow=rows.findIndex(r=>!r.done&&hot(r));
   if(clsNow>=0)nowIdx=clsNow;
   else if(h>=20&&nocheIdx>=0)nowIdx=rows[nocheIdx].done?-1:nocheIdx;
   else nowIdx=rows.findIndex(r=>!r.done&&soon(r));
-  const nextIdx=nowIdx<0?-1:rows.findIndex((r,i)=>i!==nowIdx&&!r.done&&(i>nowIdx||r.cls));
+  const nextIdx=nowIdx<0?-1:rows.findIndex((r,i)=>i!==nowIdx&&!r.done&&(i>nowIdx||r.cls||r.atMs)&&(r.cls||soon(r)));
   rows.forEach((r,i)=>{r.badge=i===nowIdx?'now':i===nextIdx?'next':'';});
 
   // Quico cambia de humor: orgulloso con todo tachado, calmado en eco, feliz si no
@@ -1979,22 +2158,63 @@ function renderToday(){
       <button class="tp-eco ${eco?'on':''}" onclick="toggleEco()">${eco?t('eco_on_btn'):t('eco_off_btn')}</button>
     </div>
     ${eco?'<div class="tp-eco-msg">'+t('eco_msg')+'</div>':''}
-    ${tot?`<div class="tp-total">${t('tm_total',{x:QDIA.fmtMin(tot),h:QDIA.endAt(tot,crisLang())})}</div>`:''}
+    ${eco?(tot?`<div class="tp-total">${t('tm_total',{x:QDIA.fmtMin(tot),h:QDIA.endAt(tot,crisLang())})}</div>`:''):budHtml(bud,plan,tot)}
     ${run}${pendBar}
     ${rows.length?[...rows].sort((a,b)=>(a.done?1:0)-(b.done?1:0)).map(r=>{const plain=r.name||String(r.t).replace(/<[^>]*>/g,'');return `
-      <div class="tp-row${r.done?' done':''}${r.badge==='now'?' is-now':''}" data-id="${r.id}"${r.lock?' data-lock="1"':''}>
+      <div class="tp-row${r.done?' done':''}${r.badge==='now'?' is-now':''}${plan&&plan.fit.has(r.id)?' bud-fit':plan&&plan.no.has(r.id)?' bud-no':''}" data-id="${r.id}"${r.lock?' data-lock="1"':''}>
         <button class="tp-open" data-file="${r.f}">
           <span class="tp-em">${r.e}</span>
-          <span class="tp-info"><span class="tp-t">${r.t}${r.badge==='now'?'<span class="tp-badge now">'+t('badge_now')+'</span>':r.badge==='next'?'<span class="tp-badge next">'+t('badge_next')+'</span>':''}</span>${r.s?`<span class="tp-s">${r.s}</span>`:''}</span>
+          <span class="tp-info"><span class="tp-t">${r.t}${plan&&plan.no.has(r.id)?'<span class="tp-badge nofit">'+t('bud_nofit')+'</span>':''}${r.badge==='now'?'<span class="tp-badge now">'+t('badge_now')+'</span>':r.badge==='next'?'<span class="tp-badge next">'+t('badge_next')+'</span>':''}</span>${r.s?`<span class="tp-s">${r.s}</span>`:''}</span>
         </button>
         <button class="tp-check${r.done?' on':''}" role="checkbox" aria-checked="${!!r.done}" aria-label="${escH(plain)}"${r.lock?' aria-disabled="true"':''}><span class="tp-ck" aria-hidden="true">✓</span></button>
       </div>`;}).join(''):`<div class="tp-q">${t('today_q')}</div>`}
     <div class="tp-add"><textarea id="tp-in" rows="1" maxlength="4000" enterkeyhint="done" placeholder="${t('add_ph')}" aria-label="${t('add_ph')}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();dayAdd();}" oninput="autoGrow(this)"></textarea><button onmousedown="event.preventDefault()" onclick="dayAdd()" aria-label="${t('add_btn')}">+</button></div>
     ${chips.length?`<button class="tp-quico" onclick="toggleQuicoChips()" aria-expanded="${chipsOpen}" aria-controls="tp-chips">${t('from_quico')} ${chipsOpen?'▴':'▾'}</button>
       <div class="tp-chips" id="tp-chips"${chipsOpen?'':' hidden'}>${chips.map(c=>`<button class="tp-chip" data-mod="${escH(c[0])}" onclick="dayAddMod('${escH(c[0])}')">${c[1]} ${c[3]?escH(c[3]):t(c[2])}${c[5]!=='ctask'&&+c[6]>0?`<span class="tp-chip-min"> · ${QDIA.fmtMin(c[6])}</span>`:''}</button>`).join('')}</div>`:''}
-    ${rows.length?`<button class="tp-edit" onclick="openDayEdit()">${t('edit_btn')}</button><div class="tp-hint">${t('hint')}</div>`:''}`;
+    <div class="tp-foot">${rows.length?`<button class="tp-edit" onclick="openDayEdit()">${t('edit_btn')}</button>`:''}<button class="tp-edit tp-hist" onclick="openHist()">${t('hist_btn')}</button></div>
+    ${rows.length?`<div class="tp-hint">${t('hint')}</div>`:''}`;
   const ni=document.getElementById('tp-in');if(ni&&draft){ni.value=draft;autoGrow(ni);}
   focusBack(el,fk);
+}
+
+/* ── ⏳ ¿CUÁNTO TIEMPO TIENES? ──
+   Ella dice cuánto tiempo tiene (o hasta qué hora) y Quico marca, en su orden, lo que cabe; lo que no cabe se apaga.
+   Va contando: el tiempo que queda baja solo. Solo en este aparato (cris_dia_budget, fuera de la sincronización) */
+var _budOpen=false;
+function budGet(){try{const b=JSON.parse(localStorage.getItem('cris_dia_budget')||'null');if(!b||!(b.u>Date.now())){if(b)localStorage.removeItem('cris_dia_budget');return null;}
+  return {u:b.u,rem:Math.max(0,Math.ceil((b.u-Date.now())/6e4-.02))};}catch(e){return null;}}
+function budSetUntil(u){try{localStorage.setItem('cris_dia_budget',JSON.stringify({u}));}catch(e){}_budOpen=false;if(hapticOK())navigator.vibrate(20);renderToday();}
+function budSet(min){budSetUntil(Date.now()+min*6e4);}
+function budUntil(hhmm){const m=minsOf(hhmm);if(!(m>=0))return;const d=new Date();d.setHours(0,m,0,0);
+  if(d.getTime()<=Date.now()+60e3)d.setDate(d.getDate()+1); // ya pasó hoy: la de mañana («hasta la 1» a las 23:00)
+  budSetUntil(d.getTime());}
+function budClear(){try{localStorage.removeItem('cris_dia_budget');}catch(e){}renderToday();}
+function budToggle(){_budOpen=!_budOpen;renderToday();}
+function budPlan(rows,rem){const fit=new Set(),no=new Set();let acc=0,n=0;
+  const end=Date.now()+rem*6e4;
+  rows.filter(r=>!r.done).forEach(r=>{const it=QDIA.get(r.id);if(!it||it.cls||it.mod==='clases')return;const m=QDIA.itemMin(it);if(!m)return;
+    const a=qAt(it);if(a&&a>=end)return; // con hora para más tarde: no entra en este rato
+    if(acc+m<=rem){fit.add(r.id);acc+=m;n++;}else no.add(r.id);});
+  return {fit,no,acc,n};}
+function budHtml(bud,plan,tot){
+  if(bud){const pct=bud.rem?Math.min(100,Math.round(plan.acc/bud.rem*100)):0;
+    return `<div class="tp-bud" role="status"><div class="tb-top"><b>${t('bud_have',{x:QDIA.fmtMin(bud.rem)})}</b><button class="tb-x" onclick="budClear()" aria-label="${t('bud_clear')}">✕</button></div>
+      <div class="tb-fits">${plan.n?t(plan.n===1?'bud_fits1':'bud_fits',{n:plan.n,x:QDIA.fmtMin(plan.acc)}):t('bud_none')}</div>
+      <div class="tb-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <div class="tb-sub">${plan.n?t('bud_end',{h:QDIA.endAt(plan.acc,crisLang())})+' · ':''}${t('bud_hint')}</div></div>`;}
+  const h=new Date().getHours(),man=h<13?`<button class="tb-c tb-man" onclick="addManana()">${t('man_btn')}</button>`:'';
+  return (tot?`<div class="tp-total">${t('tm_total',{x:QDIA.fmtMin(tot),h:QDIA.endAt(tot,crisLang())})}</div>`:'')
+    +`<button class="tp-bud-q" onclick="budToggle()" aria-expanded="${_budOpen}">${t('bud_q')} ${_budOpen?'▴':'▾'}</button>`
+    +(_budOpen?`<div class="tb-chips">${[30,60,90,120].map(m=>`<button class="tb-c" onclick="budSet(${m})">${QDIA.fmtMin(m)}</button>`).join('')}
+      <label class="tb-c tb-until">${t('bud_until')} <input type="time" onchange="budUntil(this.value)" aria-label="${t('bud_until')}"></label>${man}</div>`:'');}
+/* ☀️ Mi mañana: lo prioritario al levantarse (lo que ella contó), arriba del día y en ese orden, con su tiempo */
+function addManana(){
+  const L=[['t','man_orden','🧺',10],['m','pilates','🧘'],['m','meditar','🪷'],['t','man_ducha','🚿',15],['t','man_pc','💻',25],['t','man_limpia','🧹',10]];
+  L.forEach(x=>{if(x[0]==='t'){if(QDIA.addTask)QDIA.addTask(t(x[1]),x[2],x[3]);else QDIA.add(t(x[1])+' '+x[3]+' min');}else QDIA.add(t('day_'+x[1]),x[1],x[2]);});
+  // arriba, en ese orden (contando solo lo pendiente: lo ya hecho se queda al final)
+  const its=QDIA.items();let k=0;
+  L.map(x=>x[0]==='t'?its.find(i=>!i.mod&&i.t===t(x[1])):its.find(i=>i.mod===x[1])).filter(it=>it&&!QDIA.isDone(it)).forEach(it=>QDIA.moveTo(it.id,k++));
+  if(hapticOK())navigator.vibrate(25);renderToday();
 }
 
 /* Vibración corta respetando ajustes (vib + modo calma) */
@@ -2007,9 +2227,9 @@ let tapCooldownUntil=0;
 function toggleItem(id){
   if(!id)return;
   tapCooldownUntil=Date.now()+350;
-  const on=QDIA.toggle(id);
+  const it=QDIA.get(id),on=QDIA.toggle(id);
   if(hapticOK())navigator.vibrate(on?[40,40,40]:30);
-  renderToday();
+  renderToday();if(it&&it.at)pushSoon(); // el aviso de su hora se quita (o vuelve)
 }
 
 /* Pulsación corta = abrir módulo · Pulsación larga (~500ms) = marcar/desmarcar hecho.
@@ -2195,13 +2415,18 @@ setInterval(modRefresh,5000);
 /* ── VERSIÓN NUEVA (sobre todo la tablet en pantalla fija, abierta días seguidos) ──
    Cada hora, con Quico a la vista, mira el CACHE_NAME publicado; si cambió desde que se abrió esta página, recarga
    cuando no moleste: sin módulo, hoja del día ni menú abiertos, sin alarma pitando ni temporizador, sin escribir,
-   tras 3 min sin tocarla y nunca en los 15 min alrededor de una alarma (si no, la alarma no pitaría en pantalla). */
+   tras 3 min sin tocarla, nunca en los 15 min alrededor de una alarma y nunca de noche (de la alarma de dormir a la de
+   despertar): tras recargar, el móvil no deja sonar nada hasta que se la toca, y la alarma solo vibraría. */
 var _verAtLoad=null,_verNew=false;
 async function verGet(){try{const r=await fetch('service-worker.js',{cache:'no-store'});if(!r.ok)return null;const m=(await r.text()).match(/CACHE_NAME\s*=\s*'([^']+)'/);return m?m[1]:null;}catch(e){return null;}}
 setTimeout(()=>verGet().then(v=>{_verAtLoad=v;}),8000);
 setInterval(()=>{if(document.hidden||_verNew||!_verAtLoad||navigator.onLine===false)return;verGet().then(v=>{if(v&&v!==_verAtLoad)_verNew=true;});},60*60e3);
 function nearAlarm(){const n=getNotifCfg();if(!n.on||!alarmOn(n))return false;const d=new Date(),x=d.getHours()*60+d.getMinutes();
-  return [n.m,n.n].some(h=>{if(!h)return false;const a=minsOf(h);let dd=Math.abs(x-a);dd=Math.min(dd,1440-dd);return dd<=15;});}
+  if([n.m,n.n].some(h=>{if(!h)return false;const a=minsOf(h);let dd=Math.abs(x-a);dd=Math.min(dd,1440-dd);return dd<=15;}))return true;
+  if(!n.m||!(minsOf(n.m)>=0))return false;
+  // la noche: desde la alarma de dormir (o, sin ella, 8 h antes de despertar) hasta la de despertar
+  const m=minsOf(n.m),f=n.n&&minsOf(n.n)>=0?minsOf(n.n):m-480,a=((f-15)%1440+1440)%1440,b=(m+15)%1440;
+  return a<=b?(x>=a&&x<=b):(x>=a||x<=b);}
 function verSafe(){const ae=document.activeElement;
   return _verNew&&!document.hidden&&!document.body.classList.contains('mod-open')&&!_ringKind&&!(window.QDIA&&QDIA.timer())
     &&!document.getElementById('daySheet').classList.contains('open')&&!document.getElementById('drawer').classList.contains('open')

@@ -239,7 +239,7 @@
   function startOfDay(ms){const d=new Date(ms==null?Date.now():ms);d.setHours(0,0,0,0);return d.getTime();}
   const API={
     cfg,parse,between,subjects,subjectOf,pretty,short,dayKey,startOfDay,refresh,importText,
-    save(c){const o=cfg();const n={...o,...c};n.subjects=(n.subjects||[]).map(s=>String(s).trim()).filter(Boolean).slice(0,30);wr(CFG,n);if(c.url!==undefined&&c.url!==o.url){try{localStorage.removeItem(CACHE);}catch(e){}}},
+    save(c){const o=cfg();const n={...o,...c};n.subjects=(n.subjects||[]).map(s=>String(s).trim()).filter(Boolean).slice(-30)/* como mucho 30: se quedan las más nuevas */;wr(CFG,n);if(c.url!==undefined&&c.url!==o.url){try{localStorage.removeItem(CACHE);}catch(e){}}},
     configured(){const c=cfg();return !!(c.url||(rd(CACHE,{}).ev||[]).length||(rd(MANUAL,{}).ev||[]).length);},
     hasManual(){return (rd(MANUAL,{}).ev||[]).length>0;},
     /* Dejar el horario a mano y seguir solo el calendario (p. ej. cuando cambian los horarios).

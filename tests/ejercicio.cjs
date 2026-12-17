@@ -36,4 +36,43 @@ module.exports = async ({ browser, base, fail, ok }) => {
     if (errs.length) fail(`${lang}: errores: ` + errs.join(' | '));
     await ctx.close();
   }
+
+  /* Pilates con voz: aunque se pulse ⏭ o pausa en cada descanso y cada cuenta atrás (lo que corta el aviso
+     «Siguiente: …»), cada ejercicio se oye nombrado entero al empezar. Voz de mentira que apunta qué frases
+     terminan y cuáles se cortan. */
+  for (const modo of ['salta', 'pausa']) {
+    const { ctx, page, errs } = await abrir(browser, { time: '2026-12-16T10:00:00+01:00', storage: { cris_ex_mode: '"pil"' } });
+    await ctx.addInitScript(() => {
+      window.__ok = []; window.__cut = [];
+      const ss = { speaking: false, pending: false, paused: false, _t: null, _u: null, getVoices: () => [], addEventListener() {},
+        speak(u) { if (this._t) { clearTimeout(this._t); window.__cut.push(this._u.text); }
+          this.speaking = true; this._u = u; if (u.onstart) u.onstart();
+          this._t = setTimeout(() => { this.speaking = false; this._t = null; window.__ok.push(u.text); if (u.onend) u.onend(); }, Math.max(700, u.text.length * 80)); },
+        cancel() { if (!this._t) return; clearTimeout(this._t); this._t = null; this.speaking = false; window.__cut.push(this._u.text); if (this._u.onerror) this._u.onerror({ error: 'interrupted' }); },
+        resume() {}, pause() {} };
+      Object.defineProperty(window, 'speechSynthesis', { value: ss, configurable: true });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      window.requestAnimationFrame = () => 0; // la figura no hace falta: solo se escucha la voz
+    });
+    await page.goto(base + 'modules/ejercicios-hiit.html');
+    await page.evaluate(() => { const s = pilState(); s.lv = 1; localStorage.setItem('cris_pil_v1', JSON.stringify(s)); openPilDay(2); beginAll(); });
+    let antes = '';
+    for (let i = 0; i < 4000; i++) {
+      await page.clock.runFor(500);
+      const st = await page.evaluate(() => S.phase + ':' + S.exIdx);
+      if (st.startsWith('done')) break;
+      if (st !== antes && /^(rest|prep):/.test(st) && !st.endsWith(':0')) {
+        await page.clock.runFor(500);
+        if (modo === 'salta') await page.evaluate(() => skipPhase());
+        else { await page.evaluate(() => togglePlay()); await page.clock.runFor(2000); await page.evaluate(() => togglePlay()); }
+      }
+      antes = st;
+    }
+    const v = await page.evaluate(() => ({ fin: S.phase, nombres: CUR.items.map((x) => x.name), ok: window.__ok, cortes: window.__cut.length }));
+    const sinOir = v.nombres.filter((n) => !v.ok.some((l) => l.includes(n)));
+    igual(fail, `pilates (${modo === 'salta' ? '⏭ en cada descanso' : 'pausa en cada descanso'}): todos los ejercicios se oyen nombrados`, [v.fin, sinOir], ['done', []]);
+    cierto(fail, `pilates (${modo}): la prueba de verdad corta avisos (${v.cortes})`, v.cortes > 5);
+    if (errs.length) fail(`pilates ${modo}: errores: ` + errs.join(' | '));
+    await ctx.close();
+  }
 };

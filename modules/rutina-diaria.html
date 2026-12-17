@@ -278,8 +278,8 @@ button.dl-t{cursor:pointer}
 /* modo «menos texto» */
 .simple .wrow i,.simple [data-i18n="sec_hint"]{display:none}
 </style>
-<script src="../shared/dia.js?v=121"></script>
-<script src="../shared/clases.js?v=122"></script>
+<script src="../shared/dia.js?v=122"></script>
+<script src="../shared/clases.js?v=123"></script>
 <script src="../shared/cal.js?v=124"></script>
 </head>
 <body>
@@ -847,7 +847,8 @@ function renderDay(){
       // clases y citas: de qué hora a qué hora (así se ve lo que duran); las «para ese día», sin hora
       label=(it.e?it.e+' ':'')+(it.cls&&!it.cls.ad?hmD(it.cls.st)+'–'+hmD(it.cls.en)+' · ':'')+escD(name);
     // también las actividades de Quico, con lo que llevan (el mismo cálculo que el inicio)
-    const mn=QDIA.itemMin?QDIA.itemMin(it):(!it.mod&&it.min||0),min=mn&&!done?`<span class="dl-min">⏱ ${QDIA.fmtMin(mn)}</span>`:'';
+    const mn=QDIA.itemMin?QDIA.itemMin(it):(!it.mod&&it.min||0),at=QDIA.atMs?QDIA.atMs(it):0,
+      min=done?'':at?`<span class="dl-min">🕑 ${hmD(at)}${mn?'–'+hmD(at+mn*6e4):''}</span>`:mn?`<span class="dl-min">⏱ ${QDIA.fmtMin(mn)}</span>`:'';
     if(DAY_EDIT===it.id){
       const opts=[0,5,10,15,25,45,60];if(it.min&&opts.indexOf(it.min)<0){opts.push(it.min);opts.sort((a,b)=>a-b);}
       return `<div class="dl-row dl-editing" data-id="${it.id}"><input class="dl-edit" id="dl-edit" value="${escD(it.t)}" maxlength="300" aria-label="${escD(t('day_edit'))}" onkeydown="if(event.key==='Enter'){event.preventDefault();dayEditSave('${it.id}');}else if(event.key==='Escape'){dayEditCancel();}">

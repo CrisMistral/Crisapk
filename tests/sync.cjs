@@ -156,6 +156,19 @@ module.exports = async ({ ROOT, browser, base, fail, ok }) => {
     igual(fail, 'y lo de ayer sin hacer está en pendientes una sola vez', m.leeDia().pending.map((i) => i.id), ['v']);
   }
 
+  // 6b. Histórico: los dos aparatos cambian de día por su cuenta (cada uno guarda lo hecho ayer) → al juntarse, nada repetido
+  { const { m, t } = await pareja();
+    m.dia({ day: '2000-01-01', items: [{ ...item('h1', 'Comprar fruta'), done: true, min: 15 }, { ...item('h2', 'Regar'), done: true }], pending: [] });
+    await m.Q.sync(); await t.Q.sync();
+    m.D.items(); t.D.items(); // los dos abren el día nuevo antes de volver a sincronizar
+    // en la tablet, otro cálculo de los minutos: con el id de cada tarea se juntan igual (antes salían dos «Comprar fruta»)
+    const ht = JSON.parse(t.get('cris_dia_hist_v1')); ht['2000-01-01'][0].n = 20; t.set('cris_dia_hist_v1', JSON.stringify(ht));
+    await m.Q.sync(); await t.Q.sync(); await m.Q.sync();
+    const h = JSON.parse(m.get('cris_dia_hist_v1'))['2000-01-01'];
+    igual(fail, 'histórico: dos aparatos que cambian de día a la vez no repiten nada', h.map((x) => x.id).sort(), ['h1', 'h2']);
+    igual(fail, 'y los dos quedan iguales', m.get('cris_dia_hist_v1'), t.get('cris_dia_hist_v1'));
+  }
+
   // 7. Paquete grande y app que se cierra: la subida no usa keepalive si no cabe (y funciona)
   { const { m, t } = await pareja();
     m.set('cris_grande', 'x'.repeat(90000));
