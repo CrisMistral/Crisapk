@@ -1,6 +1,6 @@
 /* La tablet en pantalla fija pasa días abierta: si se publica una versión nueva, se recarga sola, pero solo cuando
-   no molesta (sin módulo abierto, sin alarma ni temporizador, sin escribir, tras 3 min sin tocarla y nunca cerca de
-   la hora de una alarma). Y al cambiar de día, un módulo abierto se pone al día. Datos inventados. */
+   no molesta (sin módulo abierto, sin alarma ni temporizador, sin escribir, tras 3 min sin tocarla, nunca cerca de
+   la hora de una alarma ni de noche). Y al cambiar de día, un módulo abierto se pone al día. Datos inventados. */
 const { abrir, igual, cierto } = require('./lib.cjs');
 
 module.exports = async ({ browser, base, fail, ok }) => {
@@ -20,7 +20,9 @@ module.exports = async ({ browser, base, fail, ok }) => {
   await page.clock.setSystemTime(new Date('2026-12-10T22:40:00+01:00'));
   igual(fail, 'a 10 min de la de dormir, también', await safe(() => verSafe()), false);
   await page.clock.setSystemTime(new Date('2026-12-11T03:00:00+01:00'));
-  igual(fail, 'de madrugada, lejos de las alarmas: sí', await safe(() => verSafe()), true);
+  igual(fail, 'de madrugada (entre la de dormir y la de despertar): espera, que tras recargar la alarma solo vibraría', await safe(() => verSafe()), false);
+  await page.clock.setSystemTime(new Date('2026-12-11T16:00:00+01:00'));
+  igual(fail, 'por la tarde, lejos de las alarmas: sí', await safe(() => verSafe()), true);
   igual(fail, 'sin versión nueva: nunca', await safe(() => { _verNew = false; return verSafe(); }), false);
 
   // cambio de día con un módulo abierto: queda marcado para ponerse al día (calendario y clases se recargan solos)

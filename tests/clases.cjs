@@ -55,6 +55,20 @@ module.exports = async ({ browser, base, fail }) => {
   const sub = (t) => page.evaluate((x) => { const s = QCLASES.subjectOf(x); return s ? s.name : null; }, t);
   igual(fail, '«Proyecto. Grupo B» no es el de jardinería', await sub('Proyecto. Grupo B'), null);
   igual(fail, '«Cerámica II. Ana» no es Cerámica I', await sub('Cerámica II. Ana'), null);
+  // 5) semestre nuevo: un enlace con "add" AÑADE asignaturas (las de antes siguen) y no toca su calendario
+  // (con «a.» delante: una versión vieja guardada no lo entiende, no toca nada y se reintenta después)
+  const NUEVAS = { mine: true, subjects: ['Seminarios de dibujo II', 'Prácticas de grabado', 'Prácticas de grabado II', 'La pintura en la práctica', 'Taller de cerámica I'] };
+  const viejo = await page.evaluate((p) => { try { atob(p.replace(/-/g, '+').replace(/_/g, '/')); return 'lo lee'; } catch (e) { return 'falla'; } }, 'a.' + b64(NUEVAS));
+  igual(fail, 'el enlace «a.…» hace fallar a una versión vieja (sin borrar nada)', viejo, 'falla');
+  await page.goto('about:blank'); await page.goto(base + 'modules/clases.html#setup=a.' + b64(NUEVAS));
+  await page.waitForTimeout(500);
+  const c = await page.evaluate(() => QCLASES.cfg());
+  igual(fail, 'añade las asignaturas nuevas sin quitar las de antes (ni repetirlas)', c.subjects, [...SUBJ, 'Seminarios de dibujo II', 'Prácticas de grabado', 'Prácticas de grabado II', 'La pintura en la práctica']);
+  igual(fail, 'y su calendario sigue puesto', c.url, URL_CAL);
+  // cada clase, a su asignatura (aunque compartan palabras como «práctica»)
+  igual(fail, 'títulos del semestre nuevo, cada uno a su asignatura', [await sub('Seminarios de Dibujo II. Profesora Invitada. Ana Prueba'), await sub('Prácticas de grabado. Luis Prueba'),
+    await sub('Prácticas de grabado II. Pepa Prueba, Ana Prueba y Eva Prueba'), await sub('La pintura en la práctica')],
+  ['Seminarios de dibujo II', 'Prácticas de grabado', 'Prácticas de grabado II', 'La pintura en la práctica']);
   if (errs.length) fail('errores: ' + errs.join(' | '));
   await ctx.close();
 };
