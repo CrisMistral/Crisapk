@@ -176,6 +176,14 @@ body{
 .al-frase{width:min(86vw,420px);display:flex;flex-direction:column;gap:8px;margin-bottom:4px;}
 .alf-q{font-weight:800;font-size:1rem;}
 #alFraseIn{min-height:48px;border:none;border-radius:14px;padding:10px 12px;font-family:'Outfit',sans-serif;font-size:16px;color:var(--teal-dark);}
+.alf-desp{margin-top:12px;}
+.alf-q2{margin:0 0 8px;color:#fff;font-weight:800;font-size:.95rem;}
+.alf-yn{display:flex;gap:10px;}
+.alf-yn button{flex:1;}
+.alf-desp-no{min-height:48px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:14px;font-family:'Outfit',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;padding:10px 14px;}
+.alf-bat{margin-top:6px;}
+.alf-desp-b{width:100%;min-height:48px;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.12);color:#fff;border-radius:14px;font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:800;cursor:pointer;padding:10px 14px;}
+.alf-ok{margin:0;color:#fff;font-weight:700;font-size:.92rem;line-height:1.4;}
 .alf-sug{display:flex;flex-direction:column;gap:6px;}
 #alarmBox .alf-sug button{width:100%;min-height:44px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:12px;font-size:.92rem;font-weight:700;padding:6px 10px;}
 #alarmBox .alf-sug button.on{background:#fff;color:var(--teal-dark);}
@@ -567,6 +575,9 @@ body.mod-open #menuBtn{display:none;}
 .lang-cur{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--mint-mid);background:var(--white-card);color:var(--teal-dark);border-radius:16px;padding:14px;font-family:'Outfit',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;margin-bottom:10px;text-align:left;}
 .lang-cur .lc-car{transition:transform .2s;}
 .lang-cur.open .lc-car{transform:rotate(180deg);}
+.dw-fold{margin-bottom:10px;}
+.dw-foldbox{margin:0 0 14px;}
+#moreCur{margin-top:6px;}
 .lang-row button{border:2px solid var(--mint-mid);background:var(--white-card);color:var(--teal-dark);border-radius:14px;padding:12px 14px;font-family:'Outfit',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;text-align:left;transition:transform .1s,border-color .1s,background .1s;}
 .lang-row button:active{transform:scale(.98);}
 .lang-row button.on{border-color:var(--teal);background:#fff;}
@@ -590,7 +601,7 @@ body.mod-open #menuBtn{display:none;}
 <script src="shared/dia.js?v=122"></script>
 <script src="shared/clases.js?v=123"></script>
 <script src="shared/cal.js?v=124"></script>
-<script src="shared/sync.js?v=121"></script>
+<script src="shared/sync.js?v=122"></script>
 <script src="shared/avisos.js?v=119"></script>
 </head>
 <body>
@@ -639,9 +650,12 @@ body.mod-open #menuBtn{display:none;}
     <button class="dw-close" aria-label="Cerrar menú" data-i18n-aria="menu_close" onclick="closeDrawer()">✕</button>
   </div>
 
-  <div class="dw-label" data-i18n="modules_label">Módulos</div>
-  <div id="moduleList"></div>
-  <button id="areasBtn" onclick="closeDrawer();setTimeout(openAreas,320);"><span id="areasBtnLbl">🎨 Personalizar mi Quico</span></button>
+  <!-- Apartados: una línea; al tocarla se despliegan (menos ruido en el menú) -->
+  <button id="modsCur" class="lang-cur dw-fold" aria-expanded="false" aria-controls="modsBox" onclick="toggleFold('modsCur','modsBox')">🧩 Apartados</button>
+  <div id="modsBox" class="dw-foldbox" hidden>
+    <div id="moduleList"></div>
+    <button id="areasBtn" onclick="closeDrawer();setTimeout(openAreas,320);"><span id="areasBtnLbl">🎨 Personalizar mi Quico</span></button>
+  </div>
 
   <div class="dw-label" data-i18n="settings_label">Ajustes</div>
   <!-- Idioma: una línea; al tocarla se despliegan los tres (y se pliega al elegir) -->
@@ -657,13 +671,14 @@ body.mod-open #menuBtn{display:none;}
       <div class="nt-row"><span data-i18n="notif_morning">☀️ Empezar el día</span><input type="time" id="nt-m" value="09:30" onchange="saveNotifTimes()"></div>
       <div class="nt-row"><span data-i18n="notif_night">🌙 Rutina nocturna</span><input type="time" id="nt-n" value="21:30" onchange="saveNotifTimes()"></div>
       <div class="nt-row"><span data-i18n="notif_alarm">⏰ Que pite como alarma</span><button id="nt-al" class="nt-sw" onclick="toggleAlarm()"></button></div>
+      <div class="nt-row" id="nt-desp-row"><span data-i18n="desp_l">📱 Despertarme con este móvil</span><button id="nt-desp" class="nt-sw" onclick="toggleDesp()"></button></div>
+      <div class="cfg-note" id="nt-desp-note" data-i18n="desp_note">De noche, deja Quico abierto y el móvil cargando: la pantalla queda oscura con la hora y, al despertar, suena aquí (volumen de música), aunque el móvil esté en vibración.</div>
       <button id="nt-try" class="nt-try" onclick="alarmTry()" data-i18n="al_try">🔔 Probar la alarma</button>
       <label class="nt-frase-l" for="nt-frase" data-i18n="al_frase_l">💬 Tu frase para despertarte</label>
       <input id="nt-frase" class="nt-frase" maxlength="140" autocomplete="off" oninput="setFrase(this.value)">
-      <div class="cfg-note" id="nt-al-note" data-i18n="notif_alarm_note">Si no abres Quico, vuelve a pitar a los 5 y a los 10 min. Con el móvil en silencio no suena: para despertarte, pon también la alarma del reloj.</div>
-      <div class="cfg-note" data-i18n="notif_hint">Suenan aunque Quico esté cerrado. En iPhone, añade Quico a la pantalla de inicio.</div>
+      <div class="cfg-note" id="nt-al-note" data-i18n="notif_alarm_note">Con Quico cerrado avisa el móvil (y otra vez a los 5 y 10 min), pero en silencio o vibración no suena.</div>
+      <div class="cfg-note" data-i18n="notif_hint">En iPhone, añade Quico a la pantalla de inicio.</div>
     </div>
-    <div class="nt-row" style="margin-bottom:12px"><span data-i18n="cfg_name">🙂 Tu nombre</span><input type="text" id="nameInput" maxlength="18" placeholder="…" oninput="saveName(this.value)" style="width:130px;border:2px solid var(--mint-mid);border-radius:10px;padding:8px 10px;font-family:'Outfit',sans-serif;font-size:16px;color:var(--teal-dark);background:#fff"></div>
     <button id="pantBtn" onclick="togglePantalla()">🖥️ Usar como pantalla fija</button>
     <div class="cfg-note" id="pantNote" data-i18n="pant_note" style="display:none;margin:-4px 0 12px">Para una tablet en la mesa, enchufada: no se apaga mientras Quico está abierto. De noche se queda oscura con un reloj; tócala para encenderla.</div>
     <button id="calmBtn" onclick="toggleCalm()">🕯️ Reducir estímulos</button>
@@ -676,6 +691,9 @@ body.mod-open #menuBtn{display:none;}
     <div class="cfg-note" data-i18n="cfg_note">Los ajustes se aplican a toda la app</div>
   </div>
 
+  <button id="moreCur" class="lang-cur dw-fold" aria-expanded="false" aria-controls="moreBox" onclick="toggleFold('moreCur','moreBox')">⋯ Más</button>
+  <div id="moreBox" class="dw-foldbox" hidden>
+  <div class="nt-row" style="margin-bottom:12px"><span data-i18n="cfg_name">🙂 Tu nombre</span><input type="text" id="nameInput" maxlength="18" placeholder="…" oninput="saveName(this.value)" style="width:130px;border:2px solid var(--mint-mid);border-radius:10px;padding:8px 10px;font-family:'Outfit',sans-serif;font-size:16px;color:var(--teal-dark);background:#fff"></div>
   <button id="tourBtn" onclick="closeDrawer();setTimeout(startOnboard,320);"><span data-i18n="ob_replay">🦘 Ver el recorrido</span></button>
   <button id="syncBtn" class="menu-extra" onclick="toggleSyncBox()"><span data-i18n="sync_btn">🔗 Vincular dispositivos</span></button>
   <div id="syncBox" class="backup-box" aria-live="polite"></div>
@@ -692,6 +710,7 @@ body.mod-open #menuBtn{display:none;}
     <div class="cfg-note" data-i18n="kindle_note">Versión sencilla: ejercicio del día, comida, limpieza, rutina de noche y calma. Sin sonido ni animaciones.</div>
   </div>
   <button class="menu-extra" onclick="location.href='privacidad.html?lang='+crisLang()"><span data-i18n="privacy_btn">🔒 Privacidad y aviso de salud</span></button>
+  </div>
 
   <div class="cfg-note" data-i18n="drawer_footer" style="margin-top:22px;line-height:1.7;">
     Quico · tu compañero cada día 💚
@@ -732,8 +751,8 @@ const I18N={
   hero_sub:'¿en qué te ayudo hoy?',
   lang_label:'Idioma',lang_cur:'Idioma: {f} {n}', modules_label:'Módulos', settings_label:'Ajustes', ob_replay:'🦘 Ver el recorrido',
   notif_morning:'☀️ Empezar el día', notif_night:'🌙 Rutina nocturna',
-  notif_hint:'Suenan aunque Quico esté cerrado. En iPhone, añade Quico a la pantalla de inicio.',
-  notif_alarm:'⏰ Que pite como alarma', notif_alarm_note:'Si no abres Quico, vuelve a pitar a los 5 y a los 10 min. Con el móvil en silencio no suena: para despertarte, pon también la alarma del reloj.',
+  notif_hint:'En iPhone, añade Quico a la pantalla de inicio.',
+  notif_alarm:'⏰ Que pite como alarma', notif_alarm_note:'Con Quico cerrado avisa el móvil (y otra vez a los 5 y 10 min), pero en silencio o vibración no suena.',
   al_try:'🔔 Probar la alarma', al_try_t:'⏰ Así sonará tu alarma', notif_local:'Sin avisos del móvil: la alarma pitará con Quico abierto en pantalla ⏰',
   al_yes:'Sí', al_no:'No', al_ok:'Vale', al_go_n:'🌙 Empezar la rutina',
   pant_off:'🖥️ Usar como pantalla fija', pant_on:'🖥️ Pantalla fija activada — toca para quitar',
@@ -777,7 +796,9 @@ const I18N={
   edit_btn:'✏️ Editar',today_q:'¿Qué quieres hacer hoy?',add_ph:'Añade una tarea…',pend_undo:'Deshacer',pend_dropped:'Descartadas: {n}',de_min:'Tiempo',de_nomin:'⏱ Sin tiempo',hist_btn:'📜 Otros días',hist_h:'📜 Lo que has hecho',hist_sub:'Lo que tachaste cada día (los últimos 60 días).',hist_today:'Hoy',hist_yest:'Ayer',hist_n:'{n} hechas',hist_n1:'1 hecha',hist_empty:'Aún no hay días guardados. Desde mañana verás aquí lo que tachas cada día 🌱',
   bud_q:'⏳ ¿Cuánto tiempo tienes?',bud_until:'Hasta las',bud_have:'⏳ Tienes {x}',bud_fits:'Te da para {n} cosas · {x}',bud_fits1:'Te da para 1 cosa · {x}',bud_none:'No te da para nada de la lista: descansa o elige algo corto 🌿',bud_end:'acabas ~{h}',bud_clear:'Quitar el tiempo',bud_nofit:'no da',bud_hint:'En tu orden. Para cambiar qué va antes: ✏️ Editar.',
   man_btn:'☀️ Mi mañana',man_orden:'Ordenar un poco la habitación',man_ducha:'Ducharme',man_pc:'Una tarea en el ordenador',man_limpia:'Limpiar algo de la casa rápido',
-  al_frase_l:'💬 Tu frase para despertarte',al_frase_ph:'Escríbela o elige una',al_frase_q:'💬 ¿Con qué frase quieres despertarte mañana?',frases:['Hoy voy paso a paso 💛','Me trato con cariño, también hoy','No tiene que ser perfecto: solo empezar','Lo que haga hoy ya cuenta'],
+  al_frase_l:'💬 Tu frase para despertarte',mods_btn:'🧩 Apartados',more_btn:'⋯ Más',desp_l:'📱 Despertarme con este móvil',
+  desp_note:'De noche, deja Quico abierto y el móvil cargando: la pantalla queda oscura con la hora y, al despertar, suena aquí (volumen de música), aunque el móvil esté en vibración.',
+  desp_btn:'📱 ¿Que te despierte este móvil?',desp_no:'No, gracias',desp_bat:'🔌 Ponlo a cargar: la pantalla se queda encendida toda la noche.',desp_ok:'📱 Déjalo abierto y cargando: te despierta aquí.',desp_toast:'📱 Para que te despierte, deja Quico abierto, sin apagar la pantalla',al_frase_ph:'Escríbela o elige una',al_frase_q:'💬 ¿Con qué frase quieres despertarte mañana?',frases:['Hoy voy paso a paso 💛','Me trato con cariño, también hoy','No tiene que ser perfecto: solo empezar','Lo que haga hoy ya cuenta'],
   al_try_hint_and:'Si solo vibra, sube el volumen multimedia (el de la música y los vídeos) 🔊',al_try_hint_ios:'Si no la oyes, sube el volumen del iPhone 🔊',al_tap:'🔔 Toca aquí para oírla',de_drag:'Arrastra para colocarla',de_quico:'~{m} (lo normal)',tm_total:'⏱ {x} · acabas ~{h}',tm_end:'¡Tiempo!',tm_yes:'✓ Hecha',tm_more:'+5 min',tm_not:'Aún no',tm_ok:'Listo',tm_stop:'Parar el temporizador',tm_left:'Tiempo que queda',tm_focus:'Concentración',tm_see:'Ver',add_btn:'Añadir',from_quico:'＋ De Quico',pend:'De otros días: {n}',pend_bring:'Traer',pend_drop:'Descartar',ds_sub_list:'Cambia el texto, ponle lo que dura ⏱ y, si quieres, a qué hora 🕑; arrastra ⠿ para ordenarlas o bórralas.',de_at:'Hora',de_at_x:'Quitar la hora',at_now:'🕑 {h} · Ahora toca: {t}',de_edit:'Cambiar la tarea',de_up:'Subir',de_down:'Bajar',de_del:'Borrar', hint:'Toca el círculo ✓ al terminar · toca la tarea para abrirla',
   mark_done:'hecha', mark_pending:'pendiente', mark_as:'Marcar {t} como {s}',
   r_respira_t:'Respira 2 minutos', r_respira_s:'Con eso ya cuenta',
@@ -803,8 +824,8 @@ const I18N={
   hero_sub:'how can I help you today?',
   lang_label:'Language',lang_cur:'Language: {f} {n}', modules_label:'Modules', settings_label:'Settings', ob_replay:'🦘 Watch the tour',
   notif_morning:'☀️ Start the day', notif_night:'🌙 Night routine',
-  notif_hint:'They ring even when Quico is closed. On iPhone, add Quico to your home screen.',
-  notif_alarm:'⏰ Beep like an alarm', notif_alarm_note:'If you don’t open Quico, it beeps again after 5 and 10 min. With your phone on silent it won’t ring: to wake up, also set your clock alarm.',
+  notif_hint:'On iPhone, add Quico to your home screen.',
+  notif_alarm:'⏰ Beep like an alarm', notif_alarm_note:'With Quico closed your phone notifies you (again after 5 and 10 min), but on silent or vibrate it won’t ring.',
   al_try:'🔔 Test the alarm', al_try_t:'⏰ This is how your alarm sounds', notif_local:'No phone notifications: the alarm will beep with Quico open on screen ⏰',
   al_yes:'Yes', al_no:'No', al_ok:'OK', al_go_n:'🌙 Start my routine',
   pant_off:'🖥️ Use as a fixed screen', pant_on:'🖥️ Fixed screen on — tap to turn off',
@@ -848,7 +869,9 @@ const I18N={
   edit_btn:'✏️ Edit',today_q:'What do you want to do today?',add_ph:'Add a task…',pend_undo:'Undo',pend_dropped:'Dismissed: {n}',de_min:'Time',de_nomin:'⏱ No time',hist_btn:'📜 Other days',hist_h:'📜 What you’ve done',hist_sub:'What you ticked off each day (the last 60 days).',hist_today:'Today',hist_yest:'Yesterday',hist_n:'{n} done',hist_n1:'1 done',hist_empty:'No days saved yet. From tomorrow you’ll see here what you tick off each day 🌱',
   bud_q:'⏳ How much time do you have?',bud_until:'Until',bud_have:'⏳ You have {x}',bud_fits:'Enough for {n} things · {x}',bud_fits1:'Enough for 1 thing · {x}',bud_none:'Nothing on your list fits: rest or pick something short 🌿',bud_end:'done by ~{h}',bud_clear:'Clear the time',bud_nofit:'no time',bud_hint:'In your order. To change what goes first: ✏️ Edit.',
   man_btn:'☀️ My morning',man_orden:'Tidy up the bedroom a bit',man_ducha:'Have a shower',man_pc:'A task on the computer',man_limpia:'Quickly clean something at home',
-  al_frase_l:'💬 Your wake-up phrase',al_frase_ph:'Write one or pick one',al_frase_q:'💬 Which phrase do you want to wake up to tomorrow?',frases:['Today I go step by step 💛','I treat myself kindly, today too','It doesn’t have to be perfect: I just start','Whatever I do today counts'],
+  al_frase_l:'💬 Your wake-up phrase',mods_btn:'🧩 Sections',more_btn:'⋯ More',desp_l:'📱 Wake me up on this phone',
+  desp_note:'At night, leave Quico open and your phone charging: the screen stays dark with the time and, at wake-up time, it rings here (music volume), even on vibrate.',
+  desp_btn:'📱 Wake you up on this phone?',desp_no:'No, thanks',desp_bat:'🔌 Plug it in: the screen stays on all night.',desp_ok:'📱 Leave it open and charging: it will wake you up here.',desp_toast:'📱 To wake you up, leave Quico open without turning off the screen',al_frase_ph:'Write one or pick one',al_frase_q:'💬 Which phrase do you want to wake up to tomorrow?',frases:['Today I go step by step 💛','I treat myself kindly, today too','It doesn’t have to be perfect: I just start','Whatever I do today counts'],
   al_try_hint_and:'If it only vibrates, turn up the media volume (the one for music and videos) 🔊',al_try_hint_ios:'If you can’t hear it, turn up the iPhone volume 🔊',al_tap:'🔔 Tap here to hear it',de_drag:'Drag to place it',de_quico:'~{m} (usual)',tm_total:'⏱ {x} · done by ~{h}',tm_end:'Time’s up!',tm_yes:'✓ Done',tm_more:'+5 min',tm_not:'Not yet',tm_ok:'OK',tm_stop:'Stop the timer',tm_left:'Time left',tm_focus:'Focus',tm_see:'See',add_btn:'Add',from_quico:'＋ From Quico',pend:'From other days: {n}',pend_bring:'Bring',pend_drop:'Dismiss',ds_sub_list:'Change the text, say how long it takes ⏱ and, if you like, at what time 🕑; drag ⠿ to reorder, or delete.',de_at:'Start time',de_at_x:'Remove the time',at_now:'🕑 {h} · Time for: {t}',de_edit:'Change the task',de_up:'Move up',de_down:'Move down',de_del:'Delete', hint:'Tap the ✓ circle when done · tap the task to open it',
   mark_done:'done', mark_pending:'pending', mark_as:'Mark {t} as {s}',
   r_respira_t:'Breathe for 2 minutes', r_respira_s:'That already counts',
@@ -874,8 +897,8 @@ const I18N={
   hero_sub:'comment puis-je t’aider aujourd’hui ?',
   lang_label:'Langue',lang_cur:'Langue : {f} {n}', modules_label:'Modules', settings_label:'Réglages', ob_replay:'🦘 Revoir la visite',
   notif_morning:'☀️ Commencer la journée', notif_night:'🌙 Routine du soir',
-  notif_hint:'Elles sonnent même quand Quico est fermé. Sur iPhone, ajoute Quico à l’écran d’accueil.',
-  notif_alarm:'⏰ Sonner comme une alarme', notif_alarm_note:'Si tu n’ouvres pas Quico, ça sonne encore après 5 et 10 min. Si ton téléphone est en silencieux, ça ne sonne pas : pour te réveiller, mets aussi l’alarme de l’horloge.',
+  notif_hint:'Sur iPhone, ajoute Quico à l’écran d’accueil.',
+  notif_alarm:'⏰ Sonner comme une alarme', notif_alarm_note:'Avec Quico fermé, c’est ton téléphone qui prévient (encore après 5 et 10 min), mais en silencieux ou vibreur ça ne sonne pas.',
   al_try:'🔔 Tester l’alarme', al_try_t:'⏰ Voilà comment sonnera ton alarme', notif_local:'Sans notifications du téléphone : l’alarme sonnera avec Quico ouvert à l’écran ⏰',
   al_yes:'Oui', al_no:'Non', al_ok:'OK', al_go_n:'🌙 Commencer ma routine',
   pant_off:'🖥️ Utiliser comme écran fixe', pant_on:'🖥️ Écran fixe activé — touche pour l’enlever',
@@ -919,7 +942,9 @@ const I18N={
   edit_btn:'✏️ Modifier',today_q:'Que veux-tu faire aujourd’hui ?',add_ph:'Ajoute une tâche…',pend_undo:'Annuler',pend_dropped:'Ignorées : {n}',de_min:'Durée',de_nomin:'⏱ Sans durée',hist_btn:'📜 Autres jours',hist_h:'📜 Ce que tu as fait',hist_sub:'Ce que tu as coché chaque jour (les 60 derniers jours).',hist_today:'Aujourd’hui',hist_yest:'Hier',hist_n:'{n} faites',hist_n1:'1 faite',hist_empty:'Aucun jour enregistré pour l’instant. Dès demain, tu verras ici ce que tu coches chaque jour 🌱',
   bud_q:'⏳ Combien de temps as-tu ?',bud_until:'Jusqu’à',bud_have:'⏳ Tu as {x}',bud_fits:'Ça suffit pour {n} choses · {x}',bud_fits1:'Ça suffit pour 1 chose · {x}',bud_none:'Rien de ta liste ne rentre : repose-toi ou choisis quelque chose de court 🌿',bud_end:'fini vers {h}',bud_clear:'Enlever le temps',bud_nofit:'pas le temps',bud_hint:'Dans ton ordre. Pour changer ce qui passe d’abord : ✏️ Modifier.',
   man_btn:'☀️ Mon matin',man_orden:'Ranger un peu la chambre',man_ducha:'Prendre ma douche',man_pc:'Une tâche sur l’ordinateur',man_limpia:'Nettoyer vite quelque chose à la maison',
-  al_frase_l:'💬 Ta phrase pour te réveiller',al_frase_ph:'Écris-la ou choisis-en une',al_frase_q:'💬 Avec quelle phrase veux-tu te réveiller demain ?',frases:['Aujourd’hui, j’avance pas à pas 💛','Je prends soin de moi, aujourd’hui aussi','Pas besoin que ce soit parfait : je commence, c’est tout','Ce que je fais aujourd’hui compte déjà'],
+  al_frase_l:'💬 Ta phrase pour te réveiller',mods_btn:'🧩 Rubriques',more_btn:'⋯ Plus',desp_l:'📱 Me réveiller avec ce téléphone',
+  desp_note:'La nuit, laisse Quico ouvert et ton téléphone en charge : l’écran reste sombre avec l’heure et, au réveil, ça sonne ici (volume de la musique), même en mode vibreur.',
+  desp_btn:'📱 Que ce téléphone te réveille ?',desp_no:'Non, merci',desp_bat:'🔌 Mets-le en charge : l’écran reste allumé toute la nuit.',desp_ok:'📱 Laisse-le ouvert et en charge : il te réveillera ici.',desp_toast:'📱 Pour te réveiller, laisse Quico ouvert sans éteindre l’écran',al_frase_ph:'Écris-la ou choisis-en une',al_frase_q:'💬 Avec quelle phrase veux-tu te réveiller demain ?',frases:['Aujourd’hui, j’avance pas à pas 💛','Je prends soin de moi, aujourd’hui aussi','Pas besoin que ce soit parfait : je commence, c’est tout','Ce que je fais aujourd’hui compte déjà'],
   al_try_hint_and:'Si ça vibre seulement, monte le volume multimédia (celui de la musique et des vidéos) 🔊',al_try_hint_ios:'Si tu ne l’entends pas, monte le volume de l’iPhone 🔊',al_tap:'🔔 Touche ici pour l’entendre',de_drag:'Fais-la glisser pour la placer',de_quico:'~{m} (d’habitude)',tm_total:'⏱ {x} · fini vers {h}',tm_end:'C’est l’heure !',tm_yes:'✓ Faite',tm_more:'+5 min',tm_not:'Pas encore',tm_ok:'OK',tm_stop:'Arrêter le minuteur',tm_left:'Temps restant',tm_focus:'Concentration',tm_see:'Voir',add_btn:'Ajouter',from_quico:'＋ De Quico',pend:'D’autres jours : {n}',pend_bring:'Reprendre',pend_drop:'Ignorer',ds_sub_list:'Change le texte, indique la durée ⏱ et, si tu veux, l’heure 🕑 ; fais glisser ⠿ pour réordonner, ou supprime.',de_at:'Heure',de_at_x:'Enlever l’heure',at_now:'🕑 {h} · C’est l’heure : {t}',de_edit:'Modifier la tâche',de_up:'Monter',de_down:'Descendre',de_del:'Supprimer', hint:'Touche le cercle ✓ à la fin · touche la tâche pour l’ouvrir',
   mark_done:'faite', mark_pending:'à faire', mark_as:'Marquer {t} comme {s}',
   r_respira_t:'Respire 2 minutes', r_respira_s:'Ça compte déjà',
@@ -952,7 +977,7 @@ function applyStaticI18n(){
   document.querySelectorAll('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',t(el.getAttribute('data-i18n-aria'),nv));});
   document.querySelectorAll('[data-i18n-title]').forEach(el=>{el.setAttribute('title',t(el.getAttribute('data-i18n-title'),nv));});
   document.querySelectorAll('#langRow button').forEach(b=>b.classList.toggle('on',b.dataset.lang===crisLang()));
-  renderLangCur();
+  renderLangCur();renderFolds();
   const ab=document.getElementById('areasBtnLbl');if(ab)ab.textContent=aL('menu');
   try{renderPersoCard();}catch(e){}
   updateLangBtn();
@@ -961,6 +986,10 @@ const LANG_ORDER=['es','en','fr'],LANG_NAME={es:'Español',en:'English',fr:'Fran
 /* Idioma en el menú: una sola línea con el actual; los tres solo al desplegarla */
 function renderLangCur(){const b=document.getElementById('langCur');if(!b)return;const c=LANG_BADGE[crisLang()]||LANG_BADGE.es;
   b.innerHTML=`<span>🌐 ${t('lang_cur',{f:c.flag,n:LANG_NAME[crisLang()]})}</span><span class="lc-car" aria-hidden="true">▾</span>`;}
+function foldBtn(id,key){const b=document.getElementById(id);if(!b)return;b.innerHTML=`<span>${t(key)}</span><span class="lc-car" aria-hidden="true">▾</span>`;}
+function renderFolds(){foldBtn('modsCur','mods_btn');foldBtn('moreCur','more_btn');}
+function toggleFold(bid,xid,open){const x=document.getElementById(xid),b=document.getElementById(bid);if(!x||!b)return;
+  const o=open===undefined?x.hidden:!!open;x.hidden=!o;b.setAttribute('aria-expanded',String(o));b.classList.toggle('open',o);}
 function toggleLangRow(open){const r=document.getElementById('langRow'),b=document.getElementById('langCur');if(!r||!b)return;
   const o=open===undefined?r.hidden:!!open;r.hidden=!o;b.setAttribute('aria-expanded',String(o));b.classList.toggle('open',o);}
 const LANG_BADGE={es:{flag:'🇪🇸',code:'ES'},en:{flag:'🇬🇧',code:'EN'},fr:{flag:'🇫🇷',code:'FR'}};
@@ -1544,6 +1573,8 @@ function renderNotif(){
   sw.classList.toggle('on',al);sw.textContent=al?t('al_yes'):t('al_no');sw.setAttribute('aria-pressed',al);
   document.getElementById('nt-al-note').style.display=al?'block':'none';
   document.getElementById('nt-try').style.display=al?'block':'none';
+  const dp=despOn(),ds=document.getElementById('nt-desp');ds.classList.toggle('on',dp);ds.textContent=dp?t('al_yes'):t('al_no');ds.setAttribute('aria-pressed',dp);
+  document.getElementById('nt-desp-row').style.display=al&&n.m?'flex':'none';document.getElementById('nt-desp-note').style.display=al&&n.m?'block':'none';
   const fi=document.getElementById('nt-frase');if(fi){fi.placeholder=t('al_frase_ph');if(document.activeElement!==fi)fi.value=getFrase();}
 }
 function fireNotif(title,body,tag,alarm){
@@ -1599,6 +1630,9 @@ function checkNotif(){
   }
   // Quico a la vista desde antes de la hora (una pantalla en la mesa, o la estaba usando): pita aquí
   if(al&&n.m&&n.seenM!==today&&ringable(n.m,'m'+today))alarmRing('m',mT,mB());
+  // si no la apagó (dormida), vuelve a sonar aquí a los 5 y a los 10 min, como el aviso del móvil
+  else if(al&&n.m&&n.seenM!==today&&!_ringKind)ALARM_REP.forEach(r=>{const h=minsOf(n.m)+r;
+    if(!_ringKind&&ringable(String(Math.floor(h/60)%24).padStart(2,'0')+':'+String(h%60).padStart(2,'0'),'m'+today+'+'+r))alarmRing('m',mT,mB());});
   if(al&&n.n&&n.seenN!==today&&nightOk()&&ringable(n.n,'n'+today))
     alarmRing('n',t('notif_n_title'),t('notif_n_body',{m:nocheMin()}),()=>openModule('modules/rutina-nocturna.html'));
 }
@@ -1666,7 +1700,7 @@ function pushSoon(){clearTimeout(_pushT);_pushT=setTimeout(()=>pushSync(),1500);
 window.addEventListener('storage',pushSoon);
 setTimeout(()=>pushSync(),4000);
 setInterval(()=>{if(!document.hidden)pushSync();},15*60e3);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden){_visSince=Date.now();checkNotif();alarmsSeenOnOpen();pantLock();pantTick();homeTick();clsSync();pushSync();} });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){_visSince=Date.now();despWarn();checkNotif();alarmsSeenOnOpen();pantLock();pantTick();homeTick();clsSync();pushSync();} });
 setTimeout(()=>{alarmsSeenOnOpen();pantLock();},2500);
 setTimeout(clsSync,1500);
 /* Enlace con datos para «Calendario» (p. ej. reglas pasadas de otra app): …/#calendario=<datos> */
@@ -1881,7 +1915,8 @@ function alarmRing(kind,title,body,act){
   const fz=document.getElementById('alFrase');fz.hidden=kind!=='n';
   if(kind==='n'){const cur=getFrase(),sug=t('frases');
     fz.innerHTML=`<label class="alf-q" for="alFraseIn">${t('al_frase_q')}</label><input id="alFraseIn" maxlength="140" autocomplete="off" value="${escH(cur)}" placeholder="${escH(t('al_frase_ph'))}" oninput="setFrase(this.value)">
-      <div class="alf-sug">${(Array.isArray(sug)?sug:[]).map(x=>`<button type="button" class="${x===cur?'on':''}" onclick="pickFrase(this)">${escH(x)}</button>`).join('')}</div>`;}
+      <div class="alf-sug">${(Array.isArray(sug)?sug:[]).map(x=>`<button type="button" class="${x===cur?'on':''}" onclick="pickFrase(this)">${escH(x)}</button>`).join('')}</div>`
+      +(getNotifCfg().m&&alarmOn(getNotifCfg())?'<div id="alDesp" class="alf-desp"></div>':'');renderAlDesp();}
   if(!fz._q){fz._q=1;const q=()=>{if(_ringKind==='n')alQuiet();};fz.addEventListener('pointerdown',q);fz.addEventListener('focusin',q);}
   _saidAt=0;
   const go=document.getElementById('alGo');go.hidden=!act;go.textContent=t('al_go_n');
@@ -1923,7 +1958,7 @@ function alarmsSeen(kinds){const n=getNotifCfg(),d=todayLocal();let ch=false;
 function alarmsSeenOnOpen(){const n=getNotifCfg();if(!n.on||!alarmOn(n))return;const d=new Date(),x=d.getHours()*60+d.getMinutes(),k=[];
   if(n.m&&x>=minsOf(n.m)&&_ringKind!=='m')k.push('m');if(n.n&&x>=minsOf(n.n)&&_ringKind!=='n')k.push('n');if(k.length)alarmsSeen(k);}
 /* El audio solo arranca tras un toque: se prepara en cada toque (si hay alarmas) para que luego pueda pitar sola */
-function audioUnlock(){const n=getNotifCfg();if(!(n.on&&alarmOn(n))&&!pantOn())return;alarmPrime();
+function audioUnlock(){const n=getNotifCfg();if(!(n.on&&alarmOn(n))&&!pantActive())return;alarmPrime();
   try{if(!_alarmCtx)_alarmCtx=new(window.AudioContext||window.webkitAudioContext)();if(_alarmCtx.state!=='running')_alarmCtx.resume();}catch(e){}}
 
 /* ── PANTALLA FIJA (Quico en una tablet en la mesa, todo el día) ──
@@ -1932,8 +1967,34 @@ function audioUnlock(){const n=getNotifCfg();if(!(n.on&&alarmOn(n))&&!pantOn())r
    Así la alarma de despertar puede pitar aquí. */
 const PANT_K='cris_pantalla';let _pantWL=null,_lastTouch=Date.now();
 function pantOn(){try{return localStorage.getItem(PANT_K)==='1';}catch(e){return false;}}
-async function pantLock(){if(!pantOn()||document.hidden||_pantWL||!('wakeLock' in navigator))return;
-  try{const w=await navigator.wakeLock.request('screen');if(!pantOn()||document.hidden){w.release();return;}_pantWL=w;w.addEventListener('release',()=>{if(_pantWL===w)_pantWL=null;});}catch(e){}}
+/* 📱 Despertador en este móvil (solo aquí, no viaja): con Quico cerrado o la pantalla apagada solo avisa el móvil, y
+   en silencio o vibración no suena. Así, de noche (de la hora de dormir a media hora después de la de despertar) la
+   pantalla se queda encendida y oscura, como la pantalla fija, y a la hora Quico está a la vista y suena con lo suyo */
+const DESP_K='cris_desp';
+function despOn(){try{return localStorage.getItem(DESP_K)==='1';}catch(e){return false;}}
+/* …y solo cuando de verdad va a sonar: recordatorios puestos, «que pite como alarma» y hora de despertar */
+function despReady(){if(!despOn())return false;const n=getNotifCfg();return !!(n.on&&alarmOn(n)&&n.m&&minsOf(n.m)>=0);}
+function despNight(){const n=getNotifCfg(),a=minsOf(n.n||'23:00'),b=minsOf(n.m||'08:00')+30,d=new Date(),x=d.getHours()*60+d.getMinutes();
+  if(!(a>=0&&b>=0))return false;const A=a%1440,B=b%1440;return A>B?(x>=A||x<B):(x>=A&&x<B);}
+function pantActive(){return pantOn()||(despReady()&&despNight());}
+function toggleDesp(on){on=on===undefined?!despOn():!!on;try{on?localStorage.setItem(DESP_K,'1'):localStorage.removeItem(DESP_K);}catch(e){}
+  _lastTouch=Date.now();audioUnlock();if(pantActive())pantLock();else if(!pantOn())pantFree();renderNotif();renderAlDesp();pantTick();}
+/* En el cartel de dormir: «📱 Que me despierte este móvil» (o, si ya está, el recordatorio de dejarlo abierto) */
+function renderAlDesp(){const z=document.getElementById('alDesp');if(!z)return;let no=false;try{no=localStorage.getItem('cris_desp_no')==='1';}catch(e){}
+  if(!despOn()&&no){z.innerHTML='';return;}
+  z.innerHTML=despOn()?`<p class="alf-ok">${t('desp_ok')}</p><p class="alf-ok alf-bat" hidden>${t('desp_bat')}</p>`
+    :`<p class="alf-q2">${t('desp_btn')}</p><div class="alf-yn"><button type="button" class="alf-desp-b" onclick="toggleDesp(true)">${t('al_yes')}</button><button type="button" class="alf-desp-no" onclick="despNo()">${t('desp_no')}</button></div>`;
+  // si no está cargando, que lo enchufe (la pantalla se queda encendida toda la noche)
+  if(despOn()&&navigator.getBattery)navigator.getBattery().then(b=>{const e=z.querySelector('.alf-bat');if(e)e.hidden=!!b.charging;}).catch(()=>{});}
+function despNo(){try{localStorage.setItem('cris_desp_no','1');}catch(e){}renderAlDesp();}
+/* Si de noche, con el despertador puesto, apaga la pantalla o se va de Quico: al volver, se lo recuerda (una vez por noche) */
+let _despWarned='';
+function despWarn(){if(!despReady()||!isNight()||_ringKind)return;const d=todayLocal()+(new Date().getHours()<12?'m':'n');if(_despWarned===d)return;_despWarned=d;
+  document.getElementById('tmToastT').textContent=t('desp_toast');_toastAct=null;document.getElementById('tmToast').classList.add('show');
+  setTimeout(()=>document.getElementById('tmToast').classList.remove('show'),15000);}
+let _pantReq=false;
+async function pantLock(){if(!pantActive()||document.hidden||_pantWL||_pantReq||!('wakeLock' in navigator))return;
+  _pantReq=true;try{const w=await navigator.wakeLock.request('screen');if(!pantActive()||document.hidden){w.release();return;}_pantWL=w;w.addEventListener('release',()=>{if(_pantWL===w)_pantWL=null;});}catch(e){}finally{_pantReq=false;}}
 function pantFree(){const w=_pantWL;_pantWL=null;if(w)try{w.release();}catch(e){}}
 function togglePantalla(){const on=!pantOn();try{on?localStorage.setItem(PANT_K,'1'):localStorage.removeItem(PANT_K);}catch(e){}
   _lastTouch=Date.now();audioUnlock();on?pantLock():pantFree();renderPantalla();pantTick();}
@@ -1943,7 +2004,9 @@ function renderPantalla(){const b=document.getElementById('pantBtn'),on=pantOn()
 function isNight(){const n=getNotifCfg(),a=minsOf(n.n||'23:00'),b=minsOf(n.m||'08:00'),d=new Date(),x=d.getHours()*60+d.getMinutes();
   return a>b?(x>=a||x<b):(x>=a&&x<b);}
 function pantTick(){
-  const el=document.getElementById('nightClock'),show=pantOn()&&!document.hidden&&!_ringKind&&isNight()&&Date.now()-_lastTouch>3*60e3
+  // el despertador empieza y acaba solo: pantalla encendida de noche, y libre de día
+  if(pantActive()){if(!_pantWL)pantLock();}else if(_pantWL)pantFree();
+  const el=document.getElementById('nightClock'),show=pantActive()&&!document.hidden&&!_ringKind&&isNight()&&Date.now()-_lastTouch>3*60e3
     &&!document.body.classList.contains('mod-open')&&!document.getElementById('tmToast').classList.contains('show'); // con un módulo abierto (rutina…), él lleva su pantalla
   if(show){const lg=crisLang()==='en'?'en-GB':crisLang();el.textContent=new Date().toLocaleTimeString(lg,{hour:'2-digit',minute:'2-digit'});}
   el.classList.toggle('show',show);

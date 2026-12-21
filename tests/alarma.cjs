@@ -262,7 +262,68 @@ module.exports = async ({ browser, base, ROOT, fail, ok }) => {
     igual(fail, 'sin alarma de dormir: las 8 h antes de despertar', s, [false, true]);
     await q.ctx.close();
   }
+  /* J. 📱 Despertador en este móvil: de noche la pantalla se queda encendida (oscura), a la hora suena Quico, y de día
+     el móvil vuelve a ser normal. Con la pantalla apagada solo avisaría el móvil, que en vibración no suena */
+  {
+    const q = await cargar(`${DIA}T22:20:00`, { cris_notif: cfg(), cris_desp: '1' }, { suena: true });
+    await q.page.clock.runFor(30e3);
+    igual(fail, 'despertador: antes de la hora de dormir, la pantalla va como siempre', await q.page.evaluate(() => window.__wl), []);
+    await q.page.clock.runFor(11 * 60e3);
+    cierto(fail, 'de noche (desde la hora de dormir) mantiene la pantalla encendida', (await q.page.evaluate(() => window.__wl)).includes('pide'));
+    await q.page.click('#alOk'); // la alarma de dormir de las 22:30
+    await q.page.clock.setSystemTime(new Date(`${MAN}T06:59:00+01:00`)); await q.page.clock.runFor(90e3);
+    const r = await q.page.evaluate(() => ({ ve: document.getElementById('alarmBox').classList.contains('show'), suena: alarmSounding() }));
+    igual(fail, 'a las 7:00 suena en Quico (estaba a la vista toda la noche)', r, { ve: true, suena: true });
+    // dormida, sin pulsar «Vale»: a los 5 min se calla, y vuelve a sonar aquí a las 7:05 y a las 7:10
+    await q.page.clock.runFor(4 * 60e3 + 20e3);
+    cierto(fail, 'sin «Vale», a las 7:05 vuelve a sonar en Quico', await q.page.evaluate(() => document.getElementById('alarmBox').classList.contains('show') && alarmSounding()));
+    await q.page.clock.runFor(5 * 60e3);
+    cierto(fail, 'y a las 7:10 otra vez', await q.page.evaluate(() => document.getElementById('alarmBox').classList.contains('show') && alarmSounding()));
+    await q.page.click('#alOk');
+    await q.page.clock.runFor(6 * 60e3);
+    cierto(fail, 'con «Vale», ya no vuelve', !(await visible(q.page, 'alarmBox')));
+    await q.page.clock.setSystemTime(new Date(`${MAN}T12:00:00+01:00`)); await q.page.clock.runFor(10e3);
+    cierto(fail, 'de día, la pantalla queda libre (se apaga como siempre)', (await q.page.evaluate(() => window.__wl)).includes('suelta'));
+    if (q.errs.length) fail('J: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
+  }
+  {
+    const q = await cargar(`${DIA}T22:29:00`, { cris_notif: cfg() }, { suena: true });
+    await q.page.clock.runFor(100e3);
+    cierto(fail, 'sin el despertador, de noche la pantalla no se queda encendida', !(await q.page.evaluate(() => window.__wl)).includes('pide'));
+    cierto(fail, 'el cartel de dormir pregunta «📱 ¿Que te despierte este móvil?»', /Que te despierte este móvil/.test(await q.page.textContent('#alFrase')));
+    await q.page.click('#alFrase .alf-desp-b');
+    igual(fail, 'tocarlo lo activa (solo en este aparato) y recuerda dejarlo abierto', await q.page.evaluate(() => [localStorage.getItem('cris_desp'), document.querySelector('#alFrase .alf-ok') && document.querySelector('#alFrase .alf-ok').textContent]),
+      ['1', '📱 Déjalo abierto y cargando: te despierta aquí.']);
+    await q.page.clock.runFor(6e3);
+    cierto(fail, 'y la pantalla se queda encendida', (await q.page.evaluate(() => window.__wl)).includes('pide'));
+    await q.page.click('#alOk');
+    // si apaga la pantalla y vuelve, de noche: se lo recuerda
+    await q.page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    cierto(fail, 'al volver de noche con la pantalla apagada, recuerda dejar Quico abierto', await q.page.evaluate(() => document.getElementById('tmToast').classList.contains('show') && /deja Quico abierto/.test(document.getElementById('tmToastT').textContent)));
+    if (q.errs.length) fail('J2: errores: ' + q.errs.join(' | '));
+    await q.ctx.close();
+  }
+  {
+    // puesto, pero con «que pite como alarma» apagado: no enciende la pantalla de noche (no va a sonar nada)
+    const q = await cargar(`${DIA}T23:30:00`, { cris_notif: cfg({ al: false }), cris_desp: '1' });
+    await q.page.clock.runFor(30e3);
+    igual(fail, 'despertador puesto pero sin alarma: la pantalla no se queda encendida', await q.page.evaluate(() => window.__wl), []);
+    await q.ctx.close();
+    // «No, gracias» en el cartel de dormir: ya no se vuelve a ofrecer (sigue en Ajustes)
+    const z = await cargar(`${DIA}T22:29:00`, { cris_notif: cfg() });
+    await z.page.clock.runFor(100e3);
+    await z.page.click('#alFrase .alf-desp-no');
+    igual(fail, '«No, gracias» se respeta', await z.page.evaluate(() => [localStorage.getItem('cris_desp_no'), document.getElementById('alDesp').textContent]), ['1', '']);
+    await z.page.click('#alOk');
+    await z.page.evaluate(() => alarmRing('n', t('notif_n_title'), '', () => {}));
+    igual(fail, 'y la noche siguiente no vuelve a salir', await z.page.evaluate(() => document.getElementById('alDesp').textContent), '');
+    await z.page.click('#alOk');
+    await z.ctx.close();
+  }
   const sk = (require('fs').readFileSync(require('path').join(ROOT, 'shared/sync.js'), 'utf8').match(/SKIP=new Set\(\[([^\]]*)\]/) || [])[1] || '';
+  cierto(fail, 'el despertador es de cada aparato (no viaja con la cuenta)', /'cris_desp'/.test(sk));
   cierto(fail, 'la frase viaja con la cuenta (no está entre lo que se queda en el aparato)', sk.length > 0 && !/cris_alarm_frase/.test(sk));
-  ok('alarma en pantalla, repeticiones, vista al abrir, sin permiso, rutina abierta, apagada, pantalla fija, su frase, «toca para oírla» y sin recargar de noche');
+  ok('alarma en pantalla, repeticiones, vista al abrir, sin permiso, rutina abierta, apagada, pantalla fija, su frase, «toca para oírla», sin recargar de noche y el despertador en este móvil');
 };
