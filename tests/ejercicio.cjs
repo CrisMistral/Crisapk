@@ -37,6 +37,18 @@ module.exports = async ({ browser, base, fail, ok }) => {
     await ctx.close();
   }
 
+  /* 🩹 Hombro (manguito rotador): 5 minutos, en las dos pestañas, y en los tres idiomas */
+  for (const lang of ['es', 'en', 'fr']) {
+    const { ctx, page, errs } = await abrir(browser, { time: '2026-12-21T10:00:00+01:00', lang });
+    await page.goto(base + 'modules/ejercicios-hiit.html'); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const v = []; ['pil', 'cal'].forEach((m) => { setMode(m); v.push(!!document.querySelector('#sh-zone .sh-z')); });
+      openPilZone('hombro'); return { tarjeta: v, mins: CUR.mins, n: CUR.items.length, nombres: CUR.items.map((x) => x.name), sin: CUR.items.filter((x) => !x.name || !x.desc || !x.voice).length }; });
+    igual(fail, `${lang}: hombro en pilates y calistenia, ~5 min, 6 ejercicios con sus textos`, [r.tarjeta, r.mins, r.n, r.sin], [[true, true], 5, 6, 0]);
+    if (lang !== 'es') cierto(fail, `${lang}: nombres traducidos (${r.nombres[1]})`, !/lado que duele|Juntar/.test(r.nombres.join(' ')));
+    if (errs.length) fail(`hombro ${lang}: errores: ` + errs.join(' | '));
+    await ctx.close();
+  }
+
   /* Pilates con voz: aunque se pulse ⏭ o pausa en cada descanso y cada cuenta atrás (lo que corta el aviso
      «Siguiente: …»), cada ejercicio se oye nombrado entero al empezar. Voz de mentira que apunta qué frases
      terminan y cuáles se cortan. */
