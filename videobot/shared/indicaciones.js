@@ -414,6 +414,7 @@
     }
     if (p.youtube.activo) f.push('▶️ YouTube: ' + PRIV[p.youtube.privacidad]);
     if (p.instagram.activo) f.push(p.instagram.modo === 'preparar' ? '📸 Instagram: te lo dejo preparado' : '📸 Instagram: publicar directamente');
+    if (p.hashtags.length && (p.youtube.activo || p.instagram.activo)) f.push('#️⃣ ' + p.hashtags.join(' '));
     return f;
   }
 

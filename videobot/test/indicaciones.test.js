@@ -139,6 +139,7 @@ test('frases para enseñar y texto del post', () => {
   assert.match(f, /Quitar 3 s del principio/);
   assert.match(f, /Subtítulos/);
   assert.match(f, /YouTube: privado/);
+  assert.match(f, /#️⃣ #uno #dos/);
   assert.equal(I.textoPost({ texto: 'Hola', hashtags: ['#uno', '#dos'] }), 'Hola\n\n#uno #dos');
   assert.ok(I.textoPost({ texto: 'x'.repeat(5000), hashtags: ['#a'] }).length <= 2200);
 });
