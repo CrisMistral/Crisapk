@@ -41,5 +41,55 @@
     "lifestyle",
     "productivity"
   ],
-  "dir": "ltr"
+  "dir": "ltr",
+  "shortcuts": [
+    {
+      "name": "Apuntar algo en mi día",
+      "short_name": "📝 Apuntar",
+      "url": "./index.html?abrir=apuntar",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Meditar",
+      "short_name": "🪷 Meditar",
+      "url": "./index.html?abrir=meditar",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ejercicio",
+      "short_name": "🧘 Ejercicio",
+      "url": "./index.html?abrir=ejercicio",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Botiquín: calma",
+      "short_name": "🫀 Calma",
+      "url": "./index.html?abrir=calma",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }

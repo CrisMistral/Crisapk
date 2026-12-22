@@ -1713,6 +1713,12 @@ setTimeout(clsSync,1500);
   try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
   try{localStorage.setItem('cris_medaudio_v1',JSON.stringify({m:m[1],k:m[2]}));}catch(e){}
   setTimeout(()=>openModule('modules/rescate-emocional.html#meditaciones'),400);})();
+/* Atajos del icono (mantener pulsado Quico en la pantalla de inicio, o arrastrarlos fuera como botones):
+   …/index.html?abrir=apuntar|meditar|ejercicio|calma */
+(function(){const m=location.search.match(/[?&]abrir=(apuntar|meditar|ejercicio|calma)\b/);if(!m)return;
+  try{history.replaceState(history.state,'',location.pathname);}catch(e){}
+  const go={meditar:'modules/rescate-emocional.html#meditaciones',ejercicio:'modules/ejercicios-hiit.html',calma:'modules/rescate-emocional.html'}[m[1]];
+  setTimeout(()=>{if(go){openModule(go);return;}const i=document.getElementById('tp-in');if(i){i.scrollIntoView({block:'center'});i.focus();}},500);})();
 /* Enlace de configuración de clases de un toque: quico…/#clases=<datos> → abre «Clases» ya configurado */
 (function(){const m=location.hash.match(/^#clases=(.+)$/);if(!m)return;
   try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
