@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VideoBot</title>
+<style>
+  :root {
+    --fondo: #f6f4fb; --tarjeta: #ffffff; --texto: #1f1b2e; --suave: #6b6780; --borde: #e3dff0;
+    --marca: #6d4ee0; --marca-suave: #ece7fd; --ok: #18875a; --ok-suave: #e3f5ec; --mal: #c23b3b; --mal-suave: #fbe9e9;
+    --aviso: #9a6400; --aviso-suave: #fff4dc; --sombra: 0 1px 3px rgba(30, 20, 60, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #15131c; --tarjeta: #201d2b; --texto: #f1eefa; --suave: #a7a2bb; --borde: #34304a;
+      --marca: #9b84ff; --marca-suave: #2c2547; --ok: #4cc58f; --ok-suave: #173326; --mal: #ff7b7b; --mal-suave: #3a1d22;
+      --aviso: #ffc55c; --aviso-suave: #3a2f17; --sombra: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--fondo); padding: 12px 16px 8px; border-bottom: 1px solid var(--borde); }
+  h1 { margin: 0 0 8px; font-size: 21px; }
+  nav { display: flex; gap: 8px; }
+  nav button { flex: 1; min-height: 44px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); border-radius: 12px; font: inherit; font-size: 16px; position: relative; }
+  nav button[aria-selected="true"] { background: var(--marca); border-color: var(--marca); color: #fff; font-weight: 600; }
+  nav button.ajustes { flex: 0 0 52px; }
+  .insignia { position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--mal); color: #fff; font-size: 13px; line-height: 22px; padding: 0 6px; }
+  main { padding: 16px; max-width: 560px; margin: 0 auto; padding-bottom: 80px; }
+  .paso { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: var(--sombra); }
+  .paso h2 { margin: 0 0 10px; font-size: 18px; }
+  .elegir { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 96px; border: 2px dashed var(--marca); border-radius: 16px; background: var(--marca-suave); color: var(--marca); font-size: 20px; font-weight: 600; cursor: pointer; }
+  .elegido { display: flex; gap: 12px; align-items: center; }
+  .elegido video { width: 72px; height: 96px; object-fit: cover; border-radius: 10px; background: #000; flex: none; }
+  .elegido .que { flex: 1; min-width: 0; }
+  .elegido b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .suave { color: var(--suave); font-size: 15px; }
+  textarea, input[type=text], input[type=password], input[type=url] { width: 100%; font: inherit; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; }
+  textarea { min-height: 110px; resize: vertical; }
+  textarea:focus, input:focus { outline: 3px solid var(--marca-suave); border-color: var(--marca); }
+  .atajos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .atajos button, .chip { min-height: 40px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); border-radius: 20px; padding: 6px 12px; font: inherit; font-size: 15px; }
+  .plan { margin-top: 12px; background: var(--marca-suave); border-radius: 14px; padding: 12px 14px; }
+  .plan h3 { margin: 0 0 6px; font-size: 15px; color: var(--marca); }
+  .plan ul { margin: 0; padding: 0; list-style: none; }
+  .plan li { padding: 3px 0; }
+  .avisos { color: var(--aviso); background: var(--aviso-suave); border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 15px; }
+  .destino { border: 1px solid var(--borde); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+  .interruptor { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 600; font-size: 18px; }
+  .interruptor input { width: 52px; height: 30px; accent-color: var(--marca); }
+  .segmentos { display: flex; gap: 6px; margin-top: 8px; }
+  .segmentos button { flex: 1; min-height: 44px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); border-radius: 12px; font: inherit; font-size: 15px; padding: 4px; }
+  .segmentos button[aria-pressed="true"] { background: var(--marca); border-color: var(--marca); color: #fff; font-weight: 600; }
+  .destino.apagado .segmentos { display: none; }
+  details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+  details label { display: block; margin-top: 8px; font-size: 15px; color: var(--suave); }
+  .grande { display: block; width: 100%; min-height: 60px; border: 0; border-radius: 16px; background: var(--marca); color: #fff; font: inherit; font-size: 20px; font-weight: 700; }
+  .grande:disabled { opacity: .45; }
+  .secundario { min-height: 48px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); border-radius: 14px; font: inherit; padding: 8px 14px; }
+  .barra { height: 14px; background: var(--borde); border-radius: 7px; overflow: hidden; margin: 10px 0; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--marca); transition: width .4s; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--sombra); }
+  .tarjeta .cab { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .tarjeta .cab b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .estado { margin-top: 6px; font-weight: 600; }
+  .estado.listo { color: var(--ok); }
+  .estado.error { color: var(--mal); }
+  .error { background: var(--mal-suave); color: var(--mal); border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 15px; }
+  .enlaces { display: grid; gap: 8px; margin-top: 10px; }
+  .enlaces a, .enlaces button { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; text-decoration: none; font: inherit; font-weight: 600; border: 0; background: var(--marca-suave); color: var(--marca); }
+  .enlaces a.principal { background: var(--marca); color: #fff; }
+  .acciones { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .acciones button { flex: 1; }
+  .comprobacion { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+  .comprobacion:last-child { border-bottom: 0; }
+  .llave { display: block; word-break: break-all; background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: 10px; font: 14px ui-monospace, monospace; margin: 8px 0; }
+  .campo { display: block; margin-top: 12px; }
+  .campo span { display: block; font-size: 15px; color: var(--suave); margin-bottom: 4px; }
+  .toast { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 528px; margin: 0 auto; background: var(--texto); color: var(--fondo); border-radius: 14px; padding: 14px 16px; font-weight: 600; z-index: 10; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  .centro { text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 VideoBot</h1>
+  <nav role="tablist">
+    <button role="tab" id="t-nuevo" aria-selected="true">➕ Nuevo</button>
+    <button role="tab" id="t-lista" aria-selected="false">📋 Mis vídeos <span class="insignia" id="insignia" hidden></span></button>
+    <button role="tab" id="t-ajustes" class="ajustes" aria-selected="false" aria-label="Ajustes">⚙️</button>
+  </nav>
+</header>
+
+<main>
+  <p id="cargando" class="centro suave">Cargando…</p>
+  <p id="fuera" class="paso" hidden>Esta página se abre desde tu enlace de Google Apps Script (mira videobot/GUIA.md).</p>
+
+  <!-- ── Nuevo ── -->
+  <section id="v-nuevo" hidden>
+    <div class="paso">
+      <h2>1 · Tu vídeo</h2>
+      <label class="elegir" id="elegir" for="archivo">🎬 Elegir vídeo</label>
+      <input type="file" id="archivo" accept="video/*" hidden>
+      <div class="elegido" id="elegido" hidden>
+        <video id="vista" muted playsinline preload="metadata"></video>
+        <div class="que"><b id="e-nombre"></b><span class="suave" id="e-datos"></span></div>
+        <button class="secundario" id="cambiar">Cambiar</button>
+      </div>
+    </div>
+
+    <div class="paso">
+      <h2>2 · ¿Qué hago?</h2>
+      <textarea id="indicaciones" placeholder="Ej.: quita los 3 primeros segundos, quita los silencios y ponle subtítulos. Título: Mi mañana #rutina"></textarea>
+      <div class="atajos">
+        <button data-frase="quita los silencios">✂️ Quitar silencios</button>
+        <button data-frase="ponle subtítulos">💬 Subtítulos</button>
+        <button data-frase="quita los primeros 2 segundos">⏮️ Quitar inicio</button>
+        <button data-frase="un poco más rápido">⏩ Más rápido</button>
+      </div>
+      <div class="plan">
+        <h3>Lo que voy a hacer</h3>
+        <ul id="plan"></ul>
+      </div>
+      <div class="avisos" id="avisos" hidden></div>
+    </div>
+
+    <div class="paso">
+      <h2>3 · Dónde</h2>
+      <div class="destino" id="d-yt">
+        <label class="interruptor">▶️ YouTube <input type="checkbox" id="yt" checked></label>
+        <div class="segmentos" data-grupo="ytPriv">
+          <button data-valor="private" aria-pressed="true">🔒 Privado</button>
+          <button data-valor="unlisted" aria-pressed="false">🔗 Oculto</button>
+          <button data-valor="public" aria-pressed="false">🌍 Público</button>
+        </div>
+      </div>
+      <div class="destino" id="d-ig">
+        <label class="interruptor">📸 Instagram <input type="checkbox" id="ig" checked></label>
+        <div class="segmentos" data-grupo="igModo">
+          <button data-valor="publicar" aria-pressed="true">🚀 Publicar ya</button>
+          <button data-valor="preparar" aria-pressed="false">📝 Lo publico yo</button>
+        </div>
+      </div>
+      <details id="textos">
+        <summary>✏️ Título y texto (si quieres)</summary>
+        <label for="titulo">Título (para YouTube)</label>
+        <input type="text" id="titulo" maxlength="100" placeholder="Si lo dejas vacío: «Vídeo del …»">
+        <label for="texto">Texto del post (puedes poner #hashtags)</label>
+        <textarea id="texto" maxlength="2200"></textarea>
+      </details>
+    </div>
+
+    <button class="grande" id="enviar" disabled>🚀 Enviar</button>
+    <div class="paso" id="subiendo" hidden>
+      <b id="s-texto">Subiendo tu vídeo…</b>
+      <div class="barra"><i id="s-barra"></i></div>
+      <p class="suave">No cierres esta pantalla hasta que termine de subir. Después ya puedes cerrarla: el robot sigue solo.</p>
+      <button class="secundario" id="cancelar">Cancelar</button>
+    </div>
+  </section>
+
+  <!-- ── Mis vídeos ── -->
+  <section id="v-lista" hidden>
+    <p class="suave centro" id="vacia">Aún no has enviado ningún vídeo.</p>
+    <div id="lista"></div>
+  </section>
+
+  <!-- ── Ajustes ── -->
+  <section id="v-ajustes" hidden>
+    <div class="paso" id="bienvenida" hidden>
+      <h2>👋 Primero, conecta tus cuentas</h2>
+      <p>Solo se hace una vez. Sigue la guía paso a paso (videobot/GUIA.md) y pega aquí lo que te pida.</p>
+    </div>
+    <div class="paso">
+      <h2>¿Está todo conectado?</h2>
+      <div id="comprobaciones"><p class="suave">Dale a «Comprobar».</p></div>
+      <button class="secundario" id="comprobar" style="width:100%;margin-top:10px">🔄 Comprobar</button>
+    </div>
+    <div class="paso">
+      <h2>🔑 Tu llave secreta</h2>
+      <p class="suave">Cópiala en GitHub como secreto <b>VIDEOBOT_KEY</b>. No se la des a nadie más.</p>
+      <code class="llave" id="llave">…</code>
+      <button class="secundario" id="copiar-llave" style="width:100%">📋 Copiar la llave</button>
+    </div>
+    <div class="paso">
+      <h2>📥 Pegar lo que te pide la guía</h2>
+      <label class="campo"><span>Dirección del robot (la del 2.º despliegue, acaba en /exec)</span><input type="url" id="a-api" autocomplete="off"></label>
+      <label class="campo"><span>Llave de GitHub</span><input type="password" id="a-github" autocomplete="off"></label>
+      <label class="campo"><span>Repositorio de GitHub</span><input type="text" id="a-repo" autocomplete="off"></label>
+      <label class="campo"><span>Llave de Instagram</span><input type="password" id="a-ig" autocomplete="off"></label>
+      <button class="grande" id="guardar" style="margin-top:16px">💾 Guardar y comprobar</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ⟪indicaciones⟫ — copia de videobot/shared/indicaciones.js (node videobot/scripts/montar.js) */
+/* ─── VideoBot · Indicaciones ───
+   Convierte lo que escribes en español («quita los 3 primeros segundos, ponle subtítulos
+   y súbelo solo a YouTube») en un PLAN de edición que el robot sabe hacer.
+   El mismo archivo funciona en el móvil (va copiado dentro de apps-script/App.html) y en el
+   robot de GitHub (Node). Sin dependencias.
+
+   parseIndicaciones(texto) → { cambios, entendido, avisos }   (solo lo que dice el texto)
+   aplicar(plan, cambios)    → plan nuevo con esos cambios encima
+   normalizarPlan(plan)      → plan limpio y con límites sensatos (lo usa también el robot)
+   describirPlan(plan)       → lista de frases cortas para enseñar «lo que voy a hacer»  */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.VBIndicaciones = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const PLAN_DEFECTO = Object.freeze({
+    recorte: { inicio: 0, fin: 0, desde: null, hasta: null, maxDuracion: null },
+    quitarTramos: [],            // [[desde, hasta], …] en segundos del vídeo original
+    silencios: false,            // quitar pausas y silencios
+    subtitulos: false,           // subtítulos automáticos grabados en el vídeo
+    idioma: 'es',                // idioma de los subtítulos (auto = que lo adivine)
+    formato: 'vertical',         // vertical | horizontal | cuadrado | original
+    encuadre: 'difuminado',      // difuminado | recortar | negro (cuando cambia la forma)
+    velocidad: 1,
+    volumen: true,               // igualar el volumen (-14 LUFS)
+    ruido: false,                // quitar ruido de fondo
+    sinAudio: false,
+    titulo: '',
+    texto: '',
+    hashtags: [],
+    youtube: { activo: true, privacidad: 'private' },   // private | unlisted | public
+    instagram: { activo: true, modo: 'publicar' },      // publicar | preparar
+  });
+
+  /* ── Utilidades de texto ── */
+  const quitarAcentos = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const normal = (s) => quitarAcentos(String(s || '').toLowerCase())
+    .replace(/[“”«»]/g, '"').replace(/[‘’´`]/g, "'")
+    .replace(/(\d),(\d)/g, '$1.$2')                  // 1,5 → 1.5
+    .replace(/[ \t]+/g, ' ');
+  const copia = (o) => JSON.parse(JSON.stringify(o));
+  const r1 = (n) => Math.round(n * 100) / 100;
+
+  /* ── Números escritos con letras ── */
+  const UNIDADES = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9 };
+  const NUMS = Object.assign({}, UNIDADES, {
+    diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17,
+    dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23,
+    veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
+    treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100,
+  });
+  const PAL = Object.keys(NUMS).sort((a, b) => b.length - a.length).join('|');
+  const UNIDAD_SIG = '(?=\\s*(?:segundos?\\b|segs?\\b|s\\b|minutos?\\b|mins?\\b|primer[oa]s?\\b|ultim[oa]s?\\b))';
+  const aNum = (x) => (NUMS[x] != null ? NUMS[x] : parseFloat(String(x).replace(',', '.')));
+
+  function numerosEnPalabras(t) {
+    t = t.replace(/\b(treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)\s+y\s+(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g,
+      (m, d, u) => String(NUMS[d] + UNIDADES[u]));
+    t = t.replace(/\bmedio\s+segundo\b/g, '0.5 segundos').replace(/\bmedio\s+minuto\b/g, '30 segundos');
+    t = t.replace(/\b(?:el|un)\s+primer\s+(segundo|minuto)\b/g, 'los primeros 1 $1s')
+      .replace(/\bel\s+ultimo\s+(segundo|minuto)\b/g, 'los ultimos 1 $1s');
+    t = t.replace(new RegExp('\\b(\\d+(?:\\.\\d+)?|' + PAL + ')\\s+(segundo|minuto)s?\\s+y\\s+medio\\b', 'g'),
+      (m, n, u) => String(aNum(n) + 0.5) + ' ' + u + 's');
+    t = t.replace(new RegExp('\\b(' + PAL + ')\\b' + UNIDAD_SIG, 'g'), (m, n) => String(NUMS[n]));
+    return t;
+  }
+
+  /* ── Tiempos: «0:05», «1:20», «3 segundos», «1 minuto 20», «el segundo 5», «2s» ── */
+  const PATRONES_TIEMPO = [
+    [/\b(\d{1,2}):(\d{2})(?::(\d{2}))?\b/g, (m) => (m[3] != null ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2])), 'mmss'],
+    [/\b(\d+(?:\.\d+)?)\s*(?:minutos?|mins?|m)\b(?:\s*(?:y\s*)?(\d+(?:\.\d+)?)\s*(?:segundos?|segs?|s)\b)?/g, (m) => parseFloat(m[1]) * 60 + (m[2] ? parseFloat(m[2]) : 0), 60],
+    [/\b(\d+(?:\.\d+)?)\s*(?:segundos?\b|segs?\b|s\b|")/g, (m) => parseFloat(m[1]), 1],
+    [/\bsegundo\s+(\d+(?:\.\d+)?)\b/g, (m) => parseFloat(m[1]), 1],
+    [/\bminuto\s+(\d+(?:\.\d+)?)\b/g, (m) => parseFloat(m[1]) * 60, 60],
+  ];
+  function tiempos(c) {
+    const hallados = [];
+    for (const [re, f, unidad] of PATRONES_TIEMPO) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(c))) {
+        const a = m.index, b = m.index + m[0].length;
+        if (!hallados.some((h) => a < h.b && b > h.a)) hallados.push({ a, b, v: r1(f(m)), unidad });
+      }
+    }
+    return hallados.sort((x, y) => x.a - y.a);
+  }
+  const fmtT = (s) => {
+    s = Math.max(0, Math.round(s * 10) / 10);
+    const m = Math.floor(s / 60), x = s - m * 60;
+    const xs = Number.isInteger(x) ? String(x).padStart(2, '0') : x.toFixed(1).padStart(4, '0');
+    return m + ':' + xs;
+  };
+  const fmtS = (s) => (Number.isInteger(s) ? s : String(s).replace('.', ',')) + ' s';
+
+  const IDIOMAS = { ingles: 'en', frances: 'fr', italiano: 'it', portugues: 'pt', catalan: 'ca', aleman: 'de', espanol: 'es', castellano: 'es' };
+  const NOMBRE_IDIOMA = { es: 'español', en: 'inglés', fr: 'francés', it: 'italiano', pt: 'portugués', ca: 'catalán', de: 'alemán', auto: 'idioma automático' };
+
+  /* ── Expresiones ── */
+  const R_VERBO_CORTE = /\b(quita|quitale|quitalo|quitar|quites|quitame|corta|cortale|cortalo|cortar|cortes|elimina|eliminale|eliminar|borra|borrale|borrar|recorta|recortale|recortar|sobra|sobran|fuera|salta|saltate|saltar|omite|omitir|suprime|limpia|sin)\b/;
+  const R_ALGUN_VERBO = /\b(pon|ponle|ponlo|haz|hazlo|sube|subelo|publica|publicalo|deja|dejalo|usa|empieza|termina|acaba|quiero|mete|anade|cambia)\b/;
+  const R_INICIO = /\b(primer[oa]?s?|principio|inicio|comienzo|empezar)\b/;
+  const R_FINAL = /\b(ultim[oa]s?|final|acabar|terminar)\b/;
+  const R_DESDE = /\b(empieza|empiece|empiezalo|comienza|comience|arranca|arranque|desde|a partir del?)\b/;
+  const R_HASTA = /\b(termina|termine|terminalo|acaba|acabe|acabalo|hasta|finaliza|para en)\b/;
+  const R_DURACION = /\b(que dure|dure|duracion|maximo|max|como mucho|acortal[oa] a|acorta a|recortal[oa] a|dejal[oa] en|que no pase de)\b/;
+  const R_RANGO = /\b(?:del?|desde(?:\s+el)?)\s+\S.*?\s+(?:al?|hasta(?:\s+el)?)\s+\S/;
+
+  function clausulas(t) {
+    t = t.replace(/\bentre\s+(?:el\s+)?((?:segundo|minuto)\s+)?(\S+(?:\s+(?:segundos?|minutos?|s|seg|min))?)\s+y\s+(?:el\s+)?/g, 'del $1$2 al ');
+    return t.split(/[\n;!?]+|\.(?=\s|$)|,(?=\s|$)|\s+(?:y luego|y despues|y|e|pero|tambien|ademas|luego|despues)\s+/)
+      .map((s) => s.trim()).filter(Boolean);
+  }
+
+  /* ── Título, texto y hashtags (se sacan del texto ORIGINAL para respetar mayúsculas y tildes) ── */
+  const R_CORTA_TITULO = /(\.\s|;|\n|\s+(?:y\s+|e\s+)?(?:quita|quítale|quitale|corta|córtale|cortale|pon|ponle|ponlo|sube|súbelo|subelo|publica|publícalo|publicalo|hazlo|añade|anade|elimina|borra|que\s+dure|en\s+vertical|vertical\b|horizontal\b|cuadrado\b|subt[ií]tul|sin\s+silencios|privado\b|oculto\b|p[uú]blico\b|solo\s+(?:en|a)\b)|\s+#)/i;
+  const R_TITULO = /(?:^|[\s,;(])(?:pon(?:le|lo)?\s+(?:de|como)\s+t[ií]tulo|de\s+t[ií]tulo|el\s+t[ií]tulo(?:\s+(?:es|ser[aá]))?|t[ií]tulo|tit[uú]lal[oa]|ll[aá]mal[oa]|que\s+se\s+llame)\s*(?:[:=–—-]\s*)?(?:«([^»\n]+)»|"([^"\n]+)"|“([^”\n]+)”|'([^'\n]+)'|([^\n]+))/i;
+  const R_TEXTO = /(?:^|[\s,;(])(?:texto|descripci[oó]n|pie(?:\s+de\s+foto)?|caption|copy)(?:\s+del?\s+(?:post|v[ií]deo|publicaci[oó]n))?\s*[:=]\s*(?:«([^»]+)»|"([^"]+)"|“([^”]+)”|([^\n]+))/i;
+  const R_HASHTAG = /(^|[^\p{L}\p{N}_&#])#([\p{L}\p{N}_]{1,60})/gu;
+  const R_LISTA_TAGS = /(?:^|[\s,;(])(?:hashtags?|etiquetas)\s*[:=]\s*([^\n]+)/i;
+
+  function sacarTextos(original) {
+    let t = String(original || '');
+    const out = { titulo: null, texto: null, hashtags: [] };
+    let m = t.match(R_TITULO);
+    if (m) {
+      let v = m[1] || m[2] || m[3] || m[4], fin = m.index + m[0].length;
+      if (v == null) {
+        v = m[5];
+        const c = v.match(R_CORTA_TITULO);
+        if (c) { fin -= v.length - c.index; v = v.slice(0, c.index); }
+      }
+      v = v.replace(/^[\s"'«“]+|[\s"'»”.,;:]+$/g, '');
+      if (v) { out.titulo = v; t = t.slice(0, m.index) + ' ' + t.slice(fin); }
+    }
+    m = t.match(R_TEXTO);
+    if (m) {
+      const v = (m[1] || m[2] || m[3] || m[4] || '').trim();
+      if (v) { out.texto = v; t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length); }
+    }
+    m = t.match(R_LISTA_TAGS);
+    if (m) {
+      for (const w of m[1].split(/[,;]+/)) {
+        const x = w.replace(/#/g, '').replace(/\s+/g, '').replace(/[.]+$/, '');
+        if (x) out.hashtags.push('#' + x);
+      }
+      t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length);
+    }
+    t = t.replace(R_HASHTAG, (all, pre, tag) => { out.hashtags.push('#' + tag); return pre + ' '; });
+    if (out.texto) out.texto = out.texto.replace(R_HASHTAG, (all, pre) => pre).replace(/[ \t]+/g, ' ').trim();
+    return { out, resto: t };
+  }
+
+  /* ── Lo principal ── */
+  function parseIndicaciones(original) {
+    const cambios = {}, avisos = [];
+    const { out: textos, resto } = sacarTextos(original);
+    if (textos.titulo) cambios.titulo = textos.titulo;
+    if (textos.texto) cambios.texto = textos.texto;
+    if (textos.hashtags.length) cambios.hashtags = textos.hashtags;
+
+    // formatos de pantalla, y fuera antes de buscar tiempos: «9:16» es la forma de la pantalla,
+    // no 9 minutos (salvo detrás de «del», «al», «desde», «hasta»… : «del 8:00 al 9:16»)
+    let t = normal(resto);
+    const formatos = [];
+    const RATIO = { '9:16': 'vertical', '16:9': 'horizontal', '1:1': 'cuadrado' };
+    t = t.replace(/(^|[^\d:.])(9\s*[:x/]\s*16|16\s*[:x/]\s*9|1\s*[:x/]\s*1)(?![\d:])/g, (m, pre, r, off, s) => {
+      if (r.includes(':') && /\b(?:del?|al|desde|hasta|el|entre|minuto)\s*$/.test(s.slice(0, off + pre.length))) return m;
+      formatos.push([off, RATIO[r.replace(/\s/g, '').replace(/[x/]/, ':')]]);
+      return pre + ' ';
+    });
+    const marca = (re, valor) => { re.lastIndex = 0; let m; while ((m = re.exec(t))) formatos.push([m.index, valor]); };
+    marca(/\b(vertical|formato\s+(?:de\s+)?(?:reels?|shorts?|tiktok|historias?|stories)|para\s+(?:reels?|shorts?|tiktok|historias?))\b/g, 'vertical');
+    marca(/\b(horizontal|apaisad[oa]|panoramic[oa])\b/g, 'horizontal');
+    marca(/\b(cuadrad[oa])\b/g, 'cuadrado');
+    marca(/\b(formato original|tal cual|como esta|no cambies (?:el )?formato|sin cambiar (?:el )?formato|deja el formato|mismo formato)\b/g, 'original');
+    if (formatos.length) cambios.formato = formatos.sort((a, b) => a[0] - b[0])[formatos.length - 1][1];
+    t = numerosEnPalabras(t);
+
+    // encuadre (si cambia la forma del vídeo)
+    if (/\b(difuminad[oa]|borros[oa]|desenfocad[oa]|blur)\b/.test(t)) cambios.encuadre = 'difuminado';
+    if (/\b(recortando\s+(?:los\s+)?(?:lados|bordes)|recorta\s+(?:los\s+)?(?:lados|bordes)|(?:re)?llen(?:e|a|ando)\s+(?:toda\s+)?la\s+pantalla|pantalla completa|sin (?:bordes|bandas|barras)|zoom|ocupe\s+(?:toda\s+)?la\s+pantalla)\b/.test(t)) cambios.encuadre = 'recortar';
+    if (/\b((?:barras|bandas|bordes) negr[oa]s|fondo negro)\b/.test(t)) cambios.encuadre = 'negro';
+
+    // recortes, por frases
+    const recorte = {};
+    const tramos = [];
+    let ctxCorte = false, ctxUnidad = 1;
+    for (const c of clausulas(t)) {
+      let ts = tiempos(c);
+      const corte = R_VERBO_CORTE.test(c);
+      const verbo = corte || R_ALGUN_VERBO.test(c) || R_DESDE.test(c) || R_HASTA.test(c);
+      const enCorte = corte || (!verbo && ctxCorte);
+      const ini = R_INICIO.test(c), fin = R_FINAL.test(c);
+      if (!ts.length && (ini || fin) && enCorte) {          // «… y los últimos 2»
+        const m = c.match(/\b(\d+(?:\.\d+)?)\b/);
+        if (m) ts = [{ a: m.index, b: m.index + m[0].length, v: parseFloat(m[1]) * ctxUnidad, unidad: ctxUnidad }];
+      }
+      ctxCorte = enCorte;
+      if (!ts.length) continue;
+      const unidad = ts[0].unidad === 'mmss' ? null : ts[0].unidad;
+      if (ts.length === 1 && unidad) {                         // «del segundo 10 al 15»: el 15 hereda la unidad
+        const m = c.slice(ts[0].b).match(/\b(?:al?|hasta(?:\s+el)?)\s+(?:el\s+)?(\d+(?:\.\d+)?)\b/);
+        if (m) ts.push({ a: ts[0].b + m.index, b: ts[0].b + m.index + m[0].length, v: r1(parseFloat(m[1]) * unidad), unidad });
+      }
+      ctxUnidad = unidad || 1;
+      const rango = ts.length >= 2 && (R_RANGO.test(c) || (R_DESDE.test(c) && R_HASTA.test(c)));
+      if (rango) {
+        const a = Math.min(ts[0].v, ts[1].v), b = Math.max(ts[0].v, ts[1].v);
+        if (b > a) { if (enCorte) tramos.push([a, b]); else { recorte.desde = a; recorte.hasta = b; } }
+        continue;
+      }
+      const v = ts[0].v;
+      if (R_DURACION.test(c)) { recorte.maxDuracion = v; continue; }
+      if (enCorte && !ini && R_DESDE.test(c) && !R_HASTA.test(c)) recorte.hasta = v;   // «corta el final desde el 0:58»
+      else if (enCorte && ini && fin) { recorte.inicio = v; recorte.fin = v; }
+      else if (enCorte && ini) recorte.inicio = v;
+      else if (enCorte && fin) recorte.fin = v;
+      else if (enCorte && R_HASTA.test(c)) recorte.desde = v;           // «quita hasta el segundo 5»
+      else if (enCorte && R_DESDE.test(c)) recorte.hasta = v;           // «corta a partir del 1:05»
+      else if (!enCorte && R_DESDE.test(c)) recorte.desde = v;          // «empieza en el 0:05»
+      else if (!enCorte && R_HASTA.test(c)) recorte.hasta = v;          // «que acabe en el 1:10»
+      else if (enCorte) avisos.push(`No sé si quitar ${fmtS(v)} del principio o del final: dime «los primeros» o «los últimos».`);
+    }
+    if (Object.keys(recorte).length) cambios.recorte = recorte;
+    if (tramos.length) cambios.quitarTramos = tramos;
+
+    // silencios
+    if (/\b(?:no\s+(?:le\s+)?(?:quites|elimines|cortes|borres|toques)|deja(?:\s+los)?|dejar|manten(?:\s+los)?|mantener|con)\s+(?:los\s+|las\s+)?(?:silencios|pausas)\b/.test(t)) cambios.silencios = false;
+    else if (/\b(?:quita|quitale|quitar|quitame|elimina|eliminar|corta|cortale|cortar|borra|borrar|fuera|sin|recorta|limpia)\s+(?:todos\s+|todas\s+)?(?:los\s+|las\s+)?(?:silencios|pausas|huecos|tiempos muertos|momentos muertos|espacios (?:muertos|en blanco))\b/.test(t)
+      || /\bjump ?cuts?\b|\bmas dinamico\b|\bal grano\b|\bmas ritmo\b/.test(t)) cambios.silencios = true;
+
+    // subtítulos
+    if (/\b(?:sin|no\s+(?:le\s+)?(?:pongas|metas|anadas|agregues|quiero))\s+(?:los\s+)?(?:subtitulos?|subs)\b|\bnada de subtitulos\b|\bsubtitulos\s+no\b/.test(t)) cambios.subtitulos = false;
+    else if (/\bsubtitul|\bsubs\b|\b(?:letras|texto) en (?:la )?pantalla\b|\btranscrib/.test(t)) cambios.subtitulos = true;
+    const mIdioma = t.match(/\b(?:subtitul\w*|subs|habla|hablo|esta|en el video se habla)\s+(?:en\s+)?(ingles|frances|italiano|portugues|catalan|aleman|espanol|castellano)\b/);
+    if (mIdioma) cambios.idioma = IDIOMAS[mIdioma[1]];
+    else if (/\b(?:adivina|detecta)\s+el\s+idioma\b/.test(t)) cambios.idioma = 'auto';
+
+    // velocidad (en la frase donde se hable de ella)
+    for (const c of clausulas(t)) {
+      let v = null, m;
+      const habla = /\b(velocidad|rapid|lent|acelera|ralentiza)/.test(c);
+      if ((m = c.match(/\bx\s*(\d+(?:\.\d+)?)\b/)) || (m = c.match(/\b(\d+(?:\.\d+)?)\s*x\b/))) v = parseFloat(m[1]);
+      else if ((m = c.match(/\bvelocidad\s+(?:de\s+|a\s+|al\s+)?(\d+(?:\.\d+)?)\s*(%)?/))) v = m[2] ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+      else if (habla && (m = c.match(/\bal\s+(\d+(?:\.\d+)?)\s*%/))) v = parseFloat(m[1]) / 100;
+      else if (/\b(?:el doble de rapido|doble de velocidad|doble velocidad)\b/.test(c)) v = 2;
+      else if (/\b(?:un poco|algo|ligeramente|un pelin|un pelo)\s+mas\s+rapid/.test(c)) v = 1.1;
+      else if (/\bmas\s+rapid|\bacelera|\brapidit/.test(c)) v = 1.2;
+      else if (/\bcamara lenta\b|\bslow ?motion\b/.test(c)) v = 0.5;
+      else if (/\b(?:un poco|algo)\s+mas\s+lent/.test(c)) v = 0.9;
+      else if (/\bmas\s+lent|\bralentiza/.test(c)) v = 0.8;
+      else if (/\bvelocidad normal\b/.test(c)) v = 1;
+      if (v != null && v > 0) cambios.velocidad = v;
+    }
+
+    // sonido
+    if (/\bno\s+toques\s+(?:el\s+)?(?:audio|volumen|sonido)\b/.test(t)) cambios.volumen = false;
+    else if (/\b(?:normaliza|iguala|nivela|mejora|arregla|sube|ajusta|equilibra)\s+(?:un poco\s+)?(?:el\s+)?(?:audio|volumen|sonido|voz)\b|\bque se (?:oiga|escuche)\b/.test(t)) cambios.volumen = true;
+    if (/\b(?:quita|quitale|elimina|limpia|reduce|baja)\s+(?:el\s+)?ruido\b|\bsin ruido\b/.test(t)) cambios.ruido = true;
+    if (/\b(?:quita|quitale|elimina|sin|borra)\s+(?:el\s+)?(?:audio|sonido)\b|\bsilencial[oa]\b|\bmuteal[oa]\b|\ben silencio\b|\bmudo\b/.test(t)) cambios.sinAudio = true;
+
+    // dónde se sube
+    const yt = {}, ig = {};
+    if (/\b(?:sube(?:lo)?|subir|publica(?:lo)?|ponlo|mandalo|en|a)\s+(?:youtube|you tube|yt)\b/.test(t)) yt.activo = true;
+    if (/\b(?:sube(?:lo)?|subir|publica(?:lo)?|ponlo|mandalo|en|a)\s+(?:instagram|insta|ig)\b/.test(t)) ig.activo = true;
+    if (/\b(?:en|a)\s+(?:los dos|las dos|ambos|ambas)\b/.test(t)) { yt.activo = true; ig.activo = true; }
+    if (/\b(?:solo|solamente|unicamente|nada mas)\s+(?:en\s+|a\s+|para\s+|por\s+)?(?:youtube|you tube|yt|shorts?)\b/.test(t)) { yt.activo = true; ig.activo = false; }
+    if (/\b(?:solo|solamente|unicamente|nada mas)\s+(?:en\s+|a\s+|para\s+|por\s+)?(?:instagram|insta|ig|reels?)\b/.test(t)) { ig.activo = true; yt.activo = false; }
+    if (/\bno\s+(?:lo\s+)?(?:subas|publiques|pongas|mandes|envies)\s+(?:a|en)\s+(?:instagram|insta|ig)\b|\bsin\s+(?:instagram|insta)\b|\b(?:instagram|insta)\s+no\b|\bni\s+(?:en\s+)?instagram\b/.test(t)) ig.activo = false;
+    if (/\bno\s+(?:lo\s+)?(?:subas|publiques|pongas|mandes|envies)\s+(?:a|en)\s+(?:youtube|yt)\b|\bsin\s+youtube\b|\byoutube\s+no\b|\bni\s+(?:en\s+)?youtube\b/.test(t)) yt.activo = false;
+    // «no subas nada», «solo editarlo», «solo guárdalo en Drive»: se edita y se queda en tu Drive
+    if (/\bno\s+(?:lo\s+)?(?:subas|publiques)\s+(?:a\s+)?(?:nada|ningun\w*)\b|\bsolo\s+(?:editar(?:lo)?|editalo|guardal[oa]|guardar(?:lo)?)\b|\bsolo\s+(?:en\s+)?(?:el\s+|mi\s+)?drive\b/.test(t)) { yt.activo = false; ig.activo = false; }
+
+    // YouTube: privado / oculto / público
+    if (/\b(?:privad[oa]|en privado)\b/.test(t) && !/\bno\s+(?:lo\s+)?(?:pongas\s+)?(?:en\s+)?privad/.test(t)) yt.privacidad = 'private';
+    if (/\b(?:ocult[oa]|no listad[oa]|sin listar|unlisted)\b/.test(t)) yt.privacidad = 'unlisted';
+    if (/\b(?:que sea|ponlo|ponla|dejalo|dejala|hazlo|en|como|modo|visibilidad|video)\s+public[oa]\b|\b(?:youtube|yt)\s+public[oa]\b|\bpublic[oa]\s+(?:en|para)\s+(?:youtube|yt)\b|\bque lo vea todo el mundo\b|\bpara todo el mundo\b/.test(t)) yt.privacidad = 'public';
+    if (!yt.privacidad && /\b(?:ya\s+)?(?:lo|la)\s+(?:termino|acabo|reviso|retoco|remato)\s+yo\b/.test(t)) yt.privacidad = 'private';
+
+    // Instagram: publicar ya o dejarlo preparado
+    if (/\bborrador\b|\bno\s+lo\s+publiques\b|\bdejal[oa]\s+(?:preparad[oa]|list[oa])\b|\bpreparal[oa]\b|\blo\s+publico\s+yo\b|\blo\s+subo\s+yo\b/.test(t)) ig.modo = 'preparar';
+    else if (/\bpublical[oa]\b|\bpublica\s+(?:ya|directamente)\b|\bcompartel[oa]\b|\bdirectamente\s+(?:en|a)\s+(?:instagram|insta)\b/.test(t)) ig.modo = 'publicar';
+
+    if (Object.keys(yt).length) cambios.youtube = yt;
+    if (Object.keys(ig).length) cambios.instagram = ig;
+
+    const entendido = describirCambios(cambios);
+    if (String(original || '').trim() && !entendido.length) avisos.push('No he reconocido ninguna instrucción: usaré las opciones de abajo.');
+    return { cambios, entendido, avisos };
+  }
+
+  /* ── Mezclar cambios sobre un plan ── */
+  function aplicar(plan, cambios) {
+    const p = copia(plan || PLAN_DEFECTO);
+    const c = cambios || {};
+    for (const k of Object.keys(c)) {
+      if (k === 'recorte' || k === 'youtube' || k === 'instagram') p[k] = Object.assign({}, p[k] || {}, c[k]);
+      else if (k === 'hashtags') p.hashtags = Array.from(new Set([...(p.hashtags || []), ...c.hashtags]));
+      else p[k] = copia(c[k]);
+    }
+    return p;
+  }
+
+  /* ── Plan limpio (lo hace el móvil antes de enviar y el robot al recibir) ── */
+  function normalizarPlan(entrada) {
+    const d = copia(PLAN_DEFECTO);
+    const e = entrada && typeof entrada === 'object' ? entrada : {};
+    const num = (x, lo, hi) => { const n = Number(x); return x === null || x === '' || !Number.isFinite(n) ? null : Math.min(hi, Math.max(lo, n)); };
+    const bool = (x, def) => (typeof x === 'boolean' ? x : def);
+    const una = (x, opciones, def) => (opciones.includes(x) ? x : def);
+    const r = e.recorte || {};
+    const p = {
+      recorte: {
+        inicio: num(r.inicio, 0, 36000) || 0,
+        fin: num(r.fin, 0, 36000) || 0,
+        desde: num(r.desde, 0, 36000),
+        hasta: num(r.hasta, 0, 36000),
+        maxDuracion: num(r.maxDuracion, 1, 36000),
+      },
+      quitarTramos: (Array.isArray(e.quitarTramos) ? e.quitarTramos : [])
+        .map((x) => [num(x && x[0], 0, 36000), num(x && x[1], 0, 36000)])
+        .filter((x) => x[0] != null && x[1] != null && x[1] > x[0]).slice(0, 20),
+      silencios: bool(e.silencios, d.silencios),
+      subtitulos: bool(e.subtitulos, d.subtitulos),
+      idioma: una(e.idioma, Object.keys(NOMBRE_IDIOMA), d.idioma),
+      formato: una(e.formato, ['vertical', 'horizontal', 'cuadrado', 'original'], d.formato),
+      encuadre: una(e.encuadre, ['difuminado', 'recortar', 'negro'], d.encuadre),
+      velocidad: Math.round((num(e.velocidad, 0.25, 10) || 1) * 100) / 100,
+      volumen: bool(e.volumen, d.volumen),
+      ruido: bool(e.ruido, d.ruido),
+      sinAudio: bool(e.sinAudio, d.sinAudio),
+      titulo: String(e.titulo || '').replace(/\s+/g, ' ').trim().slice(0, 300),
+      texto: String(e.texto || '').trim().slice(0, 4000),
+      hashtags: Array.from(new Set((Array.isArray(e.hashtags) ? e.hashtags : [])
+        .map((h) => '#' + String(h).replace(/^#+/, '').replace(/[^\p{L}\p{N}_]/gu, ''))
+        .filter((h) => h.length > 1))).slice(0, 30),
+      youtube: {
+        activo: bool(e.youtube && e.youtube.activo, d.youtube.activo),
+        privacidad: una(e.youtube && e.youtube.privacidad, ['private', 'unlisted', 'public'], d.youtube.privacidad),
+      },
+      instagram: {
+        activo: bool(e.instagram && e.instagram.activo, d.instagram.activo),
+        modo: una(e.instagram && e.instagram.modo, ['publicar', 'preparar'], d.instagram.modo),
+      },
+    };
+    if (p.recorte.desde != null && p.recorte.hasta != null && p.recorte.hasta <= p.recorte.desde) p.recorte.hasta = null;
+    return p;
+  }
+
+  /* ── Frases para enseñar ── */
+  const PRIV = { private: 'privado (lo terminas tú)', unlisted: 'oculto (solo con enlace)', public: 'público' };
+  const FORM = { vertical: 'Vertical 9:16 (Reels y Shorts)', horizontal: 'Horizontal 16:9', cuadrado: 'Cuadrado 1:1', original: 'Formato original' };
+  const ENC = { difuminado: 'fondo difuminado', recortar: 'recortando los lados', negro: 'bandas negras' };
+
+  function frasesRecorte(r, tramos) {
+    const f = [];
+    if (r) {
+      if (r.inicio) f.push('✂️ Quitar ' + fmtS(r.inicio) + ' del principio');
+      if (r.fin) f.push('✂️ Quitar ' + fmtS(r.fin) + ' del final');
+      if (r.desde != null && r.hasta != null) f.push('✂️ Usar solo de ' + fmtT(r.desde) + ' a ' + fmtT(r.hasta));
+      else if (r.desde != null) f.push('✂️ Empezar en ' + fmtT(r.desde));
+      else if (r.hasta != null) f.push('✂️ Acabar en ' + fmtT(r.hasta));
+      if (r.maxDuracion) f.push('⏱️ Que dure como mucho ' + fmtS(r.maxDuracion));
+    }
+    for (const [a, b] of tramos || []) f.push('✂️ Quitar el trozo de ' + fmtT(a) + ' a ' + fmtT(b));
+    return f;
+  }
+
+  function describirCambios(c) {
+    const f = frasesRecorte(c.recorte, c.quitarTramos);
+    if (c.silencios === true) f.push('🔇 Quitar silencios y pausas');
+    if (c.silencios === false) f.push('🔇 Dejar los silencios');
+    if (c.subtitulos === true) f.push('💬 Subtítulos automáticos');
+    if (c.subtitulos === false) f.push('💬 Sin subtítulos');
+    if (c.idioma) f.push('🗣️ Subtítulos en ' + NOMBRE_IDIOMA[c.idioma]);
+    if (c.formato) f.push('📐 ' + FORM[c.formato]);
+    if (c.encuadre) f.push('🖼️ Encuadre: ' + ENC[c.encuadre]);
+    if (c.velocidad != null) f.push('⏩ Velocidad x' + String(c.velocidad).replace('.', ','));
+    if (c.volumen === true) f.push('🔊 Igualar el volumen');
+    if (c.volumen === false) f.push('🔊 No tocar el volumen');
+    if (c.ruido) f.push('🎧 Quitar ruido de fondo');
+    if (c.sinAudio) f.push('🔈 Sin sonido');
+    if (c.titulo) f.push('🏷️ Título: «' + c.titulo + '»');
+    if (c.texto) f.push('📝 Texto: «' + (c.texto.length > 60 ? c.texto.slice(0, 57) + '…' : c.texto) + '»');
+    if (c.hashtags && c.hashtags.length) f.push('#️⃣ ' + c.hashtags.join(' '));
+    if (c.youtube) {
+      if (c.youtube.activo === false) f.push('▶️ No subir a YouTube');
+      else if (c.youtube.privacidad) f.push('▶️ YouTube: ' + PRIV[c.youtube.privacidad]);
+      else if (c.youtube.activo) f.push('▶️ Subir a YouTube');
+    }
+    if (c.instagram) {
+      if (c.instagram.activo === false) f.push('📸 No subir a Instagram');
+      else if (c.instagram.modo === 'preparar') f.push('📸 Instagram: te lo dejo preparado para que lo publiques tú');
+      else if (c.instagram.modo === 'publicar') f.push('📸 Instagram: publicarlo directamente');
+      else if (c.instagram.activo) f.push('📸 Subir a Instagram');
+    }
+    return f;
+  }
+
+  function describirPlan(plan) {
+    const p = normalizarPlan(plan);
+    const f = frasesRecorte(p.recorte, p.quitarTramos);
+    if (p.silencios) f.push('🔇 Quitar silencios y pausas');
+    if (p.subtitulos) f.push('💬 Subtítulos automáticos' + (p.idioma !== 'es' ? ' (' + NOMBRE_IDIOMA[p.idioma] + ')' : ''));
+    f.push('📐 ' + FORM[p.formato] + (p.formato !== 'original' ? ' · ' + ENC[p.encuadre] : ''));
+    if (p.velocidad !== 1) f.push('⏩ Velocidad x' + String(p.velocidad).replace('.', ','));
+    if (p.sinAudio) f.push('🔈 Sin sonido');
+    else {
+      if (p.volumen) f.push('🔊 Igualar el volumen');
+      if (p.ruido) f.push('🎧 Quitar ruido de fondo');
+    }
+    if (p.youtube.activo) f.push('▶️ YouTube: ' + PRIV[p.youtube.privacidad]);
+    if (p.instagram.activo) f.push(p.instagram.modo === 'preparar' ? '📸 Instagram: te lo dejo preparado' : '📸 Instagram: publicar directamente');
+    return f;
+  }
+
+  /* Texto final del post: texto + hashtags (Instagram: máx. 2200 caracteres y 30 hashtags) */
+  function textoPost(plan, max) {
+    const p = normalizarPlan(plan);
+    const tags = p.hashtags.join(' ');
+    let base = p.texto || '';
+    const lim = (max || 2200) - (tags ? tags.length + 2 : 0);
+    if (base.length > lim) base = base.slice(0, Math.max(0, lim - 1)).trimEnd() + '…';
+    return [base, tags].filter(Boolean).join('\n\n');
+  }
+
+  return { PLAN_DEFECTO, parseIndicaciones, aplicar, normalizarPlan, describirPlan, describirCambios, textoPost, _interno: { normal, tiempos, clausulas, numerosEnPalabras, fmtT } };
+});
+/* ⟪/indicaciones⟫ */
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var VB = window.VBIndicaciones;
+  var $ = function (id) { return document.getElementById(id); };
+  var estado = {
+    archivo: null, duracion: 0, reusar: null,
+    opciones: { yt: true, ytPriv: 'private', ig: true, igModo: 'publicar', titulo: '', texto: '' },
+    ultimo: {}, trabajos: [], ajustes: null, vista: 'nuevo', subida: null, temporizador: null
+  };
+
+  /* ── Hablar con tu Google ── */
+  function servidor(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (ok, mal) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) {
+        mal(new Error(String((e && e.message) || e).replace(/^Exception:\s*/, '').replace(/^Error:\s*/, '')));
+      });
+      r[fn].apply(r, args);
+    });
+  }
+
+  function aviso(texto, ms) {
+    var t = $('toast');
+    t.textContent = texto;
+    t.hidden = false;
+    clearTimeout(aviso._t);
+    aviso._t = setTimeout(function () { t.hidden = true; }, ms || 3500);
+  }
+
+  function copiar(texto) {
+    var hecho = function () { aviso('📋 Copiado'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(hecho, function () { copiarViejo(texto); hecho(); });
+    } else { copiarViejo(texto); hecho(); }
+  }
+  function copiarViejo(texto) {
+    var a = document.createElement('textarea');
+    a.value = texto; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+    document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); } catch (e) { /* nada */ }
+    document.body.removeChild(a);
+  }
+
+  /* ── Pestañas ── */
+  function ver(v) {
+    estado.vista = v;
+    ['nuevo', 'lista', 'ajustes'].forEach(function (x) {
+      $('v-' + x).hidden = x !== v;
+      $('t-' + x).setAttribute('aria-selected', String(x === v));
+    });
+    if (v === 'lista') pintarLista();
+    programarConsulta();
+    window.scrollTo(0, 0);
+  }
+  $('t-nuevo').onclick = function () { ver('nuevo'); };
+  $('t-lista').onclick = function () { ver('lista'); refrescar(); };
+  $('t-ajustes').onclick = function () { ver('ajustes'); };
+
+  /* ── 1 · Vídeo ── */
+  $('archivo').onchange = function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size < 1000) { aviso('Ese archivo está vacío.'); return; }
+    estado.archivo = f; estado.reusar = null; estado.duracion = 0;
+    var v = $('vista');
+    if (v.src) URL.revokeObjectURL(v.src);
+    v.src = URL.createObjectURL(f);
+    v.onloadedmetadata = function () { estado.duracion = isFinite(v.duration) ? v.duration : 0; pintarElegido(); };
+    pintarElegido();
+  };
+  $('cambiar').onclick = function () { $('archivo').value = ''; $('archivo').click(); };
+
+  function pintarElegido() {
+    var hay = !!(estado.archivo || estado.reusar);
+    $('elegir').hidden = hay;
+    $('elegido').hidden = !hay;
+    $('vista').hidden = !estado.archivo;
+    if (estado.archivo) {
+      $('e-nombre').textContent = estado.archivo.name || 'vídeo';
+      $('e-datos').textContent = (estado.duracion ? minutos(estado.duracion) + ' · ' : '') + megas(estado.archivo.size);
+    } else if (estado.reusar) {
+      $('e-nombre').textContent = '↩️ ' + estado.reusar.nombre;
+      $('e-datos').textContent = 'El mismo vídeo de antes (no hace falta subirlo otra vez)';
+    }
+    $('enviar').disabled = !hay || !!estado.subida;
+  }
+
+  /* ── 2 · Indicaciones ── */
+  document.querySelectorAll('.atajos button').forEach(function (b) {
+    b.onclick = function () {
+      var ta = $('indicaciones'), f = b.getAttribute('data-frase');
+      if (ta.value.toLowerCase().indexOf(f) >= 0) return;
+      ta.value = (ta.value.replace(/[\s.,]+$/, '') + (ta.value.trim() ? ', ' : '') + f).replace(/^,\s*/, '');
+      leerIndicaciones();
+    };
+  });
+  $('indicaciones').oninput = leerIndicaciones;
+
+  /* Lo que dices en el texto sobre dónde subirlo, título o texto mueve los botones de abajo;
+     si luego tocas un botón, manda el botón (lo último que haces es lo que vale). */
+  function leerIndicaciones() {
+    var r = VB.parseIndicaciones($('indicaciones').value);
+    var c = r.cambios, u = estado.ultimo, o = estado.opciones;
+    var nuevo = function (k, v) { var cambia = v !== undefined && v !== u[k]; u[k] = v; return cambia; };
+    if (nuevo('yt', c.youtube && c.youtube.activo)) o.yt = c.youtube.activo;
+    if (nuevo('ytPriv', c.youtube && c.youtube.privacidad)) o.ytPriv = c.youtube.privacidad;
+    if (nuevo('ig', c.instagram && c.instagram.activo)) o.ig = c.instagram.activo;
+    if (nuevo('igModo', c.instagram && c.instagram.modo)) o.igModo = c.instagram.modo;
+    if (nuevo('titulo', c.titulo)) { o.titulo = c.titulo; $('titulo').value = c.titulo; }
+    if (nuevo('texto', c.texto)) { o.texto = c.texto; $('texto').value = c.texto; }
+    estado.cambios = c;
+    estado.avisos = r.avisos;
+    pintarDestinos();
+    pintarPlan();
+  }
+
+  function planActual() {
+    var c = {}, k;
+    for (k in (estado.cambios || {})) if (['youtube', 'instagram', 'titulo', 'texto'].indexOf(k) < 0) c[k] = estado.cambios[k];
+    var o = estado.opciones, texto = $('texto').value;
+    if (c.hashtags) c.hashtags = c.hashtags.filter(function (h) { return texto.toLowerCase().indexOf(h.toLowerCase()) < 0; });
+    return VB.normalizarPlan(VB.aplicar(VB.aplicar(VB.PLAN_DEFECTO, c), {
+      youtube: { activo: o.yt, privacidad: o.ytPriv },
+      instagram: { activo: o.ig, modo: o.igModo },
+      titulo: $('titulo').value, texto: texto
+    }));
+  }
+
+  function pintarPlan() {
+    var ul = $('plan');
+    ul.textContent = '';
+    var p = planActual();
+    VB.describirPlan(p).forEach(function (f) { var li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+    if (!p.youtube.activo && !p.instagram.activo) { var li = document.createElement('li'); li.textContent = '💾 Solo editarlo y guardarlo en tu Drive'; ul.appendChild(li); }
+    var av = (estado.avisos || []).slice();
+    $('avisos').hidden = !av.length;
+    $('avisos').textContent = av.join(' ');
+  }
+
+  /* ── 3 · Dónde ── */
+  $('yt').onchange = function () { estado.opciones.yt = this.checked; pintarDestinos(); pintarPlan(); };
+  $('ig').onchange = function () { estado.opciones.ig = this.checked; pintarDestinos(); pintarPlan(); };
+  document.querySelectorAll('.segmentos').forEach(function (g) {
+    g.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () { estado.opciones[g.getAttribute('data-grupo')] = b.getAttribute('data-valor'); pintarDestinos(); pintarPlan(); };
+    });
+  });
+  $('titulo').oninput = pintarPlan;
+  $('texto').oninput = pintarPlan;
+
+  function pintarDestinos() {
+    var o = estado.opciones;
+    $('yt').checked = o.yt; $('ig').checked = o.ig;
+    $('d-yt').classList.toggle('apagado', !o.yt);
+    $('d-ig').classList.toggle('apagado', !o.ig);
+    document.querySelectorAll('.segmentos').forEach(function (g) {
+      var v = o[g.getAttribute('data-grupo')];
+      g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-valor') === v)); });
+    });
+    if (o.titulo || o.texto) $('textos').open = true;
+  }
+
+  /* ── Enviar: subir el vídeo a tu Drive (por trozos) y despertar al robot ── */
+  $('enviar').onclick = enviar;
+  $('cancelar').onclick = function () { if (estado.subida) estado.subida.cancelado = true; };
+  window.addEventListener('beforeunload', function (e) { if (estado.subida) { e.preventDefault(); e.returnValue = ''; } });
+
+  function enviar() {
+    if (!estado.archivo && !estado.reusar) return;
+    var plan = planActual();
+    var datos = { indicaciones: $('indicaciones').value, plan: plan };
+    var subida = estado.subida = { cancelado: false };
+    $('enviar').disabled = true;
+    $('subiendo').hidden = false;
+    var pantalla = null;
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { pantalla = w; }, function () {}); } catch (e) { /* sin bloqueo de pantalla */ }
+    var fin = function () {
+      estado.subida = null;
+      $('subiendo').hidden = true;
+      if (pantalla) try { pantalla.release(); } catch (e) { /* nada */ }
+      pintarElegido();
+    };
+    var paso = estado.reusar ? Promise.resolve({ id: estado.reusar.fileId, name: estado.reusar.nombre })
+      : subirADrive(estado.archivo, subida, function (x) {
+        $('s-barra').style.width = Math.round(x * 100) + '%';
+        $('s-texto').textContent = 'Subiendo tu vídeo… ' + Math.round(x * 100) + '%';
+      });
+    paso.then(function (f) {
+      $('s-texto').textContent = 'Despertando al robot…';
+      datos.fileId = f.id;
+      datos.nombre = (estado.archivo && estado.archivo.name) || f.name;
+      datos.duracion = estado.duracion;
+      return servidor('enviar', datos);
+    }).then(function (j) {
+      fin();
+      estado.trabajos = [j].concat(estado.trabajos.filter(function (x) { return x.id !== j.id; }));
+      limpiarFormulario();
+      aviso(j.estado === 'error' ? '⚠️ ' + j.error : '✅ ¡Enviado! El robot empieza en 1-2 minutos.', 5000);
+      ver('lista');
+    }).catch(function (e) {
+      fin();
+      aviso(subida.cancelado ? 'Subida cancelada.' : '⚠️ ' + e.message, 7000);
+    });
+  }
+
+  function limpiarFormulario() {
+    estado.archivo = null; estado.reusar = null; estado.duracion = 0;
+    $('archivo').value = ''; $('indicaciones').value = ''; $('titulo').value = ''; $('texto').value = '';
+    $('s-barra').style.width = '0';
+    estado.opciones.titulo = ''; estado.opciones.texto = ''; estado.ultimo = {};
+    leerIndicaciones();
+    pintarElegido();
+  }
+
+  var TROZO = 8 * 1024 * 1024;   // múltiplo de 256 KB, como pide Google
+  function subirADrive(file, subida, alProgreso) {
+    var tipo = file.type || (/\.mov$/i.test(file.name) ? 'video/quicktime' : 'video/mp4');
+    var token, sesion, desde = 0, fallos = 0;
+    return servidor('permisoSubida').then(function (p) {
+      token = p.token;
+      return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': tipo, 'X-Upload-Content-Length': String(file.size) },
+        body: JSON.stringify({ name: file.name || 'video', parents: [p.carpeta], mimeType: tipo })
+      });
+    }).then(function (r) {
+      sesion = r.headers.get('Location');
+      if (!r.ok || !sesion) throw new Error('Google Drive no deja empezar la subida (' + r.status + ').');
+      return siguienteTrozo();
+    });
+
+    function siguienteTrozo() {
+      if (subida.cancelado) return Promise.reject(new Error('cancelado'));
+      var hasta = Math.min(desde + TROZO, file.size);
+      return putTrozo(sesion, file.slice(desde, hasta), desde, hasta, file.size, token, function (n) { alProgreso((desde + n) / file.size); })
+        .then(function (r) {
+          if (r.status === 200 || r.status === 201) { alProgreso(1); return JSON.parse(r.texto); }
+          if (r.status === 308) { desde = rango(r.range, hasta); fallos = 0; return siguienteTrozo(); }
+          if (r.status === 404) throw new Error('La subida ha caducado: vuelve a darle a Enviar.');
+          if (r.status === 401) return servidor('permisoSubida').then(function (p) { token = p.token; return reintentar(); });
+          if (r.status >= 400 && r.status < 500 && [408, 429].indexOf(r.status) < 0) throw new Error('Google Drive ha dicho que no (' + r.status + ').');
+          return reintentar();
+        }, function () { return reintentar(); });
+    }
+    function reintentar() {
+      if (subida.cancelado) return Promise.reject(new Error('cancelado'));
+      if (++fallos > 10) return Promise.reject(new Error('Se ha cortado la conexión demasiadas veces. Prueba con wifi.'));
+      return dormir(Math.min(30000, 1000 * Math.pow(2, fallos))).then(function () {
+        return putTrozo(sesion, null, 0, 0, file.size, token, function () {});
+      }).then(function (r) {
+        if (r.status === 200 || r.status === 201) return JSON.parse(r.texto);
+        if (r.status === 308) desde = rango(r.range, 0);
+        return siguienteTrozo();
+      }, function () { return siguienteTrozo(); });
+    }
+  }
+  function rango(cabecera, defecto) {
+    var m = /bytes=0-(\d+)/.exec(cabecera || '');
+    return m ? Number(m[1]) + 1 : (cabecera == null ? defecto : 0);
+  }
+  /* blob null = preguntar cuánto ha llegado */
+  function putTrozo(sesion, blob, desde, hasta, total, token, alBytes) {
+    return new Promise(function (ok, mal) {
+      var x = new XMLHttpRequest();
+      x.open('PUT', sesion, true);
+      x.setRequestHeader('Authorization', 'Bearer ' + token);
+      x.setRequestHeader('Content-Range', blob ? 'bytes ' + desde + '-' + (hasta - 1) + '/' + total : 'bytes */' + total);
+      x.timeout = 180000;
+      if (x.upload) x.upload.onprogress = function (e) { alBytes(e.loaded); };
+      x.onload = function () { ok({ status: x.status, texto: x.responseText, range: x.getResponseHeader('Range') }); };
+      x.onerror = function () { mal(new Error('red')); };
+      x.ontimeout = function () { mal(new Error('tiempo')); };
+      x.send(blob);
+    });
+  }
+  function dormir(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* ── Mis vídeos ── */
+  var ICONO = { 'en cola': '⏳', procesando: '⚙️', listo: '✅', error: '⚠️' };
+  function activos() { return estado.trabajos.filter(function (j) { return j.estado === 'en cola' || j.estado === 'procesando'; }); }
+
+  function refrescar() {
+    return servidor('estado').then(function (lista) {
+      var antes = {};
+      estado.trabajos.forEach(function (j) { antes[j.id] = j.estado; });
+      lista.forEach(function (j) {
+        if (antes[j.id] && antes[j.id] !== j.estado && j.estado === 'listo') aviso('✅ Tu vídeo está listo', 5000);
+      });
+      estado.trabajos = lista;
+      pintarLista();
+      programarConsulta();
+    }, function () { programarConsulta(); });
+  }
+
+  function programarConsulta() {
+    clearTimeout(estado.temporizador);
+    var hay = activos().length;
+    $('insignia').hidden = !hay;
+    $('insignia').textContent = hay;
+    if (!hay || document.hidden) return;
+    estado.temporizador = setTimeout(refrescar, estado.vista === 'lista' ? 4000 : 15000);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refrescar(); });
+
+  function el(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  function enlace(texto, url, principal) {
+    var a = el('a', principal ? 'principal' : '', texto);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    return a;
+  }
+
+  function pintarLista() {
+    var cont = $('lista');
+    cont.textContent = '';
+    $('vacia').hidden = estado.trabajos.length > 0;
+    estado.trabajos.forEach(function (j) {
+      var t = el('div', 'tarjeta');
+      var cab = el('div', 'cab');
+      cab.appendChild(el('b', '', (j.plan && j.plan.titulo) || j.nombre || 'Vídeo'));
+      cab.appendChild(el('span', 'suave', cuando(j.creado)));
+      t.appendChild(cab);
+      var activo = j.estado === 'en cola' || j.estado === 'procesando';
+      var est = el('div', 'estado ' + (j.estado === 'listo' ? 'listo' : j.estado === 'error' ? 'error' : ''),
+        (ICONO[j.estado] || '') + ' ' + (j.estado === 'listo' ? 'Listo' : j.estado === 'error' ? 'Algo no ha salido bien' : (j.paso || 'En marcha')));
+      t.appendChild(est);
+      if (activo) {
+        var b = el('div', 'barra'), i = el('i');
+        i.style.width = Math.max(3, j.progreso || 0) + '%';
+        b.appendChild(i); t.appendChild(b);
+      }
+      if (j.error) t.appendChild(el('div', 'error', j.error));
+      if (j.avisos && j.avisos.length) t.appendChild(el('div', 'avisos', j.avisos.join(' ')));
+      var r = j.resultados || {}, en = el('div', 'enlaces');
+      if (r.youtube && r.youtube.studio) en.appendChild(enlace('▶️ Terminar en YouTube Studio', r.youtube.studio, true));
+      if (r.instagram && r.instagram.permalink) en.appendChild(enlace('📸 Ver en Instagram', r.instagram.permalink));
+      if (r.instagram && r.instagram.preparado) {
+        var c = el('button', '', '📋 Copiar el texto para Instagram');
+        c.onclick = function () { copiar(r.instagram.texto || ''); };
+        en.appendChild(c);
+      }
+      if (r.listo && r.listo.url) en.appendChild(enlace(r.instagram && r.instagram.preparado ? '💾 Bajar el vídeo para publicarlo' : '💾 Vídeo editado (Drive)', r.listo.url));
+      if (r.srt && r.srt.url) en.appendChild(enlace('💬 Subtítulos (.srt)', r.srt.url));
+      if (en.childNodes.length) t.appendChild(en);
+      if (r.info && j.estado === 'listo') t.appendChild(el('p', 'suave', 'Dura ' + minutos(r.info.duracion) + (r.info.cortes > 1 ? ' · ' + r.info.cortes + ' trozos' : '')));
+      var ac = el('div', 'acciones');
+      if (j.estado === 'error' && !j.originalBorrado) {
+        var re = el('button', 'secundario', '🔁 Reintentar');
+        re.onclick = function () { re.disabled = true; servidor('reintentar', j.id).then(function () { aviso('🔁 Otra vez en marcha'); refrescar(); }, function (e) { re.disabled = false; aviso('⚠️ ' + e.message, 6000); }); };
+        ac.appendChild(re);
+      }
+      if (!activo && !j.originalBorrado) {
+        var ov = el('button', 'secundario', '✏️ Otra versión');
+        ov.onclick = function () { otraVersion(j); };
+        ac.appendChild(ov);
+      }
+      if (!activo) {
+        var q = el('button', 'secundario', '🗑️');
+        q.setAttribute('aria-label', 'Quitar de la lista');
+        q.onclick = function () {
+          if (!confirm('¿Quitar este vídeo de la lista? (El original va a la papelera de Drive; lo publicado se queda.)')) return;
+          servidor('quitar', j.id).then(function (l) { estado.trabajos = l; pintarLista(); }, function (e) { aviso('⚠️ ' + e.message); });
+        };
+        q.style.flex = '0 0 56px';
+        ac.appendChild(q);
+      }
+      if (ac.childNodes.length) t.appendChild(ac);
+      cont.appendChild(t);
+    });
+    $('insignia').hidden = !activos().length;
+    $('insignia').textContent = activos().length;
+  }
+
+  function otraVersion(j) {
+    limpiarFormulario();
+    estado.reusar = { fileId: j.fileId, nombre: j.nombre };
+    $('indicaciones').value = j.indicaciones || '';
+    leerIndicaciones();
+    pintarElegido();
+    ver('nuevo');
+    aviso('✏️ Cambia las indicaciones y dale a Enviar');
+  }
+
+  /* ── Ajustes ── */
+  function pintarAjustes() {
+    var a = estado.ajustes || {};
+    $('llave').textContent = a.llave || '…';
+    $('a-api').value = a.api || '';
+    $('a-repo').value = a.repo || '';
+    $('a-github').placeholder = a.hayGithub ? '(guardada ✓ — pega otra solo si cambia)' : 'github_pat_…';
+    $('a-ig').placeholder = a.hayInstagram ? '(guardada ✓ — pega otra solo si cambia)' : 'IGAA…';
+    $('bienvenida').hidden = !!a.listo;
+  }
+  $('copiar-llave').onclick = function () { if (estado.ajustes && estado.ajustes.llave) copiar(estado.ajustes.llave); };
+  $('comprobar').onclick = function () { comprobar(servidor('comprobar')); };
+  $('guardar').onclick = function () {
+    comprobar(servidor('guardarAjustes', { api: $('a-api').value, github: $('a-github').value, repo: $('a-repo').value, instagram: $('a-ig').value })
+      .then(function (r) { $('a-github').value = ''; $('a-ig').value = ''; return r; }));
+  };
+  function comprobar(promesa) {
+    var c = $('comprobaciones');
+    c.textContent = 'Comprobando… (unos segundos)';
+    $('guardar').disabled = $('comprobar').disabled = true;
+    promesa.then(function (r) {
+      estado.ajustes = r.ajustes; pintarAjustes();
+      c.textContent = '';
+      [['youtube', '▶️ Google y YouTube'], ['github', '🤖 GitHub'], ['instagram', '📸 Instagram'], ['api', '🔌 Robot ⇄ tu Google']].forEach(function (x) {
+        var v = r[x[0]] || { ok: false, texto: '—' };
+        var fila = el('div', 'comprobacion');
+        fila.appendChild(el('span', '', v.ok ? '✅' : '❌'));
+        var d = el('div');
+        d.appendChild(el('b', '', x[1]));
+        d.appendChild(el('div', 'suave', v.texto));
+        fila.appendChild(d);
+        c.appendChild(fila);
+      });
+      if (r.ajustes && r.ajustes.avisoInstagram) c.appendChild(el('div', 'avisos', r.ajustes.avisoInstagram));
+    }).catch(function (e) { c.textContent = '⚠️ ' + e.message; })
+      .then(function () { $('guardar').disabled = $('comprobar').disabled = false; });
+  }
+
+  /* ── Utilidades ── */
+  function minutos(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function megas(b) { return b > 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB'; }
+  function cuando(t) {
+    if (!t) return '';
+    var d = new Date(t), hoy = new Date(), ayer = new Date(Date.now() - 864e5);
+    var h = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    if (d.toDateString() === hoy.toDateString()) return 'hoy ' + h;
+    if (d.toDateString() === ayer.toDateString()) return 'ayer ' + h;
+    return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + h;
+  }
+
+  /* ── Arranque ── */
+  if (!window.google || !google.script || !google.script.run) {
+    $('cargando').hidden = true;
+    $('fuera').hidden = false;
+    return;
+  }
+  leerIndicaciones();
+  pintarElegido();
+  servidor('inicio').then(function (r) {
+    $('cargando').hidden = true;
+    estado.ajustes = r.ajustes;
+    estado.trabajos = r.trabajos || [];
+    pintarAjustes();
+    if (!r.ajustes.listo) ver('ajustes');
+    else ver(activos().length ? 'lista' : 'nuevo');
+  }, function (e) {
+    $('cargando').textContent = '⚠️ ' + e.message;
+  });
+})();
+</script>
+</body>
+</html>

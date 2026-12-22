@@ -1,0 +1,47 @@
+# VideoBot: edita tus vídeos en bruto y los sube a YouTube e Instagram (ver videobot/GUIA.md).
+# Lo despierta tu Apps Script con dos datos: el número del trabajo y una orden sellada con
+# VIDEOBOT_KEY (secreto del repositorio). El repositorio es público y estos registros también:
+# el robot solo escribe pasos y números, nunca títulos, textos, enlaces ni llaves.
+name: VideoBot
+run-name: VideoBot ${{ inputs.trabajo }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      trabajo:
+        description: Número del trabajo
+        required: true
+        type: string
+      sello:
+        description: Orden sellada
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: videobot
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Instalar FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core > /dev/null
+
+      - name: Editar y publicar
+        env:
+          VIDEOBOT_KEY: ${{ secrets.VIDEOBOT_KEY }}
+          VB_TRABAJO: ${{ inputs.trabajo }}
+          VB_SELLO: ${{ inputs.sello }}
+        run: node videobot/worker/run.js
