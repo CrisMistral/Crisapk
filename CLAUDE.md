@@ -27,9 +27,10 @@ Compañera diaria para personas adultas con TDAH (sobre todo mujeres): «Mi día
 - Revisión antes de publicar algo que no sea trivial: el agente `revisor-quico` (lista de comprobación del proyecto; solo lee y prueba).
 
 ## VideoBot (`videobot/`)
-Herramienta personal aparte de Quico, **solo en español** (la regla de tres idiomas no se aplica): vídeo en bruto + indicaciones desde el móvil → edición con FFmpeg en GitHub Actions (`.github/workflows/videobot.yml`, tiene que estar en `main`), por defecto en su «formato museo» (`worker/museo.py`) → YouTube, Instagram y TikTok (borrador). También lleva sus reels de Instagram a YouTube y TikTok. La pantalla y los datos viven en su Google Apps Script (`videobot/apps-script/`, se copia a mano: `videobot/GUIA.md`). Detalles en `videobot/README.md`.
+Herramienta personal aparte de Quico, **solo en español** (la regla de tres idiomas no se aplica): vídeo en bruto + indicaciones desde el móvil → edición con FFmpeg en GitHub Actions (`.github/workflows/videobot.yml`, tiene que estar en `main`), por defecto en su «formato museo» (`worker/museo.py`) → YouTube, Instagram y TikTok (borrador). También lleva sus reels de Instagram a YouTube y TikTok. La pantalla y los datos viven en su Google Apps Script (`videobot/apps-script/`, se copia a mano: `videobot/GUIA.md`). Ella lo usa desde la app instalable `videobot/app/` (Netlify la publica desde `main` en `/videobot/app/`), que habla con su Google con una llave propia (`VIDEOBOT_APP`). Detalles en `videobot/README.md`.
 - Los registros de Actions son públicos: el robot nunca escribe títulos, textos, enlaces ni llaves.
-- Si cambias `videobot/shared/indicaciones.js`: `node videobot/scripts/montar.js`. Pruebas: `npm test -- videobot`.
+- Si cambias `videobot/shared/*.js` o `videobot/apps-script/App.html`: `node videobot/scripts/montar.js` (copia `shared/` en `App.html` y genera `videobot/app/index.html`, que no se edita a mano). Pruebas: `npm test -- videobot`.
+- El código y el enlace para conectar la app llevan su llave: solo se enseñan en su pantalla de Google, nunca en el chat, el repositorio ni un servicio de fuera (por eso el QR se hace a mano).
 - Si cambias `videobot/apps-script/*`, dile qué archivos volver a pegar y que haga «Nueva versión» en sus dos implementaciones.
 
 ## Publicar

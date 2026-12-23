@@ -86,6 +86,10 @@
   .campo span { display: block; font-size: 15px; color: var(--suave); margin-bottom: 4px; }
   .toast { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 528px; margin: 0 auto; background: var(--texto); color: var(--fondo); border-radius: 14px; padding: 14px 16px; font-weight: 600; z-index: 10; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
   .centro { text-align: center; }
+  .qr { background: #fff; padding: 10px; border-radius: 14px; width: min(280px, 100%); margin: 10px auto; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  ol.pasos { margin: 8px 0 0; padding-left: 22px; }
+  ol.pasos li { margin: 10px 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -100,11 +104,51 @@
 </header>
 
 <main>
-  <p id="cargando" class="centro suave">Cargando…</p>
+  <div id="cargando" class="centro suave">
+    <p id="cargando-texto">Cargando…</p>
+    <button class="grande" id="reintentar-inicio" hidden>🔄 Reintentar</button>
+  </div>
   <p id="fuera" class="paso" hidden>Esta página se abre desde tu enlace de Google Apps Script (mira videobot/GUIA.md).</p>
+
+  <!-- ── Conectar la app con tu Google (solo en la app del móvil) ── -->
+  <section id="v-conectar" hidden>
+    <div class="paso">
+      <h2>📲 Conecta la app con tu Google</h2>
+      <p class="error" id="conectar-msg" hidden></p>
+      <div id="conectar-normal">
+        <p>Escanea con la cámara del móvil el código de tu VideoBot.</p>
+        <p class="suave">Está en el ordenador: VideoBot → ⚙️ → <b>📲 VideoBot en tu móvil</b> → <b>Mostrar el código</b>.</p>
+      </div>
+      <ol class="pasos" id="conectar-iphone" hidden>
+        <li>Escanea con la cámara el código de tu VideoBot (en el ordenador: ⚙️ → <b>📲 VideoBot en tu móvil</b>). Se abre en Safari.</li>
+        <li>En Safari, toca <b>📋 Copiar el código</b>.</li>
+        <li>Vuelve aquí y toca <b>📋 Pegar el código</b>.</li>
+      </ol>
+    </div>
+    <div class="paso">
+      <h2>¿Ya tienes el código copiado?</h2>
+      <button class="grande" id="pegar-codigo">📋 Pegar el código</button>
+      <textarea id="codigo" placeholder="O pégalo aquí: deja el dedo pulsado y «Pegar»" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:12px"></textarea>
+      <button class="secundario" id="usar-codigo" style="width:100%;margin-top:10px">Conectar</button>
+    </div>
+  </section>
 
   <!-- ── Nuevo ── -->
   <section id="v-nuevo" hidden>
+    <div class="paso" id="instalar" hidden>
+      <h2>📲 Tenla como app</h2>
+      <div id="instalar-android" hidden>
+        <p class="suave">Un toque y la tendrás con su icono, como las demás apps.</p>
+        <button class="grande" id="instalar-ya">📲 Instalar VideoBot</button>
+      </div>
+      <ol class="pasos" id="instalar-iphone" hidden>
+        <li><button class="secundario" id="copiar-codigo">📋 Copiar el código</button></li>
+        <li>Toca <b>Compartir</b> ⬆️ (o <b>⋯</b> y luego <b>Compartir</b>) → <b>Añadir a pantalla de inicio</b>.</li>
+        <li>Abre <b>VideoBot</b> desde tu pantalla de inicio y toca <b>📋 Pegar el código</b>.</li>
+      </ol>
+      <p class="suave" id="instalar-otro" hidden>En el menú del navegador (⋮) elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>
+      <button class="secundario" id="instalar-no" style="width:100%;margin-top:10px">Ahora no</button>
+    </div>
     <div class="paso">
       <h2>1 · Tu vídeo</h2>
       <label class="elegir" id="elegir" for="archivo">🎬 Elegir vídeo</label>
@@ -200,7 +244,25 @@
       <div id="comprobaciones"><p class="suave">Dale a «Comprobar».</p></div>
       <button class="secundario" id="comprobar" style="width:100%;margin-top:10px">🔄 Comprobar</button>
     </div>
-    <div class="paso">
+    <div class="paso" id="p-app" hidden>
+      <h2>📲 VideoBot en tu móvil</h2>
+      <p class="suave">Escanea el código con la cámara del móvil: se abre la app ya conectada. Después, «Instalar».</p>
+      <button class="grande" id="ver-qr">Mostrar el código</button>
+      <p class="suave" id="app-falta" hidden>Primero pega abajo la dirección del robot y dale a «Guardar y comprobar».</p>
+      <div id="qr-caja" hidden>
+        <div class="qr" id="qr"></div>
+        <p class="suave">Es como una llave: no lo enseñes ni lo mandes a nadie.</p>
+        <div class="enlaces"><a class="principal" id="app-enlace" href="#" target="_blank" rel="noopener">📲 Abrir la app en este móvil</a></div>
+      </div>
+      <button class="secundario" id="app-nueva" style="width:100%;margin-top:10px">🔄 Desconectar los móviles conectados</button>
+    </div>
+    <div class="paso" id="p-esta-app" hidden>
+      <h2>📱 Esta app</h2>
+      <p>✅ Conectada a tu Google.</p>
+      <button class="secundario" id="copiar-codigo-2" style="width:100%">📋 Copiar el código (para el iPhone u otro móvil)</button>
+      <button class="secundario" id="desconectar" style="width:100%;margin-top:8px">Desconectar este móvil</button>
+    </div>
+    <div class="paso" id="p-llave">
       <h2>🔑 Tu llave secreta</h2>
       <p class="suave">Cópiala en GitHub como secreto <b>VIDEOBOT_KEY</b>. No se la des a nadie más.</p>
       <code class="llave" id="llave">…</code>
@@ -828,6 +890,359 @@
 </script>
 
 <script>
+/* ⟪sello-web⟫ copiado de videobot/shared/sello-web.js por scripts/montar.js: no lo edites aquí */
+/* ─── Sello en el navegador (la app del móvil) ───
+   La misma receta que worker/lib/sello.js y apps-script/Codigo.gs (sellar_/abrir_), con
+   WebCrypto: bloques HMAC-SHA256 mezclados con el texto, y firma HMAC-SHA256 que se comprueba
+   antes de descifrar. La app usa su propia llave (VIDEOBOT_APP), no la del robot.
+   Se copia dentro de apps-script/App.html con scripts/montar.js; en Node 22 también funciona
+   (lo usan las pruebas). */
+(function (raiz) {
+  'use strict';
+  var cs = (typeof crypto !== 'undefined' && crypto.subtle) ? crypto : null;
+  var te = new TextEncoder(), td = new TextDecoder();
+
+  function b64url(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function deB64url(texto) {
+    var s = String(texto || '').trim().replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function unir() {
+    var n = 0, i;
+    for (i = 0; i < arguments.length; i++) n += arguments[i].length;
+    var out = new Uint8Array(n), off = 0;
+    for (i = 0; i < arguments.length; i++) { out.set(arguments[i], off); off += arguments[i].length; }
+    return out;
+  }
+  function clave(bytes) {
+    if (!cs) return Promise.reject(new Error('Este navegador no puede cifrar: ábrelo en Chrome o Safari.'));
+    return cs.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  }
+  function firmar(k, datos) { return cs.subtle.sign('HMAC', k, datos).then(function (b) { return new Uint8Array(b); }); }
+
+  function claves(llave) {
+    var maestra;
+    try { maestra = deB64url(llave); } catch (e) { maestra = new Uint8Array(0); }
+    if (maestra.length < 32) return Promise.reject(new Error('La llave de la app no es válida: vuelve a conectarla.'));
+    return clave(maestra).then(function (m) {
+      return Promise.all([firmar(m, te.encode('videobot-cifrar')), firmar(m, te.encode('videobot-firmar'))]);
+    }).then(function (r) { return Promise.all([clave(r[0]), clave(r[1])]); })
+      .then(function (k) { return { kc: k[0], kf: k[1] }; });
+  }
+
+  /** Bloques HMAC(kc, nonce‖contador de 4 bytes) hasta tener n bytes. */
+  function flujo(kc, nonce, n) {
+    var bloques = [];
+    for (var i = 0; i * 32 < n; i++) {
+      var c = new Uint8Array([(i >>> 24) & 255, (i >>> 16) & 255, (i >>> 8) & 255, i & 255]);
+      bloques.push(firmar(kc, unir(nonce, c)));
+    }
+    return Promise.all(bloques).then(function (bs) { return unir.apply(null, bs).subarray(0, n); });
+  }
+
+  function sellar(llave, datos) {
+    var claro = te.encode(JSON.stringify(datos)), nonce = new Uint8Array(16), k;
+    if (cs) cs.getRandomValues(nonce);
+    return claves(llave).then(function (x) { k = x; return flujo(k.kc, nonce, claro.length); })
+      .then(function (ks) {
+        var cifrado = new Uint8Array(claro.length);
+        for (var i = 0; i < claro.length; i++) cifrado[i] = claro[i] ^ ks[i];
+        return firmar(k.kf, unir(nonce, cifrado)).then(function (f) { return b64url(unir(nonce, cifrado, f)); });
+      });
+  }
+
+  /** Comprueba la firma y descifra: devuelve los bytes tal cual (la respuesta puede venir comprimida). */
+  function abrirBytes(llave, sello) {
+    var todo, k;
+    try { todo = deB64url(sello); } catch (e) { return Promise.reject(new Error('Respuesta rota.')); }
+    if (todo.length < 48) return Promise.reject(new Error('Respuesta rota.'));
+    var nonce = todo.subarray(0, 16), cifrado = todo.subarray(16, todo.length - 32), firma = todo.subarray(todo.length - 32);
+    return claves(llave).then(function (x) { k = x; return firmar(k.kf, unir(nonce, cifrado)); })
+      .then(function (bien) {
+        var dif = 0;
+        for (var i = 0; i < 32; i++) dif |= firma[i] ^ bien[i];
+        if (dif) throw new Error('El sello no coincide: la llave de la app ya no vale.');
+        return flujo(k.kc, nonce, cifrado.length);
+      })
+      .then(function (ks) {
+        var claro = new Uint8Array(cifrado.length);
+        for (var i = 0; i < cifrado.length; i++) claro[i] = cifrado[i] ^ ks[i];
+        return claro;
+      });
+  }
+  function abrir(llave, sello) {
+    return abrirBytes(llave, sello).then(function (claro) { return JSON.parse(td.decode(claro)); });
+  }
+
+  var api = { sellar: sellar, abrir: abrir, abrirBytes: abrirBytes, b64url: b64url, deB64url: deB64url };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else raiz.VBSELLO = api;
+})(this);
+/* ⟪/sello-web⟫ */
+/* ⟪qr⟫ copiado de videobot/shared/qr.js por scripts/montar.js: no lo edites aquí */
+/* ─── Código QR (para abrir la app en el móvil escaneando la pantalla del ordenador) ───
+   Hecho a mano para no depender de nadie ni mandar la llave a un servicio de fuera:
+   modo «bytes», corrección de errores M (o L si no cabe), versiones 1 a 15 (hasta ~400 letras).
+   VBQR.matriz(texto) → filas de true/false (true = negro).
+   VBQR.svg(texto)    → dibujo SVG con margen blanco, listo para meter en la página.
+   Se copia dentro de apps-script/App.html con scripts/montar.js; las pruebas lo leen en Node. */
+(function (raiz) {
+  'use strict';
+
+  // [codewords de corrección por bloque, bloques de grupo 1, datos por bloque g1, bloques g2, datos por bloque g2]
+  var TABLA = {
+    L: [null, [7, 1, 19, 0, 0], [10, 1, 34, 0, 0], [15, 1, 55, 0, 0], [20, 1, 80, 0, 0], [26, 1, 108, 0, 0],
+      [18, 2, 68, 0, 0], [20, 2, 78, 0, 0], [24, 2, 97, 0, 0], [30, 2, 116, 0, 0], [18, 2, 68, 2, 69],
+      [20, 4, 81, 0, 0], [24, 2, 92, 2, 93], [26, 4, 107, 0, 0], [30, 3, 115, 1, 116], [22, 5, 87, 1, 88]],
+    M: [null, [10, 1, 16, 0, 0], [16, 1, 28, 0, 0], [26, 1, 44, 0, 0], [18, 2, 32, 0, 0], [24, 2, 43, 0, 0],
+      [16, 4, 27, 0, 0], [18, 4, 31, 0, 0], [22, 2, 38, 2, 39], [22, 3, 36, 2, 37], [26, 4, 43, 1, 44],
+      [30, 1, 50, 4, 51], [22, 6, 36, 2, 37], [22, 8, 37, 1, 38], [24, 4, 40, 5, 41], [24, 5, 41, 5, 42]]
+  };
+  var ALINEACION = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46],
+    [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70]];
+  var NIVEL_BITS = { L: 1, M: 0 };
+
+  function datosDe(v, nivel) { var t = TABLA[nivel][v]; return t[1] * t[2] + t[3] * t[4]; }
+
+  function utf8(texto) {
+    var s = unescape(encodeURIComponent(String(texto))), out = [];
+    for (var i = 0; i < s.length; i++) out.push(s.charCodeAt(i));
+    return out;
+  }
+
+  /* ── Reed-Solomon en GF(256) con el polinomio 0x11D ── */
+  function mult(x, y) {
+    var z = 0;
+    for (var i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >>> 7) * 0x11d);
+      z ^= ((y >>> i) & 1) * x;
+    }
+    return z & 255;
+  }
+  function divisor(grado) {
+    var r = [];
+    for (var i = 0; i < grado - 1; i++) r.push(0);
+    r.push(1);
+    var raizG = 1;
+    for (i = 0; i < grado; i++) {
+      for (var j = 0; j < r.length; j++) {
+        r[j] = mult(r[j], raizG);
+        if (j + 1 < r.length) r[j] ^= r[j + 1];
+      }
+      raizG = mult(raizG, 2);
+    }
+    return r;
+  }
+  function resto(datos, div) {
+    var r = div.map(function () { return 0; });
+    datos.forEach(function (b) {
+      var f = b ^ r.shift();
+      r.push(0);
+      div.forEach(function (c, i) { r[i] ^= mult(c, f); });
+    });
+    return r;
+  }
+
+  /* ── Bits de datos: modo bytes, longitud, texto, fin y relleno ── */
+  function codewords(bytes, v, nivel) {
+    var bits = [];
+    var poner = function (valor, n) { for (var i = n - 1; i >= 0; i--) bits.push((valor >>> i) & 1); };
+    poner(4, 4);
+    poner(bytes.length, v < 10 ? 8 : 16);
+    bytes.forEach(function (b) { poner(b, 8); });
+    var cap = datosDe(v, nivel) * 8;
+    poner(0, Math.min(4, cap - bits.length));
+    while (bits.length % 8) bits.push(0);
+    var out = [];
+    for (var i = 0; i < bits.length; i += 8) {
+      var b = 0;
+      for (var j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      out.push(b);
+    }
+    for (var p = 0; out.length < cap / 8; p++) out.push(p % 2 ? 0x11 : 0xec);
+    return out;
+  }
+
+  /* ── Bloques con su corrección, entrelazados ── */
+  function entrelazar(datos, v, nivel) {
+    var t = TABLA[nivel][v], div = divisor(t[0]), bloques = [], off = 0, i, j;
+    for (i = 0; i < t[1] + t[3]; i++) {
+      var n = i < t[1] ? t[2] : t[4];
+      var trozo = datos.slice(off, off + n);
+      off += n;
+      bloques.push({ d: trozo, c: resto(trozo, div) });
+    }
+    var out = [], max = Math.max(t[2], t[4]);
+    for (i = 0; i < max; i++) bloques.forEach(function (b) { if (i < b.d.length) out.push(b.d[i]); });
+    for (j = 0; j < t[0]; j++) bloques.forEach(function (b) { out.push(b.c[j]); });
+    return out;
+  }
+
+  /* ── La matriz ── */
+  function Matriz(v) {
+    this.v = v;
+    this.n = v * 4 + 17;
+    this.m = [];
+    this.f = [];   // casillas fijas (patrones), que no llevan datos ni máscara
+    for (var y = 0; y < this.n; y++) {
+      this.m.push(new Array(this.n).fill(false));
+      this.f.push(new Array(this.n).fill(false));
+    }
+  }
+  Matriz.prototype.fijar = function (x, y, negro) { this.m[y][x] = !!negro; this.f[y][x] = true; };
+
+  Matriz.prototype.patrones = function () {
+    var n = this.n, self = this, i;
+    for (i = 0; i < n; i++) { this.fijar(6, i, i % 2 === 0); this.fijar(i, 6, i % 2 === 0); }
+    var buscador = function (cx, cy) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+        var x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= n || y >= n) continue;
+        var d = Math.max(Math.abs(dx), Math.abs(dy));
+        self.fijar(x, y, d !== 2 && d !== 4);
+      }
+    };
+    buscador(3, 3); buscador(n - 4, 3); buscador(3, n - 4);
+    var al = ALINEACION[this.v], k = al.length;
+    for (i = 0; i < k; i++) for (var j = 0; j < k; j++) {
+      if ((i === 0 && j === 0) || (i === 0 && j === k - 1) || (i === k - 1 && j === 0)) continue;
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++)
+        this.fijar(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    this.formato(NIVEL_BITS.M, 0);   // reserva el sitio (se pinta bien al final)
+    this.version();
+  };
+
+  Matriz.prototype.formato = function (nivelBits, mascara) {
+    var dato = (nivelBits << 3) | mascara, r = dato, i, n = this.n;
+    for (i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    var bits = ((dato << 10) | r) ^ 0x5412;
+    var b = function (i) { return ((bits >>> i) & 1) === 1; };
+    for (i = 0; i <= 5; i++) this.fijar(8, i, b(i));
+    this.fijar(8, 7, b(6));
+    this.fijar(8, 8, b(7));
+    this.fijar(7, 8, b(8));
+    for (i = 9; i < 15; i++) this.fijar(14 - i, 8, b(i));
+    for (i = 0; i < 8; i++) this.fijar(n - 1 - i, 8, b(i));
+    for (i = 8; i < 15; i++) this.fijar(8, n - 15 + i, b(i));
+    this.fijar(8, n - 8, true);   // la casilla que siempre es negra
+  };
+
+  Matriz.prototype.version = function () {
+    if (this.v < 7) return;
+    var r = this.v, i;
+    for (i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+    var bits = (this.v << 12) | r;
+    for (i = 0; i < 18; i++) {
+      var negro = ((bits >>> i) & 1) === 1, a = this.n - 11 + (i % 3), b = Math.floor(i / 3);
+      this.fijar(a, b, negro);
+      this.fijar(b, a, negro);
+    }
+  };
+
+  Matriz.prototype.colocar = function (cw) {
+    var i = 0, n = this.n, total = cw.length * 8;
+    for (var der = n - 1; der >= 1; der -= 2) {
+      if (der === 6) der = 5;
+      for (var paso = 0; paso < n; paso++) {
+        for (var j = 0; j < 2; j++) {
+          var x = der - j, sube = ((der + 1) & 2) === 0, y = sube ? n - 1 - paso : paso;
+          if (!this.f[y][x] && i < total) {
+            this.m[y][x] = ((cw[i >>> 3] >>> (7 - (i & 7))) & 1) === 1;
+            i++;
+          }
+        }
+      }
+    }
+  };
+
+  var MASCARAS = [
+    function (x, y) { return (x + y) % 2 === 0; },
+    function (x, y) { return y % 2 === 0; },
+    function (x) { return x % 3 === 0; },
+    function (x, y) { return (x + y) % 3 === 0; },
+    function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; },
+    function (x, y) { return (x * y) % 2 + (x * y) % 3 === 0; },
+    function (x, y) { return ((x * y) % 2 + (x * y) % 3) % 2 === 0; },
+    function (x, y) { return ((x + y) % 2 + (x * y) % 3) % 2 === 0; }
+  ];
+  Matriz.prototype.enmascarar = function (k) {
+    for (var y = 0; y < this.n; y++) for (var x = 0; x < this.n; x++)
+      if (!this.f[y][x] && MASCARAS[k](x, y)) this.m[y][x] = !this.m[y][x];
+  };
+
+  /** Penalización de la norma: rachas, cuadros 2×2, falsos buscadores y equilibrio de negro. */
+  Matriz.prototype.penalizacion = function () {
+    var n = this.n, m = this.m, p = 0, x, y, negros = 0;
+    var lineas = [];
+    for (y = 0; y < n; y++) lineas.push(m[y]);
+    for (x = 0; x < n; x++) { var col = []; for (y = 0; y < n; y++) col.push(m[y][x]); lineas.push(col); }
+    lineas.forEach(function (l) {
+      var racha = 1;
+      for (var i = 1; i <= l.length; i++) {
+        if (i < l.length && l[i] === l[i - 1]) racha++;
+        else { if (racha >= 5) p += racha - 2; racha = 1; }
+      }
+      var s = l.map(function (b) { return b ? '1' : '0'; }).join('');
+      var re = /(?=(10111010000|00001011101))/g;
+      while (re.exec(s)) { p += 40; re.lastIndex++; }
+    });
+    for (y = 0; y < n - 1; y++) for (x = 0; x < n - 1; x++) {
+      var c = m[y][x];
+      if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3;
+    }
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (m[y][x]) negros++;
+    p += Math.floor(Math.abs(negros * 20 - n * n * 10) / (n * n)) * 10;
+    return p;
+  };
+
+  function matriz(texto) {
+    var bytes = utf8(texto), v, nivel = null;
+    ['M', 'L'].some(function (nv) {
+      for (var i = 1; i <= 15; i++) {
+        var cabecera = 4 + (i < 10 ? 8 : 16);
+        if (cabecera + bytes.length * 8 <= datosDe(i, nv) * 8) { v = i; nivel = nv; return true; }
+      }
+      return false;
+    });
+    if (!nivel) throw new Error('Demasiado texto para un código QR');
+    var cw = entrelazar(codewords(bytes, v, nivel), v, nivel);
+    var mejor = null, mejorP = Infinity;
+    for (var k = 0; k < 8; k++) {
+      var q = new Matriz(v);
+      q.patrones();
+      q.colocar(cw);
+      q.enmascarar(k);
+      q.formato(NIVEL_BITS[nivel], k);
+      var p = q.penalizacion();
+      if (p < mejorP) { mejor = q; mejorP = p; }
+    }
+    return mejor.m.map(function (fila) { return fila.slice(); });
+  }
+
+  function svg(texto, margen) {
+    var m = matriz(texto), n = m.length, q = margen == null ? 4 : margen, d = '';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m[y][x]) d += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
+    var t = n + 2 * q;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + t + ' ' + t + '" shape-rendering="crispEdges" role="img" aria-label="Código QR">' +
+      '<rect width="' + t + '" height="' + t + '" fill="#fff"/><path fill="#000" d="' + d + '"/></svg>';
+  }
+
+  var api = { matriz: matriz, svg: svg };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else raiz.VBQR = api;
+})(this);
+/* ⟪/qr⟫ */
+</script>
+
+<script>
 (function () {
   'use strict';
   var VB = window.VBIndicaciones;
@@ -837,6 +1252,34 @@
     opciones: null, preferencias: {}, tocado: {},
     ultimo: {}, trabajos: [], ajustes: null, vista: 'nuevo', subida: null, temporizador: null
   };
+
+  /* ── ¿Dónde estoy? En tu Google (la pantalla de Apps Script) o en la app del móvil ── */
+  var EN_GOOGLE = !!(window.google && google.script && google.script.run);
+  var EN_APP = !EN_GOOGLE && !!window.VB_APP;
+  var CLAVE_CONEXION = 'vb_conexion_v1';
+  var DIRECCION_GOOGLE = /^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/;
+
+  /** El código de conexión («v1.<despliegue>.<llave>», «v2.<dirección>.<llave>»), suelto o dentro del enlace. */
+  function leerCodigo(texto) {
+    var m = String(texto || '').replace(/\s+/g, '').match(/(?:^|#c=)(v[12])\.([\w-]+)\.([\w-]{40,})$/);
+    if (!m) return null;
+    var api;
+    try { api = m[1] === 'v1' ? 'https://script.google.com/macros/s/' + m[2] + '/exec' : new TextDecoder().decode(VBSELLO.deB64url(m[2])); }
+    catch (e) { return null; }
+    return DIRECCION_GOOGLE.test(api) ? { api: api, llave: m[3] } : null;
+  }
+  function codigoDe(c) {
+    var m = c.api.match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/);
+    return (m ? 'v1.' + m[1] : 'v2.' + VBSELLO.b64url(new TextEncoder().encode(c.api))) + '.' + c.llave;
+  }
+  function conexion() {
+    try {
+      var c = JSON.parse(localStorage.getItem(CLAVE_CONEXION) || 'null');
+      return c && DIRECCION_GOOGLE.test(c.api) && /^[\w-]{40,}$/.test(c.llave) ? c : null;
+    } catch (e) { return null; }
+  }
+  function guardarConexion(c) { try { localStorage.setItem(CLAVE_CONEXION, JSON.stringify({ api: c.api, llave: c.llave, desde: Date.now() })); } catch (e) {} }
+  function olvidarConexion() { try { localStorage.removeItem(CLAVE_CONEXION); } catch (e) {} }
 
   /* Tus opciones de «Dónde» de siempre: las de fábrica, cambiadas por lo último que elegiste a mano */
   function opcionesBase() {
@@ -854,14 +1297,57 @@
   estado.opciones = opcionesBase();
   var tiktokConectado = function () { return !!(estado.ajustes && estado.ajustes.tiktokConectado); };
 
-  /* ── Hablar con tu Google ── */
+  /* ── Hablar con tu Google ──
+     En la pantalla de Google, directamente. En la app, con un mensaje sellado con su llave a la
+     dirección del robot (doPost), que contesta sellado igual. */
   function servidor(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
+    if (EN_APP) return pedirApp(fn, args);
     return new Promise(function (ok, mal) {
       var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) {
         mal(new Error(String((e && e.message) || e).replace(/^Exception:\s*/, '').replace(/^Error:\s*/, '')));
       });
       r[fn].apply(r, args);
+    });
+  }
+
+  function nonce() { var b = new Uint8Array(18); crypto.getRandomValues(b); return VBSELLO.b64url(b); }
+  function fallo(texto, motivo) { var e = new Error(texto); e.motivo = motivo; return e; }
+  var COMPRIME = typeof DecompressionStream === 'function';
+  function descomprimir(bytes) {
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse);
+  }
+  /** Una petición sellada a tu Google con la conexión `c`. Si falla, el error dice por qué (`motivo`). */
+  function pedirCon(c, fn, args) {
+    return VBSELLO.sellar(c.llave, { fn: fn, args: args || [], t: Date.now(), n: nonce(), z: COMPRIME ? 1 : 0 })
+      .then(function (s) {
+        // texto plano: así el navegador no pregunta antes a Google (que no sabría contestar)
+        return fetch(c.api, { method: 'POST', body: JSON.stringify({ a: s }), cache: 'no-store', credentials: 'omit' })
+          .catch(function () { throw fallo('Sin conexión con tu Google: mira que tengas internet.', 'red'); });
+      })
+      .then(function (r) {
+        if (!r.ok) throw fallo('Tu Google no contesta (error ' + r.status + '). Prueba en un momento.', 'red');
+        return r.json().catch(function () { throw fallo('Tu Google ha contestado algo raro: ¿la dirección del robot es la buena?', 'raro'); });
+      })
+      .then(function (j) {
+        if (j && j.motivo === 'llave') throw fallo('Esta app se ha desconectado de tu Google: vuelve a escanear el código.', 'llave');
+        if (j && j.motivo === 'ocupado') {
+          throw fallo(j.hecho ? 'Tu Google ha tardado en contestar, pero puede que ya esté hecho: mira «Mis vídeos» antes de repetirlo.'
+            : 'Tu Google está ocupado: prueba en un momento.', 'red');
+        }
+        if (j && j.s && !j.a) throw fallo('Tu Google tiene un VideoBot antiguo: vuelve a pegar Codigo.gs y haz «Nueva versión» (mira la guía).', 'antiguo');
+        if (!j || typeof j.a !== 'string') throw fallo('Tu Google ha contestado algo raro.', 'raro');
+        return j.z ? VBSELLO.abrirBytes(c.llave, j.a).then(descomprimir) : VBSELLO.abrir(c.llave, j.a);
+      })
+      .then(function (r) { if (!r.ok) throw fallo(r.error || 'Algo ha fallado.'); return r.datos; });
+  }
+  function pedirApp(fn, args) {
+    var c = conexion();
+    if (!c) { if (!conectando()) verConectar(); return Promise.reject(fallo('Conecta primero la app con tu Google.', 'llave')); }
+    return pedirCon(c, fn, args).catch(function (e) {
+      // la conexión no se borra: se queda hasta que llegue un código nuevo que funcione
+      if (e.motivo === 'llave' && !conectando()) verConectar(e.message);
+      throw e;
     });
   }
 
@@ -889,6 +1375,8 @@
 
   /* ── Pestañas ── */
   function ver(v) {
+    $('v-conectar').hidden = true;
+    document.querySelector('nav').hidden = false;
     estado.vista = v;
     ['nuevo', 'lista', 'ajustes'].forEach(function (x) {
       $('v-' + x).hidden = x !== v;
@@ -897,6 +1385,20 @@
     if (v === 'lista') pintarLista();
     programarConsulta();
     window.scrollTo(0, 0);
+  }
+  function conectando() { return !$('v-conectar').hidden; }
+  function verConectar(msj) {
+    clearTimeout(estado.temporizador);
+    ['nuevo', 'lista', 'ajustes'].forEach(function (x) { $('v-' + x).hidden = true; });
+    document.querySelector('nav').hidden = true;
+    $('cargando').hidden = true;
+    $('conectar-msg').hidden = !msj;
+    $('conectar-msg').textContent = msj || '';
+    // la app del iPhone no ve lo que se abre en Safari: ahí el código se copia y se pega
+    var iphoneApp = esIphone && standalone();
+    $('conectar-normal').hidden = iphoneApp;
+    $('conectar-iphone').hidden = !iphoneApp;
+    $('v-conectar').hidden = false;
   }
   $('t-nuevo').onclick = function () { ver('nuevo'); };
   $('t-lista').onclick = function () { ver('lista'); refrescar(); };
@@ -1254,10 +1756,10 @@
     var hay = activos().length;
     $('insignia').hidden = !hay;
     $('insignia').textContent = hay;
-    if (!hay || document.hidden) return;
+    if (!hay || document.hidden || conectando()) return;   // en «Conecta la app» no se pregunta nada
     estado.temporizador = setTimeout(refrescar, estado.vista === 'lista' ? 4000 : 15000);
   }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refrescar(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !conectando() && estado.arrancado) refrescar(); });
 
   function el(tag, clase, texto) {
     var e = document.createElement(tag);
@@ -1366,6 +1868,15 @@
   /* ── Ajustes ── */
   function pintarAjustes() {
     var a = estado.ajustes || {};
+    // la app del móvil: en tu Google, el código para conectarla; en la app, «Esta app»
+    $('p-app').hidden = !EN_GOOGLE;
+    $('ver-qr').hidden = !a.app;
+    $('app-nueva').hidden = !a.app;
+    $('app-falta').hidden = !!a.app;
+    if (!a.app) $('qr-caja').hidden = true;
+    else if (!$('qr-caja').hidden) pintarQr(a.app);
+    $('p-esta-app').hidden = !EN_APP;
+    $('p-llave').hidden = EN_APP;   // la llave del robot solo se ve en tu pantalla de Google
     $('llave').textContent = a.llave || '…';
     $('a-api').value = a.api || '';
     $('a-repo').value = a.repo || '';
@@ -1381,6 +1892,27 @@
     pintarElegido();
     pintarDestinos();
   }
+  function pintarQr(app) {
+    $('qr').innerHTML = VBQR.svg(app.enlace);
+    $('app-enlace').href = app.enlace;
+    $('qr-caja').hidden = false;
+  }
+  $('ver-qr').onclick = function () {
+    var a = estado.ajustes || {};
+    if (!a.app) return;
+    if ($('qr-caja').hidden) { pintarQr(a.app); this.textContent = 'Ocultar el código'; }
+    else { $('qr-caja').hidden = true; $('qr').textContent = ''; this.textContent = 'Mostrar el código'; }
+  };
+  $('app-nueva').onclick = function () {
+    if (!confirm('¿Desconectar la app de todos los móviles? En el tuyo tendrás que volver a escanear el código.')) return;
+    var b = this;
+    b.disabled = true;
+    servidor('nuevaLlaveApp').then(function (a) {
+      estado.ajustes = a;
+      pintarAjustes();
+      aviso('🔄 Hecho. Escanea el código nuevo con tu móvil.', 6000);
+    }, function (e) { aviso('⚠️ ' + e.message, 6000); }).then(function () { b.disabled = false; });
+  };
   $('copiar-llave').onclick = function () { if (estado.ajustes && estado.ajustes.llave) copiar(estado.ajustes.llave); };
   $('copiar-redir').onclick = function () { if (estado.ajustes && estado.ajustes.api) copiar(estado.ajustes.api); else aviso('Primero pega la dirección del robot y guarda.'); };
   $('comprobar').onclick = function () { comprobar(servidor('comprobar')); };
@@ -1442,15 +1974,137 @@
     return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + h;
   }
 
-  /* ── Arranque ── */
-  if (!window.google || !google.script || !google.script.run) {
-    $('cargando').hidden = true;
-    $('fuera').hidden = false;
-    return;
+  /* ── La app del móvil: conectarla con tu Google e instalarla ── */
+  var instalar = { evento: null, conCodigo: false, traida: null };
+  function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  var esIphone = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function pintarInstalar() {
+    var no = false;
+    try { no = localStorage.getItem('vb_instalar_no') === '1' || localStorage.getItem('vb_instalada') === '1'; } catch (e) {}
+    // en Safari del iPhone, si vienes de escanear el código, sí: la app necesita «Copiar el código»
+    if (esIphone && instalar.conCodigo) no = false;
+    var verla = EN_APP && !standalone() && !no && !!conexion();
+    $('instalar').hidden = !verla;
+    if (!verla) return;
+    $('instalar-android').hidden = !instalar.evento;
+    $('instalar-iphone').hidden = !esIphone || !!instalar.evento;
+    $('instalar-otro').hidden = esIphone || !!instalar.evento;
   }
-  leerIndicaciones();
-  pintarElegido();
-  servidor('inicio').then(function (r) {
+  /** Conecta con un código. Solo lo guarda si tu Google lo acepta: si no, sigue la conexión de antes. */
+  function conectarCon(texto) {
+    var c = leerCodigo(texto);
+    if (!c) { aviso('⚠️ Ese código no está completo: cópialo otra vez.', 6000); return false; }
+    var antes = conexion();
+    $('codigo').value = '';
+    if (antes && antes.api === c.api && antes.llave === c.llave) { arrancar(); return true; }
+    if (antes && antes.api !== c.api &&
+        !confirm('Este código es de otro Google, no del que usa ahora la app. ¿Conectarla a ese?\n\nSi no sabes de dónde ha salido, toca «Cancelar».')) {
+      arrancar();
+      return true;
+    }
+    estado.arrancando = true;
+    mostrarCargando('Conectando con tu Google…');
+    pedirCon(c, 'inicio').then(function (r) {
+      guardarConexion(c);
+      aviso('✅ Conectada a tu Google');
+      arrancar(r);
+    }, function (e) {
+      estado.arrancando = false;
+      if (antes) {
+        // la conexión de antes sigue valiendo: no hay nada que hacer
+        arrancar();
+        aviso('⚠️ ' + (e.motivo === 'llave' ? 'Ese código es antiguo: la app sigue conectada como antes.' : e.message), 8000);
+      } else if (e.motivo === 'llave') {
+        verConectar('Ese código ya no vale: en tu Google, ⚙️ → «Mostrar el código» y escanea el nuevo.');
+      } else if (e.motivo === 'red') {
+        // sin internet, por ejemplo: el código se queda en el recuadro para tocar «Conectar» luego
+        verConectar(e.message.replace(/\.$/, '') + ' y toca «Conectar».');
+        $('codigo').value = codigoDe(c);
+      } else {
+        verConectar(e.message);
+      }
+    });
+    return true;
+  }
+  /** El código QR trae la conexión tras «#»: se lee y se borra de la dirección. */
+  function codigoDeLaDireccion() {
+    if (!/^#c=/.test(location.hash)) return null;
+    var h = location.hash;
+    instalar.conCodigo = true;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    return h;
+  }
+  if (EN_APP) {
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); instalar.evento = e; pintarInstalar(); });
+    window.addEventListener('appinstalled', function () {
+      instalar.evento = null;
+      try { localStorage.setItem('vb_instalada', '1'); } catch (e) {}
+      pintarInstalar();
+      aviso('✅ Instalada: ya la tienes con tus apps', 6000);
+    });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+    instalar.traida = codigoDeLaDireccion();
+    // un código que llega con la app ya abierta (en la misma ventana: solo cambia lo de tras «#»)
+    window.addEventListener('hashchange', function () {
+      var h = codigoDeLaDireccion();
+      if (!h) return;
+      if (leerCodigo(h)) conectarCon(h);
+      else aviso('⚠️ Ese enlace no está completo: vuelve a escanear el código.', 6000);
+    });
+  }
+  $('instalar-ya').onclick = function () {
+    var e = instalar.evento;
+    if (!e) return;
+    e.prompt();
+    (e.userChoice || Promise.resolve()).then(function () { instalar.evento = null; pintarInstalar(); });
+  };
+  $('instalar-no').onclick = function () {
+    try { localStorage.setItem('vb_instalar_no', '1'); } catch (e) {}
+    instalar.conCodigo = false;
+    pintarInstalar();
+  };
+  $('copiar-codigo').onclick = $('copiar-codigo-2').onclick = function () { var c = conexion(); if (c) copiar(codigoDe(c)); };
+  $('desconectar').onclick = function () {
+    if (!confirm('¿Desconectar este móvil? Para volver a usar la app tendrás que escanear el código otra vez.')) return;
+    olvidarConexion();
+    verConectar();
+  };
+  $('pegar-codigo').onclick = function () {
+    var leer = navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error('no'));
+    leer.then(function (t) { if (!conectarCon(t)) $('codigo').focus(); }, function () {
+      $('codigo').focus();
+      aviso('Deja el dedo pulsado en el recuadro y elige «Pegar».', 6000);
+    });
+  };
+  $('usar-codigo').onclick = function () { conectarCon($('codigo').value); };
+  $('codigo').addEventListener('input', function () { if (leerCodigo(this.value)) conectarCon(this.value); });
+
+  /* ── Arranque ── */
+  function mostrarCargando(texto) {
+    $('v-conectar').hidden = true;
+    $('cargando').hidden = false;
+    $('cargando-texto').textContent = texto || 'Cargando…';
+    $('reintentar-inicio').hidden = true;
+  }
+  /** Carga tus ajustes y tus vídeos (o usa los que ya han llegado al conectar) y enseña la pantalla. */
+  function arrancar(yaTengo) {
+    estado.arrancando = true;
+    estado.arrancado = false;
+    clearTimeout(estado.temporizador);
+    mostrarCargando();
+    leerIndicaciones();
+    pintarElegido();
+    pintarInstalar();
+    (yaTengo ? Promise.resolve(yaTengo) : servidor('inicio')).then(arrancado, function (e) {
+      estado.arrancando = false;
+      if (conectando()) return;   // la app se ha desconectado: ya se ve cómo conectarla
+      $('cargando-texto').textContent = '⚠️ ' + e.message;
+      $('reintentar-inicio').hidden = false;
+    });
+  }
+  function arrancado(r) {
+    estado.arrancando = false;
+    estado.arrancado = true;
     $('cargando').hidden = true;
     estado.ajustes = r.ajustes;
     estado.trabajos = r.trabajos || [];
@@ -1459,10 +2113,31 @@
     pintarAjustes();
     pintarPlan();
     if (!r.ajustes.listo) ver('ajustes');
+    // en Safari del iPhone, recién escaneado: en «Nuevo» está «Copiar el código» para la app
+    else if (EN_APP && esIphone && instalar.conCodigo && !standalone()) ver('nuevo');
     else ver(activos().length ? 'lista' : 'nuevo');
-  }, function (e) {
-    $('cargando').textContent = '⚠️ ' + e.message;
-  });
+  }
+  $('reintentar-inicio').onclick = function () { arrancar(); };
+  // si ha arrancado sin internet, lo vuelve a probar sola al volver la conexión o al volver a la app
+  function reintentarSiHaceFalta() {
+    if ((EN_GOOGLE || EN_APP) && !estado.arrancado && !estado.arrancando && !conectando() && !document.hidden) arrancar();
+  }
+  window.addEventListener('online', reintentarSiHaceFalta);
+  document.addEventListener('visibilitychange', reintentarSiHaceFalta);
+
+  if (!EN_GOOGLE && !EN_APP) {
+    $('cargando').hidden = true;
+    $('fuera').hidden = false;
+    return;
+  }
+  if (EN_APP && instalar.traida) {
+    if (leerCodigo(instalar.traida)) conectarCon(instalar.traida);
+    else if (conexion()) { arrancar(); aviso('⚠️ Ese enlace no está completo: vuelve a escanear el código.', 6000); }
+    else verConectar('Ese enlace no está completo: vuelve a escanear el código.');
+    return;
+  }
+  if (EN_APP && !conexion()) { verConectar(); return; }
+  arrancar();
 })();
 </script>
 </body>

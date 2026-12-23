@@ -4,12 +4,15 @@ Herramienta personal (aparte de Quico, solo en español): un vídeo en bruto + i
 escritas → edición automática (por defecto en «formato museo») → YouTube (privado por
 defecto), Instagram (publicar o dejar preparado) y TikTok (borrador en su bandeja o
 preparado). También trae reels de su Instagram para llevarlos tal cual a YouTube y TikTok.
-Montaje paso a paso para la dueña: [GUIA.md](GUIA.md).
+Se usa desde una app instalable (`app/`, servida por Netlify) o desde la pantalla de su
+Google. Montaje paso a paso para la dueña: [GUIA.md](GUIA.md).
 
 ## Cómo funciona
 
 ```
-Móvil ── App.html (Apps Script, «Solo yo») ──► Drive VideoBot/Originales  (subida por trozos)
+App del móvil (app/, Netlify) ── doPost sellado con VIDEOBOT_APP ──┐
+Móvil/PC ── App.html (Apps Script, «Solo yo») ─────────────────────┤
+                    ├──► Drive VideoBot/Originales  (subida por trozos)
                     │ enviar(): trabajo en PropertiesService
                     └──► GitHub API: workflow_dispatch {trabajo, sello}
                                          │
@@ -28,8 +31,14 @@ GitHub Actions (.github/workflows/videobot.yml) ── worker/run.js
 ```
 
 - `shared/indicaciones.js` — español → plan (`parseIndicaciones`, `normalizarPlan`,
-  `describirPlan`, `textoPost`). Lo usan el móvil y el robot. Tras cambiarlo:
-  `node videobot/scripts/montar.js` (lo copia dentro de `App.html`).
+  `describirPlan`, `textoPost`). Lo usan el móvil y el robot.
+- `shared/sello-web.js` (el sello con WebCrypto, para la app) y `shared/qr.js` (código QR
+  hecho a mano: la llave no sale a ningún servicio).
+- Tras cambiar algo de `shared/` o `App.html`: `node videobot/scripts/montar.js` (copia
+  `shared/` dentro de `App.html` y genera `app/index.html`).
+- `app/` — la app instalable (PWA): `index.html` (generado: no se edita), `manifest.webmanifest`,
+  `sw.js` (red primero; sin conexión, la copia; nunca guarda lo que va a Google) e iconos.
+  Netlify la publica desde `main` en `/videobot/app/`.
 - `apps-script/` — `Codigo.gs` (pantalla, trabajos, API del robot, tarea diaria),
   `App.html` (pantalla), `appsscript.json` (permisos y servicios). Se copian a mano.
 - `worker/` — `run.js` (pasos), `museo.py` (dibujos y música del formato museo) y `lib/`
@@ -40,6 +49,35 @@ GitHub Actions (.github/workflows/videobot.yml) ── worker/run.js
   personales, así que se usa la subida a la bandeja (`video.upload`, sandbox con ella como
   usuaria de prueba). OAuth con `state` de un solo uso; la vuelta llega al 2.º despliegue
   (`doGet`). Máximo 5 borradores pendientes en 24 h.
+
+## La app del móvil
+
+- Es la misma pantalla (`App.html`) con `window.VB_APP = true`: en vez de `google.script.run`,
+  cada llamada es un `POST` de texto plano (sin pregunta CORS previa, sin cookies) al 2.º
+  despliegue con `{a: sello}`; Google contesta con una redirección a `googleusercontent` con
+  `Access-Control-Allow-Origin: *`, y la respuesta también va sellada.
+- Llave propia, `VIDEOBOT_APP` (no la del robot, y nunca en GitHub): mensaje
+  `{fn, args, t, n}` con hora (±10 min) y un número de un solo uso (`CacheService`, 30 min).
+  Solo las funciones de `funcionesApp_()`; dentro, `soyYo_()` vale «sí» mientras dura esa
+  petición. La app nunca recibe la llave del robot ni su propio código (`resumenAjustes_()`
+  los quita), así que `nuevaLlaveApp()` (solo desde la pantalla de Google) la deja fuera del
+  todo.
+- Respuestas: `{a}` sellada; con `z: 1` en el mensaje (si el navegador tiene
+  `DecompressionStream`), comprimida con gzip antes de sellar (`{a, z: 1}`): la lista entera
+  cada pocos segundos pesa mucho menos. `{motivo: 'llave'}` (sin sellar) solo si no hay
+  llave o el sello no cuadra; si Google falla un momento, `{motivo: 'ocupado'}` (con
+  `hecho: true` si lo pedido ya se hizo y solo falló la respuesta: la app dice que mire «Mis
+  vídeos» antes de repetirlo).
+- La app no borra su conexión por un «llave»: enseña «Conecta la app» y la conserva hasta
+  que llega un código nuevo que tu Google acepta (lo prueba con `inicio` antes de
+  guardarlo; si falla por falta de red, lo deja en el recuadro para «Conectar» luego). Si el
+  código es de otra dirección, pregunta antes de cambiar. También atiende un código que llega
+  con la app ya abierta (`hashchange`).
+- Conexión: `v1.<despliegue>.<llave>` (o `v2.<dirección en base64url>.<llave>` para
+  direcciones de Workspace), en el enlace `…/videobot/app/#c=<código>` del QR de ⚙️. El
+  fragmento no llega a ningún servidor y la app lo borra de la dirección nada más leerlo;
+  queda en `localStorage` (`vb_conexion_v1`). En iPhone, la app de la pantalla de inicio no
+  comparte almacenamiento con Safari: «Copiar el código» → «Pegar el código».
 
 ## Seguridad
 
@@ -72,6 +110,12 @@ GitHub Actions (.github/workflows/videobot.yml) ── worker/run.js
 - `robot` — el robot entero contra un Google, un Instagram y un TikTok de mentira (necesita
   FFmpeg; el museo, también Pillow y NumPy).
 - `pantalla` — `App.html` en Chromium tamaño móvil (necesita Playwright).
+- `app-canal` — la puerta de la app en `Codigo.gs`: sello, funciones permitidas, repeticiones,
+  hora y cambio de llave.
+- `app` — la app (`app/`) en Chromium contra un Google simulado que contesta con
+  redirección y CORS como el de verdad: conectar, instalar, enviar, sin conexión, iPhone.
+- `qr` — el código QR, leído con un lector independiente escrito en la prueba y comparado con
+  dos códigos de referencia de otro generador.
 
 Variables para pruebas: `VB_BASE_GOOGLE`, `VB_BASE_IG`, `VB_BASE_TIKTOK`, `VB_EXPONER=local`,
 `VB_IG_ESPERA`, `VB_TT_ESPERA`, `VB_TRANSCRIPCION=archivo.json` (palabras inventadas en vez

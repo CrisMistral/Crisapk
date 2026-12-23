@@ -8,7 +8,10 @@
    Ajustes guardados en «Propiedades del script»: VIDEOBOT_KEY, GITHUB_TOKEN, GITHUB_REPO,
    INSTAGRAM_TOKEN, API_URL, TIKTOK_* y las carpetas de Drive. Nunca en el código.
    4. TikTok: «Conectar TikTok» abre el permiso oficial de TikTok, que vuelve a la dirección
-      del robot (doGet con ?code=…&state=…) y aquí se guarda la llave. */
+      del robot (doGet con ?code=…&state=…) y aquí se guarda la llave.
+   5. La app del móvil (videobot/app/) también llama a doPost, con SU llave (VIDEOBOT_APP, que
+      solo está aquí y en tu móvil, nunca en GitHub). Solo puede pedir lo mismo que la pantalla
+      (inicio, enviar, estado…), nunca lo del robot. Cada mensaje vale una vez y 10 minutos. */
 
 var VB = {
   REPO: 'CrisMistral/Crisapk',
@@ -18,6 +21,7 @@ var VB = {
   TT: 'https://open.tiktokapis.com',
   TT_PERMISO: 'https://www.tiktok.com/v2/auth/authorize/',
   TT_ALCANCE: 'user.info.basic,video.upload',
+  APP_URL: 'https://fantastic-arithmetic-ef000d.netlify.app/videobot/app/',
   MAX_TRABAJOS: 30,
   DIAS_ORIGINAL: 7,
   VENTANA_MS: 10 * 60 * 1000,      // un mensaje del robot vale 10 minutos
@@ -36,7 +40,11 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
+/** Solo es verdad dentro de una petición de la app con su llave buena (ver atenderApp_). */
+var DESDE_APP_ = false;
+
 function soyYo_() {
+  if (DESDE_APP_) return true;
   try {
     var a = Session.getActiveUser().getEmail();
     return !!a && a === Session.getEffectiveUser().getEmail();
@@ -384,12 +392,86 @@ function tareaDiaria() {
   });
 }
 
+/* ══════════ La app del móvil (videobot/app/) ══════════ */
+
+/** Lo que la app puede pedir: lo mismo que la pantalla. Nada del robot, ni cambiar su llave. */
+function funcionesApp_() {
+  return {
+    inicio: inicio, permisoSubida: permisoSubida, enviar: enviar, estado: estado, reintentar: reintentar,
+    quitar: quitar, guardarAjustes: guardarAjustes, enlaceTiktok: enlaceTiktok, reelsInstagram: reelsInstagram,
+    comprobar: comprobar
+  };
+}
+
+/** Un mensaje de la app: { fn, args, t, n, z } sellado con VIDEOBOT_APP. La respuesta va sellada
+    igual (y comprimida si la app sabe descomprimir: z). */
+function atenderApp_(sello) {
+  var k, m;
+  try { k = claves_('VIDEOBOT_APP'); m = abrirCon_(sello, k); } catch (e) {
+    // «llave» (la app pedirá el código otra vez) solo si de verdad no vale: no hay llave o el sello
+    // no cuadra. Si Google falla un momento, la app solo tiene que probar otra vez.
+    var porLlave = /^(Falta la llave|Sello no válido|Mensaje sellado roto)/.test(String((e && e.message) || e));
+    return { ok: false, motivo: porLlave ? 'llave' : 'ocupado' };
+  }
+  var r;
+  try {
+    if (!m || !(Math.abs(Date.now() - Number(m.t)) <= VB.VENTANA_MS)) throw new Error('La hora de tu móvil no coincide con la de Google: ponla en automática y vuelve a probar.');
+    var n = String(m.n || '');
+    if (!/^[\w-]{16,64}$/.test(n)) throw new Error('Mensaje no válido');
+    var cache = CacheService.getScriptCache();
+    if (cache.get('app_' + n)) throw new Error('Ese mensaje ya había llegado');
+    cache.put('app_' + n, '1', 1800);
+    var funciones = funcionesApp_();
+    if (!Object.prototype.hasOwnProperty.call(funciones, m.fn)) {
+      // una app más nueva que este Codigo.gs (la app se actualiza sola; Codigo.gs se pega a mano)
+      var existe = /^[a-z][A-Za-z]*$/.test(String(m.fn)) && typeof globalThis[m.fn] === 'function';
+      throw new Error(existe ? 'Eso solo se puede hacer desde tu pantalla de Google.'
+        : 'Tu Google tiene un VideoBot antiguo: vuelve a pegar Codigo.gs y haz «Nueva versión» (mira la guía).');
+    }
+    DESDE_APP_ = true;
+    r = { ok: true, datos: funciones[m.fn].apply(null, Array.isArray(m.args) ? m.args.slice(0, 3) : []) };
+  } catch (err) {
+    r = { ok: false, error: String((err && err.message) || err).replace(/^Exception:\s*/, '') };
+  } finally {
+    DESDE_APP_ = false;
+  }
+  try {
+    if (m && m.z) return { a: sellarCon_(Utilities.gzip(Utilities.newBlob(JSON.stringify(r))).getBytes(), k), z: 1 };
+    return { a: sellarCon_(bytes_(JSON.stringify(r)), k) };
+  } catch (e2) {
+    // lo pedido ya está hecho (p. ej. el vídeo enviado): que la app no lo repita a ciegas
+    return { ok: false, motivo: 'ocupado', hecho: !!(r && r.ok) };
+  }
+}
+
+/** El código para conectar la app: «v1.<despliegue>.<llave>» (o «v2.<dirección>.<llave>» si tu
+    cuenta es de empresa) y el enlace que lo lleva tras «#» (lo de después de «#» no sale del móvil). */
+function conexionApp_() {
+  var p = PropertiesService.getScriptProperties();
+  var api = p.getProperty('API_URL'), llave = p.getProperty('VIDEOBOT_APP');
+  if (!api || !llave) return null;
+  var m = api.match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/);
+  var codigo = (m ? 'v1.' + m[1] : 'v2.' + b64_(bytes_(api))) + '.' + llave;
+  return { codigo: codigo, enlace: VB.APP_URL + '#c=' + codigo };
+}
+
+/** Desconecta la app de todos los móviles (llave nueva). Solo desde tu pantalla de Google. */
+function nuevaLlaveApp() {
+  soloYo_();
+  if (DESDE_APP_) throw new Error('Esto se hace desde tu pantalla de Google.');
+  PropertiesService.getScriptProperties().setProperty('VIDEOBOT_APP', nuevaLlave_());
+  return resumenAjustes_();
+}
+
 /* ══════════ El robot (GitHub) ══════════ */
 
 function doPost(e) {
+  var cuerpo = jsonSeguro_((e && e.postData && e.postData.contents) || '{}', {});
+  if (cuerpo && typeof cuerpo.a === 'string') {
+    return ContentService.createTextOutput(JSON.stringify(atenderApp_(cuerpo.a))).setMimeType(ContentService.MimeType.JSON);
+  }
   var r;
   try {
-    var cuerpo = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var m = abrir_(cuerpo.s);
     if (!m || !(Math.abs(Date.now() - Number(m.t)) <= VB.VENTANA_MS)) throw new Error('Mensaje caducado: ¿la hora del robot está mal?');
     r = { ok: true, datos: atender_(m) };
@@ -571,11 +653,14 @@ function config_() {
 function resumenAjustes_() {
   var c = config_();
   return {
-    llave: c.llave, repo: c.repo, api: c.api,
+    // a la app no le hace falta (y con ella podría hablar con tu Google como si fuera el robot,
+    // aunque la desconectes): la llave y el código para conectar solo se ven en la pantalla de Google
+    llave: DESDE_APP_ ? null : c.llave, repo: c.repo, api: c.api,
     hayGithub: !!c.github, hayInstagram: !!c.instagram,
     avisoInstagram: c.avisoInstagram,
     hayTiktokApp: !!(c.ttClave && c.ttSecreto), tiktokConectado: !!c.ttToken, avisoTiktok: c.avisoTiktok,
-    listo: !!(c.github && c.api && c.llave)
+    listo: !!(c.github && c.api && c.llave),
+    app: DESDE_APP_ ? null : conexionApp_()
   };
 }
 
@@ -583,6 +668,7 @@ function resumenAjustes_() {
 function preparar_() {
   var p = PropertiesService.getScriptProperties();
   if (!p.getProperty('VIDEOBOT_KEY')) p.setProperty('VIDEOBOT_KEY', nuevaLlave_());
+  if (!p.getProperty('VIDEOBOT_APP')) p.setProperty('VIDEOBOT_APP', nuevaLlave_());
   carpetas_(true);
   var hay = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'tareaDiaria'; });
   if (!hay) ScriptApp.newTrigger('tareaDiaria').timeBased().everyDays(1).atHour(4).create();
@@ -631,9 +717,10 @@ function deB64_(s) { s = String(s || '').trim(); while (s.length % 4) s += '='; 
 function u32_(i) {
   return [(i >>> 24) & 255, (i >>> 16) & 255, (i >>> 8) & 255, i & 255].map(function (x) { return x > 127 ? x - 256 : x; });
 }
-function claves_() {
-  var llave = PropertiesService.getScriptProperties().getProperty('VIDEOBOT_KEY');
-  if (!llave) throw new Error('Falta la llave VIDEOBOT_KEY');
+function claves_(nombre) {
+  nombre = nombre || 'VIDEOBOT_KEY';
+  var llave = PropertiesService.getScriptProperties().getProperty(nombre);
+  if (!llave) throw new Error('Falta la llave ' + nombre);
   var m = deB64_(llave);
   return { kc: hmac_(m, bytes_('videobot-cifrar')), kf: hmac_(m, bytes_('videobot-firmar')) };
 }
@@ -642,17 +729,17 @@ function flujo_(kc, nonce, n) {
   for (var i = 0; out.length < n; i++) Array.prototype.push.apply(out, hmac_(kc, nonce.concat(u32_(i))));
   return out.slice(0, n);
 }
-function sellar_(datos) {
-  var k = claves_();
+function sellar_(datos, nombre) { return sellarCon_(bytes_(JSON.stringify(datos)), claves_(nombre)); }
+function sellarCon_(claro, k) {
   var nonce = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + '|' + Date.now() + '|' + Math.random()).slice(0, 16);
-  var claro = bytes_(JSON.stringify(datos));
   var ks = flujo_(k.kc, nonce, claro.length);
   var c = claro.map(function (b, i) { return b ^ ks[i]; });
   return b64_(nonce.concat(c, hmac_(k.kf, nonce.concat(c))));
 }
-function abrir_(sello) {
-  var k = claves_();
-  var t = deB64_(sello);
+function abrir_(sello, nombre) { return abrirCon_(sello, claves_(nombre)); }
+function abrirCon_(sello, k) {
+  var t;
+  try { t = deB64_(sello); } catch (e) { throw new Error('Mensaje sellado roto'); }
   if (t.length < 48) throw new Error('Mensaje sellado roto');
   var nonce = t.slice(0, 16), c = t.slice(16, t.length - 32), firma = t.slice(t.length - 32);
   var bien = hmac_(k.kf, nonce.concat(c)), dif = 0;

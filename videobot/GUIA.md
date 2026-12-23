@@ -13,7 +13,8 @@ Y al revés: con **📲 Traer un vídeo de tu Instagram**, lo que ya tienes en I
 a YouTube y a TikTok tal cual.
 
 Es gratis. El ordenador solo hace falta **una vez**, para montarlo (unos 40 minutos).
-Después, todo desde el móvil.
+Después, todo desde el móvil, con **la app de VideoBot** (se instala sin tienda, con su
+icono, y se actualiza sola).
 
 > **Antes de empezar**
 > - Usa siempre **la misma cuenta de Google**: la de tu canal de YouTube.
@@ -100,8 +101,8 @@ porque solo la usas tú.
 8. Vuelve al editor: **Implementar** → **Nueva implementación** → **Aplicación web**.
    - Descripción: **robot**
    - Ejecutar como: **Yo**
-   - Quién tiene acceso: **Cualquier usuario** (así el robot puede avisar a tu Google
-     de cómo va; sin tu llave secreta nadie entiende nada)
+   - Quién tiene acceso: **Cualquier usuario** (así el robot y la app del móvil pueden
+     hablar con tu Google; sin sus llaves secretas nadie entiende nada)
    - **Implementar** → copia esta segunda dirección.
 9. En la pestaña de VideoBot (⚙️), pega:
    - **Dirección del robot** → la segunda dirección (la del paso 8).
@@ -117,17 +118,26 @@ porque solo la usas tú.
 11. Vuelve a VideoBot → **🔄 Comprobar**. Tienen que salir los 4 en ✅.
 12. Borra la nota con las llaves (menos la dirección de la PANTALLA).
 
-## Paso 6 · El botón en el móvil
+## Paso 6 · La app en tu móvil
 
-1. Mándate la dirección de la **PANTALLA** (por WhatsApp o por email) y ábrela en el móvil.
-2. Añádela a la pantalla de inicio:
-   - **Android (Chrome):** ⋮ → **Añadir a pantalla de inicio**.
-   - **iPhone (Safari):** compartir ⬆️ → **Añadir a pantalla de inicio**.
+1. En el ordenador, en VideoBot → ⚙️ → **📲 VideoBot en tu móvil** → **Mostrar el código**.
+2. En el móvil, abre la **cámara**, apunta al código y toca el enlace que sale.
+   Se abre VideoBot, ya conectado a tu Google.
+3. Instálala:
+   - **Android:** toca **📲 Instalar VideoBot** (si no sale: ⋮ → **Instalar aplicación**).
+   - **iPhone:** sigue los 3 pasos que salen arriba: **📋 Copiar el código** →
+     **Compartir** ⬆️ (o **⋯** → **Compartir**) → **Añadir a pantalla de inicio** → abre
+     VideoBot desde la pantalla de inicio → **📋 Pegar el código**.
+     (En iPhone, la app y Safari no comparten nada: por eso se copia y se pega.)
+4. Ya la tienes con su icono, como las demás apps.
+
+> El código es como una llave: no lo enseñes ni lo mandes a nadie. Si alguien lo ha visto:
+> ⚙️ → **🔄 Desconectar los móviles conectados**, y escanea el nuevo.
 
 ## Paso 7 · La primera prueba
 
 1. Graba un vídeo de unos 10 segundos hablando, con alguna pausa.
-2. Abre VideoBot → **➕ Nuevo** → **🎬 Elegir vídeo**.
+2. Abre la app **VideoBot** → **➕ Nuevo** → **🎬 Elegir vídeo**.
 3. Escribe: `quita los silencios y ponle subtítulos`.
 4. En **Dónde**: YouTube **🔒 Privado**; Instagram **📝 Lo publico yo**
    (así la prueba no sale en tu perfil).
@@ -166,8 +176,8 @@ sigue dejándotelo preparado. La conexión dura un año; VideoBot te avisa antes
 
 ## Cada día
 
-**Vídeo → qué quieres → Dónde → 🚀 Enviar.** Puedes cerrar la pantalla en cuanto termine
-de subir: el robot sigue solo. En **📋 Mis vídeos** ves cómo va y los enlaces al terminar.
+**Abre la app → vídeo → qué quieres → Dónde → 🚀 Enviar.** Puedes cerrar la app en cuanto
+termine de subir: el robot sigue solo. En **📋 Mis vídeos** ves cómo va y los enlaces al terminar.
 Suele tardar entre 3 y 10 minutos (con subtítulos, algo más).
 
 - **✏️ Otra versión:** el mismo vídeo con otras indicaciones, sin volver a subirlo
@@ -218,6 +228,13 @@ te lo dice. Los botones de **Dónde** mandan sobre lo escrito si los tocas despu
 | Ves | Qué hacer |
 |---|---|
 | «No se puede abrir el archivo en este momento» | El navegador tiene varias cuentas de Google. Ábrelo donde solo esté la tuya (o en incógnito, entrando con ella). |
+| La app: «Esta app se ha desconectado de tu Google» | Se cambió el código (⚙️ → Desconectar los móviles). Vuelve a escanearlo (paso 6). En iPhone, la app te dice cómo: escanear, «Copiar el código» en Safari y «Pegar el código» en la app. |
+| La app: «Ese código ya no vale» | Es un código antiguo. En tu Google: ⚙️ → **Mostrar el código**, y escanea el nuevo. |
+| La app: «Este código es de otro Google» | Si no sabes de dónde ha salido ese código, toca **Cancelar**. |
+| La app: «La hora de tu móvil no coincide con la de Google» | Ajustes del móvil → Fecha y hora → **automática**. |
+| La app: «Tu Google tiene un VideoBot antiguo» | Vuelve a pegar `Codigo.gs` y haz **Nueva versión** (abajo, «Cuando haya cambios»). |
+| La app: «Sin conexión con tu Google» | Mira que tengas internet (wifi o datos). |
+| Android: no sale «📲 Instalar VideoBot» | Ábrela en **Chrome** → ⋮ → **Instalar aplicación** (o **Añadir a pantalla de inicio**). |
 | «La llave de GitHub no vale o ha caducado» | Haz otra (paso 4) y pégala en ⚙️. |
 | Se queda en «Esperando al robot» más de 10 minutos, o «El robot no ha llegado a empezar» | Casi siempre es la llave secreta: en GitHub, `VIDEOBOT_KEY` tiene que ser la misma que la de ⚙️. Cópiala otra vez (paso 5.10) y **🔁 Reintentar**. |
 | «La llave de Instagram ha caducado» | Genera otra (paso 3.8) y pégala en ⚙️. |
@@ -241,7 +258,9 @@ te lo dice. Los botones de **Dónde** mandan sobre lo escrito si los tocas despu
   textos, enlaces ni llaves.
 - **Las llaves** de GitHub, Instagram y TikTok se guardan en tu Google, dentro de VideoBot.
   No están en el proyecto.
-- **La pantalla** solo la puedes abrir tú («Solo yo»).
+- **La pantalla** solo la puedes abrir tú («Solo yo»). **La app** solo funciona en los
+  móviles con tu código: guarda ese código y nada más (tus vídeos y tus datos siguen en
+  tu Google).
 
 ## Cuando haya cambios en VideoBot
 
@@ -249,3 +268,4 @@ te lo dice. Los botones de **Dónde** mandan sobre lo escrito si los tocas despu
 2. **Implementar** → **Gestionar implementaciones** → en **pantalla**: ✏️ → Versión:
    **Nueva versión** → **Implementar**. Lo mismo en **robot**.
    Las direcciones no cambian.
+3. La app del móvil se actualiza sola: no hay que hacer nada.

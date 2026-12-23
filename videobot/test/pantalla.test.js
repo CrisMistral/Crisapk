@@ -50,6 +50,7 @@ async function abrir(t, datos) {
       enlaceTiktok: () => 'https://www.tiktok.com/v2/auth/authorize/?client_key=clave-prueba&state=abc',
       comprobar: () => Object.assign({ ajustes: d.ajustes }, d.comprobar || {}),
       guardarAjustes: () => Object.assign({ ajustes: d.ajustes }, d.comprobar || {}),
+      nuevaLlaveApp: () => Object.assign({}, d.ajustes, { app: d.appNueva }),
     };
     const crear = (ok, mal) => new Proxy({}, {
       get: (_, k) => {
@@ -71,9 +72,10 @@ async function abrir(t, datos) {
 
 const AJUSTES = { listo: true, llave: 'LLAVE-PRUEBA', repo: 'alguien/repo', api: 'https://script.google.com/macros/s/x/exec', hayGithub: true, hayInstagram: true };
 
-test('App.html lleva la última versión del lector de indicaciones', () => {
-  const { html, nuevo } = montado();
-  assert.ok(html === nuevo, 'ejecuta: node videobot/scripts/montar.js');
+test('App.html y la app del móvil (app/index.html) llevan lo último de shared/', () => {
+  const m = montado();
+  assert.ok(m.html === m.nuevo, 'App.html: ejecuta node videobot/scripts/montar.js');
+  assert.ok(m.movil === m.movilAntes, 'app/index.html: ejecuta node videobot/scripts/montar.js');
 });
 
 test('la pantalla: de las indicaciones al vídeo enviado y terminado', { skip: !chromium && 'sin Playwright', timeout: 120000 }, async (t) => {
@@ -340,6 +342,38 @@ test('traer un vídeo de tu Instagram y llevarlo a YouTube y TikTok tal cual', {
   await page.click('text=Otra versión');
   await page.waitForSelector('#v-nuevo:not([hidden])');
   assert.match(await page.textContent('#e-nombre'), /📲/);
+  assert.deepEqual(errores, []);
+});
+
+test('en tu Google, ⚙️ enseña el código para la app del móvil (solo si lo pides)', { skip: !chromium && 'sin Playwright', timeout: 60000 }, async (t) => {
+  const codigo = (llave) => 'v1.AKfyc-prueba_123.' + llave;
+  const enlace = (llave) => 'https://fantastic-arithmetic-ef000d.netlify.app/videobot/app/#c=' + codigo(llave);
+  const LL1 = 'L'.repeat(43), LL2 = 'M'.repeat(43);
+  const { page, errores } = await abrir(t, {
+    ajustes: Object.assign({}, AJUSTES, { app: { codigo: codigo(LL1), enlace: enlace(LL1) } }),
+    appNueva: { codigo: codigo(LL2), enlace: enlace(LL2) },
+  });
+  await page.waitForSelector('#v-nuevo:not([hidden])');
+  assert.equal(await page.isVisible('#instalar'), false, 'en tu Google no se ofrece instalar');
+  await page.click('#t-ajustes');
+  assert.equal(await page.isVisible('#p-app'), true);
+  assert.equal(await page.isVisible('#p-esta-app'), false);
+  assert.equal(await page.isVisible('#qr-caja'), false, 'el código no se ve hasta que lo pides');
+  assert.equal(await page.isVisible('#app-nueva'), true, '«Desconectar los móviles» sin tener que enseñar el código');
+  assert.equal(await page.isVisible('#p-llave'), true, 'en tu Google sí se ve la llave del robot');
+  await page.click('#ver-qr');
+  await page.waitForSelector('#qr svg');
+  assert.equal(await page.getAttribute('#app-enlace', 'href'), enlace(LL1));
+  await captura(page, 'videobot-qr.png');
+  // desconectar los móviles: código nuevo en el momento
+  page.once('dialog', (dl) => dl.accept());
+  const antes = await page.innerHTML('#qr');
+  await page.click('#app-nueva');
+  await page.waitForFunction((e) => document.getElementById('app-enlace').getAttribute('href') === e, enlace(LL2));
+  assert.notEqual(await page.innerHTML('#qr'), antes);
+  await page.click('#ver-qr');
+  assert.equal(await page.isVisible('#qr-caja'), false);
+  assert.equal(await page.textContent('#qr'), '', 'al ocultarlo, se borra');
   assert.deepEqual(errores, []);
 });
 
