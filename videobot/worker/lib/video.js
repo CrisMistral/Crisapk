@@ -11,6 +11,9 @@ const { spawn } = require('child_process');
 
 const LIENZOS = { vertical: [1080, 1920], horizontal: [1920, 1080], cuadrado: [1080, 1080] };
 const MAX_BYTES = 280e6;
+// Los móviles comparten archivos de hasta 50 MiB (Chrome no deja más): para «📲 Llevar a
+// Instagram» se hace una copia ligera si el editado pasa de esto. (VB_COMPARTIR_BYTES: pruebas)
+const MAX_COMPARTIR = () => Number(process.env.VB_COMPARTIR_BYTES) || 45e6;
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const par = (x) => Math.max(2, 2 * Math.round(x / 2));
 
@@ -291,7 +294,26 @@ async function codificar({ entrada, entradas, salida, grafo, duracionSalida, alP
   return salida;
 }
 
+/** La copia ligera para compartir desde el móvil: el mismo vídeo con menos bits, para que
+    quepa en MAX_COMPARTIR (Instagram y TikTok lo vuelven a comprimir de todas formas). */
+async function aligerar({ entrada, salida, duracion }) {
+  const total = Math.floor((MAX_COMPARTIR() * 8 / 1000) / Math.max(1, duracion));   // kbit/s, todo junto
+  const kbps = Math.max(300, total - 96 - 64);     // 96 para el sonido y un poco para el contenedor
+  // los largos (más de ~3 min y medio) tocan a pocos bits: se ven mejor a 720p que a 1080p con cuadraditos
+  const lado = (x) => `'if(gt(min(iw,ih),720),trunc(${x}*720/min(iw,ih)/2)*2,${x})'`;
+  const escala = kbps < 1500 ? ['-vf', `scale=${lado('iw')}:${lado('ih')},setsar=1`] : [];
+  const r = await ejecutar('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-nostats', '-i', entrada,
+    '-map', '0:v:0', '-map', '0:a:0?', ...escala,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', kbps + 'k', '-bufsize', kbps + 'k',
+    '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', '60',
+    '-c:a', 'aac', '-b:a', '96k', '-ar', '48000', '-ac', '2',
+    '-map_metadata', '-1', '-map_chapters', '-1', '-movflags', '+faststart', salida]);
+  if (r.codigo !== 0) throw new Error('No he podido hacer la copia para compartir.');
+  return salida;
+}
+
 module.exports = {
   ejecutar, analizar, buscarSilencios, calcularTramos, tramosBase, limitarTramos, duracionTramos, geometria,
   construirGrafo, extraerVoz, codificar, argsCodificar, restar, atempos, LIENZOS, tonemapFiltro: tonemap, trims,
+  aligerar, MAX_COMPARTIR,
 };

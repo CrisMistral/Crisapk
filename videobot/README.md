@@ -2,8 +2,9 @@
 
 Herramienta personal (aparte de Quico, solo en español): un vídeo en bruto + indicaciones
 escritas → edición automática (por defecto en «formato museo») → YouTube (privado por
-defecto), Instagram (publicar o dejar preparado) y TikTok (borrador en su bandeja o
-preparado). También trae reels de su Instagram para llevarlos tal cual a YouTube y TikTok.
+defecto), Instagram (preparado para que lo publique ella o, si lo conecta, publicado) y
+TikTok (borrador en su bandeja o preparado). Con Instagram conectado, también trae sus reels
+para llevarlos tal cual a YouTube y TikTok.
 Se usa desde una app instalable (`app/`, servida por Netlify) o desde la pantalla de su
 Google. Montaje paso a paso para la dueña: [GUIA.md](GUIA.md).
 
@@ -78,6 +79,28 @@ GitHub Actions (.github/workflows/videobot.yml) ── worker/run.js
   fragmento no llega a ningún servidor y la app lo borra de la dirección nada más leerlo;
   queda en `localStorage` (`vb_conexion_v1`). En iPhone, la app de la pantalla de inicio no
   comparte almacenamiento con Safari: «Copiar el código» → «Pegar el código».
+
+## Instagram, opcional
+
+Instagram solo deja publicar (y leer los reels) con una cuenta profesional, así que es
+opcional: sin `INSTAGRAM_TOKEN`, todo funciona igual y Instagram va «preparado».
+- `enviar()` cambia `instagram.modo` a `'preparar'` si no hay llave (aunque el texto diga
+  «publícalo»), y el robot, sin llave, lo deja «preparado» sin error (vídeos de antes y
+  «Reintentar»). `comprobar()` lo da por bueno (`ok: null`, «no hace falta»). En la
+  pantalla, «Dónde» enseña «Te lo dejo listo» sin los botones de publicar, y no sale «Traer
+  un vídeo de tu Instagram».
+- **📲 Llevar a Instagram** (en «Mis vídeos», solo en la app y si `navigator.canShare`
+  acepta vídeos): el primer toque copia el texto y baja el vídeo de Drive (`permisoSubida`
+  da el permiso de su Google; `files/<id>?alt=media`, por partes y con avance, con la
+  pantalla encendida); el segundo abre el menú de compartir del móvil
+  (`navigator.share({files})`, que solo se abre justo al tocar). Un solo vídeo en memoria.
+  Si algo falla, queda «💾 Abrir en Drive».
+- Chrome no comparte archivos de más de 50 MiB: si el editado pasa de 45 MB y algo va
+  «preparado», el robot sube además una copia ligera (`V.aligerar`, «(para compartir)»,
+  `resultados.compartir`; los largos, a 720p). La app comparte esa copia, o el editado si es
+  pequeño (`info.mb`); si no hay ninguna, dice que es demasiado grande y queda Drive. La
+  copia va a la papelera a los 7 días (`tareaDiaria`) o al quitar el vídeo de la lista.
+- Para conectarlo algún día: «Paso extra · Instagram» en la guía.
 
 ## Seguridad
 

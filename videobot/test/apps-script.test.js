@@ -222,6 +222,35 @@ test('tarea diaria: el original va a la papelera a los 7 días de subirlo, y lo 
   assert.deepEqual(plano(s.gs.estado().map((j) => j.originalBorrado)), [true, true], '«Otra versión» desaparece en las dos');
 });
 
+test('la copia para compartir va a la papelera a los 7 días, o al quitar el vídeo (el editado se queda)', () => {
+  const s = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API }, red: () => ({ code: 204, body: '' }) });
+  s.gs.inicio();
+  const archivo = (id) => { s.archivos.set(id, { id, name: id + '.mp4', mimeType: 'video/mp4', size: '10', trashed: false }); return id; };
+  const tirado = (id) => s.archivos.get(id).trashed;
+  const terminado = (n, dias, estado) => {
+    const j = s.gs.enviar({ fileId: archivo('original' + n + '0000') });
+    const t = JSON.parse(s.props.get('T_' + j.id));
+    Object.assign(t, { estado, creado: Date.now() - dias * 864e5, actualizado: Date.now() - dias * 864e5, resultados: {
+      listo: { id: archivo('editado' + n + '00000') }, compartir: { id: archivo('ligera' + n + '000000'), mb: 40 }, instagram: { preparado: true },
+    } });
+    s.props.set('T_' + j.id, JSON.stringify(t));
+    return j.id;
+  };
+  terminado(1, 8, 'listo');
+  const reciente = terminado(2, 2, 'listo');
+  terminado(3, 8, 'error');
+  terminado(4, 8, 'en cola');       // otra vez en marcha: no se toca
+  s.gs.tareaDiaria();
+  assert.deepEqual([1, 2, 3, 4].map((n) => tirado('ligera' + n + '000000')), [true, false, true, false]);
+  // la app ya no la ofrece (enseña «Abrir en Drive»); lo demás sigue igual
+  const vistos = plano(s.gs.estado());
+  assert.deepEqual(vistos.map((j) => !!j.resultados.compartir).reverse(), [false, true, false, true]);
+  assert.ok(vistos.every((j) => j.resultados.listo.id && j.resultados.instagram.preparado));
+  s.gs.quitar(reciente);
+  assert.equal(tirado('ligera2000000'), true, 'al quitarlo de la lista, fuera');
+  assert.deepEqual([1, 2, 3, 4].map((n) => tirado('editado' + n + '00000')), [false, false, false, false], 'los editados no se tocan nunca');
+});
+
 test('guardar: si no cabe, se recorta lo que no se publica (nunca el texto del post)', () => {
   const s = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API }, red: () => ({ code: 204, body: '' }) });
   s.gs.inicio();
@@ -325,6 +354,31 @@ test('TikTok: el robot recibe la llave fresca (renovada si le queda poco) y comp
   assert.match(c.tiktok.texto, /Cuenta de prueba/);
   const sin = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API } });
   assert.equal(sin.gs.comprobar().tiktok.ok, null, 'sin TikTok no es un error');
+});
+
+test('Instagram es opcional: sin conectar no es un error y te lo deja listo para publicarlo tú', () => {
+  const plan = { titulo: 'Prueba', youtube: { activo: true, privacidad: 'private' }, instagram: { activo: true, modo: 'publicar' } };
+  const google = (propiedades) => {
+    const g = montar({ propiedades, red: () => ({ code: 204, body: '' }) });
+    g.gs.inicio();
+    g.archivos.set('video123456789', { id: 'video123456789', name: 'a.mp4', mimeType: 'video/mp4', size: '10', trashed: false });
+    return g;
+  };
+  const sin = google({ GITHUB_TOKEN: 't', API_URL: API });
+  const c = sin.gs.comprobar();
+  assert.equal(c.instagram.ok, null, 'sin Instagram no es un error');
+  assert.match(c.instagram.texto, /no hace falta/);
+  assert.equal(plano(sin.gs.inicio().ajustes).hayInstagram, false);
+  // aunque pidas «publicar»: sin conectar no se puede, así que se queda en «preparar»
+  sin.gs.enviar({ fileId: 'video123456789', plan: plano(plan) });   // (Google siempre recibe una copia)
+  assert.deepEqual(plano(sin.gs.estado()[0].plan.instagram), { activo: true, modo: 'preparar' });
+  // si no lo quieres en Instagram, sigue sin ir
+  sin.gs.enviar({ fileId: 'video123456789', plan: { instagram: { activo: false, modo: 'publicar' } } });
+  assert.deepEqual(plano(sin.gs.estado()[0].plan.instagram), { activo: false, modo: 'publicar' });
+  // con Instagram conectado, se publica como pides
+  const con = google({ GITHUB_TOKEN: 't', API_URL: API, INSTAGRAM_TOKEN: 'ig-prueba' });
+  con.gs.enviar({ fileId: 'video123456789', plan: plano(plan) });
+  assert.equal(con.gs.estado()[0].plan.instagram.modo, 'publicar');
 });
 
 test('TikTok: pegar la clave de otra app borra la conexión anterior', () => {

@@ -100,13 +100,17 @@ function enviar(d) {
     j.nombre = String(d.nombre || f.name || 'vídeo').slice(0, 120);
     j.tamano = Number(f.size) || 0;
   }
+  // Instagram es opcional: sin conectar no se puede publicar ahí, así que te lo deja listo
+  // (sin el «falta la llave» de un fallo). Lo publicas tú.
+  var ig = j.plan.instagram;
+  if (!cfg.instagram && ig && typeof ig === 'object' && ig.activo && ig.modo !== 'preparar') ig.modo = 'preparar';
   if (d.preferencias && typeof d.preferencias === 'object') guardarPreferencias_(d.preferencias);
   conCandado_(function () {
     guardar_(j);
     var ids = indice_();
     ids.unshift(j.id);
     var p = PropertiesService.getScriptProperties();
-    while (ids.length > VB.MAX_TRABAJOS) p.deleteProperty('T_' + ids.pop());
+    while (ids.length > VB.MAX_TRABAJOS) { var viejo = ids.pop(); tirarCopia_(leer_(viejo)); p.deleteProperty('T_' + viejo); }
     p.setProperty('TRABAJOS', JSON.stringify(ids));
   });
   lanzar_(j);
@@ -129,7 +133,8 @@ function reintentar(id) {
   return vista_(leer_(id));
 }
 
-/** Quita un trabajo de la lista y manda su vídeo original a la papelera de Drive. */
+/** Quita un trabajo de la lista y manda a la papelera de Drive su original y su copia para
+    compartir (el editado se queda). */
 function quitar(id) {
   soloYo_();
   conCandado_(function () {
@@ -137,6 +142,7 @@ function quitar(id) {
     // si otra versión usa el mismo original, se queda (si no, su «Otra versión» fallaría)
     var compartido = j && j.fileId && todos_().some(function (o) { return o.id !== id && o.fileId === j.fileId; });
     if (j && j.fileId && !j.originalBorrado && !compartido) { try { Drive.Files.update({ trashed: true }, j.fileId); } catch (e) {} }
+    tirarCopia_(j);
     var p = PropertiesService.getScriptProperties();
     p.deleteProperty('T_' + id);
     p.setProperty('TRABAJOS', JSON.stringify(indice_().filter(function (x) { return x !== id; })));
@@ -319,7 +325,8 @@ function comprobar() {
       : { ok: false, texto: explicarGithub_(g.getResponseCode(), g.getContentText()) };
   }
 
-  if (!cfg.instagram) r.instagram = { ok: false, texto: 'Falta la llave de Instagram.' };
+  // Instagram también es opcional: sin conectar, te deja los vídeos listos para publicarlos tú
+  if (!cfg.instagram) r.instagram = { ok: null, texto: 'Sin conectar (no hace falta): te dejaré los vídeos listos para publicarlos tú.' };
   else {
     var i = UrlFetchApp.fetch(VB.IG + '/me?fields=user_id,username&access_token=' + encodeURIComponent(cfg.instagram), { muteHttpExceptions: true });
     var ij = jsonSeguro_(i.getContentText());
@@ -356,7 +363,7 @@ function comprobar() {
 }
 
 /** Cada día (lo programa preparar_): renueva la llave de Instagram, avisa de trabajos parados
-    y manda a la papelera los vídeos originales de hace más de 7 días. */
+    y manda a la papelera los vídeos originales (y las copias para compartir) de hace más de 7 días. */
 function tareaDiaria() {
   var p = PropertiesService.getScriptProperties();
   var tok = p.getProperty('INSTAGRAM_TOKEN'), fecha = Number(p.getProperty('INSTAGRAM_FECHA')) || 0;
@@ -389,7 +396,22 @@ function tareaDiaria() {
       try { Drive.Files.update({ trashed: true }, f); } catch (e) {}
       ts.forEach(function (t) { t.originalBorrado = true; guardar_(t); });
     });
+    // y las copias para compartir, a los 7 días de hacerlas (el editado se queda)
+    todos_().forEach(function (t) {
+      if (t.estado !== 'listo' && t.estado !== 'error') return;
+      if (Date.now() - (t.actualizado || t.creado || 0) > VB.DIAS_ORIGINAL * 864e5 && tirarCopia_(t)) guardar_(t);
+    });
   });
+}
+
+/** La copia ligera «(para compartir)» solo sirve para «📲 Llevar a Instagram»: a la papelera.
+    (Sin ella, la app dice que es demasiado grande y enseña «Abrir en Drive».) */
+function tirarCopia_(j) {
+  var c = j && j.resultados && j.resultados.compartir;
+  if (!c || !c.id) return false;
+  try { Drive.Files.update({ trashed: true }, c.id); } catch (e) {}
+  delete j.resultados.compartir;
+  return true;
 }
 
 /* ══════════ La app del móvil (videobot/app/) ══════════ */
@@ -524,7 +546,8 @@ function atender_(m) {
       if (m.avisos) j.avisos = [].concat(m.avisos).slice(0, 6).map(function (x) { return String(x).slice(0, 300); });
       if (m.resultados && typeof m.resultados === 'object') {
         j.resultados = j.resultados || {};
-        Object.keys(m.resultados).slice(0, 8).forEach(function (k) { j.resultados[k] = soloTextos_(m.resultados[k]); });
+        // (info, listo, srt, portada, youtube, instagram, tiktok, compartir… y algo de margen)
+        Object.keys(m.resultados).slice(0, 10).forEach(function (k) { j.resultados[k] = soloTextos_(m.resultados[k]); });
       }
       j.actualizado = Date.now();
       guardar_(j);

@@ -54,7 +54,7 @@ function videoPrueba(dir, { ancho = 640, alto = 360, duracion = 6, silencio = [2
 }
 
 /** Monta los servicios de mentira, manda el trabajo desde «tu pantalla» y ejecuta el robot. */
-async function escenario({ dir, original, plan, reel, tiktok, transcripcion, driveLleno = 0, reintentar = false, llaveEnArchivo = false }) {
+async function escenario({ dir, original, plan, reel, tiktok, transcripcion, driveLleno = 0, reintentar = false, llaveEnArchivo = false, sinInstagram = false, env: envExtra = {} }) {
   // ── Google de mentira ──
   const g = { tokens: new Set(), sesiones: new Map(), subidos: [], cortes: 0, n: 0, miniatura: null, driveLleno };
   const gsrv = http.createServer(async (req, res) => {
@@ -188,6 +188,8 @@ async function escenario({ dir, original, plan, reel, tiktok, transcripcion, dri
   s.archivos.set('videoOriginal123', { id: 'videoOriginal123', name: 'clip.mp4', mimeType: 'video/mp4', size: String(fs.statSync(original).size), trashed: false });
   const j = reel ? s.gs.enviar({ instagram: reel, nombre: 'Reel', plan }) : s.gs.enviar({ fileId: 'videoOriginal123', nombre: 'clip.mp4', plan });
   assert.ok(orden && orden.trabajo === j.id);
+  // un vídeo mandado cuando había llave de Instagram (o de antes): ahora ya no la hay
+  if (sinInstagram) s.props.delete('INSTAGRAM_TOKEN');
 
   // ── El robot ──
   const correr = async () => {
@@ -196,6 +198,7 @@ async function escenario({ dir, original, plan, reel, tiktok, transcripcion, dri
       VB_BASE_GOOGLE: `http://127.0.0.1:${g.puerto}`, VB_BASE_IG: `http://127.0.0.1:${ig.puerto}`, VB_BASE_TIKTOK: `http://127.0.0.1:${tt.puerto}`,
       VB_EXPONER: 'local', VB_IG_ESPERA: '20', VB_TT_ESPERA: '20', VB_SIN_DESCARGAS: '1', GITHUB_ACTIONS: 'true',
     };
+    Object.assign(env, envExtra);
     if (llaveEnArchivo) {          // como en GitHub: la llave en un archivo, no en el entorno
       delete env.VIDEOBOT_KEY;
       env.VB_LLAVE_ARCHIVO = path.join(dir, 'vb-llave');
@@ -343,6 +346,67 @@ test('formato museo: marco, capítulos, cartelitas, música, volumen, miniatura 
   // Registros públicos: nada privado (ni lo que dices, ni capítulos, ni cartelitas)
   sinPrivado(visible, [TITULO, TEXTO, LLAVE, IG_TOKEN, TT_TOKEN, `127.0.0.1:${aPuerto}`, 'token-google-', 'palabrasecreta', 'Capítulo inventado', 'Segunda parte', 'Persona inventada', 'Obra de prueba']);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('sin Instagram conectado: te lo deja listo (sin error), con una copia ligera para compartir desde el móvil', { skip: !hayFfmpeg && 'sin FFmpeg', timeout: 180000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vb-robot-'));
+  const original = videoPrueba(dir);
+  // el plan aún dice «publicar» (se mandó cuando había llave): sin llave, no es un error
+  const plan = {
+    estilo: 'normal', silencios: false, subtitulos: false, formato: 'vertical', titulo: TITULO, texto: TEXTO,
+    youtube: { activo: false }, instagram: { activo: true, modo: 'publicar' }, tiktok: { activo: false },
+  };
+  // (aquí, «grande» es más de 300 KB: así la prueba no tiene que hacer un vídeo de 50 MB)
+  const { g, ig, salida, visible, fin } = await escenario({ dir, original, plan, sinInstagram: true, env: { VB_COMPARTIR_BYTES: '300000' } });
+  assert.equal(salida.codigo, 0, salida.out);
+  assert.equal(fin.estado, 'listo', fin.error || salida.out);
+  assert.equal(fin.error, null);
+  assert.deepEqual(plano(fin.resultados.instagram), { preparado: true, fallo: false });
+  assert.equal(ig.publicado, 0);
+  // en Drive: el editado y su copia ligera (más pequeña, y por debajo del tope)
+  const editado = g.subidos.find((x) => x.meta.name === TITULO + ' (editado).mp4');
+  const ligera = g.subidos.find((x) => x.meta.name === TITULO + ' (para compartir).mp4');
+  assert.ok(editado && ligera, g.subidos.map((x) => x.meta.name).join(' | '));
+  assert.ok(editado.datos.length > 300000, 'el editado es «grande»: ' + editado.datos.length);
+  assert.ok(ligera.datos.length < editado.datos.length && ligera.datos.length <= 300000 * 1.2, 'copia ligera: ' + ligera.datos.length);
+  assert.match(fin.resultados.compartir.id, /^drses\d+$/);
+  assert.equal(fin.resultados.compartir.mb, Math.round(ligera.datos.length / 1e5) / 10);
+  // es el mismo vídeo: misma forma (a 720p, porque toca a pocos bits), duración y sonido
+  const V = require('../worker/lib/video.js');
+  const [a, b] = ['editado', 'ligera'].map((n, i) => { const f = path.join(dir, n + '.mp4'); fs.writeFileSync(f, [editado, ligera][i].datos); return f; });
+  const [ia, ib] = [await V.analizar(a), await V.analizar(b)];
+  assert.equal(`${ia.ancho}x${ia.alto}`, '1080x1920');
+  assert.equal(`${ib.ancho}x${ib.alto}`, '720x1280');
+  assert.ok(Math.abs(ia.duracion - ib.duracion) < 0.2, ia.duracion + ' / ' + ib.duracion);
+  assert.ok(ib.audio, 'con sonido');
+  sinPrivado(visible, [TITULO, TEXTO, LLAVE, IG_TOKEN, 'token-google-']);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('la copia para compartir: cabe en el tope, y solo baja a 720p si toca a pocos bits', { skip: !hayFfmpeg && 'sin FFmpeg', timeout: 120000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vb-ligera-'));
+  const antes = process.env.VB_COMPARTIR_BYTES;
+  t.after(() => {
+    if (antes === undefined) delete process.env.VB_COMPARTIR_BYTES; else process.env.VB_COMPARTIR_BYTES = antes;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const V = require('../worker/lib/video.js');
+  assert.equal(V.MAX_COMPARTIR(), Number(antes) || 45e6);
+  const medir = async (entrada, tope, duracion) => {
+    process.env.VB_COMPARTIR_BYTES = String(tope);
+    const salida = path.join(dir, 'ligera.mp4');
+    await V.aligerar({ entrada, salida, duracion });
+    const i = await V.analizar(salida), tam = fs.statSync(salida).size;
+    assert.ok(tam <= tope * 1.1, `cabe: ${tam} de ${tope}`);
+    return `${i.ancho}x${i.alto}`;
+  };
+  const vertical = videoPrueba(dir, { ancho: 1080, alto: 1920, duracion: 5, silencio: [1, 2] });
+  assert.equal(await medir(vertical, 3e6, 5), '1080x1920', 'con bits de sobra, se queda como está');
+  assert.equal(await medir(vertical, 6e5, 5), '720x1280');
+  const horizontal = videoPrueba(dir, { ancho: 1920, alto: 1080, duracion: 5, silencio: [1, 2] });
+  assert.equal(await medir(horizontal, 6e5, 5), '1280x720');
+  const pequeno = videoPrueba(dir, { ancho: 640, alto: 360, duracion: 5, silencio: [1, 2] });
+  assert.equal(await medir(pequeno, 6e5, 5), '640x360', 'uno pequeño no se agranda');
 });
 
 test('un reel de tu Instagram se baja de ahí y va a YouTube (y a TikTok, preparado)', { skip: !hayFfmpeg && 'sin FFmpeg', timeout: 180000 }, async () => {

@@ -76,7 +76,8 @@
   .error { background: var(--mal-suave); color: var(--mal); border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 15px; }
   .enlaces { display: grid; gap: 8px; margin-top: 10px; }
   .enlaces a, .enlaces button { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; text-decoration: none; font: inherit; font-weight: 600; border: 0; background: var(--marca-suave); color: var(--marca); }
-  .enlaces a.principal { background: var(--marca); color: #fff; }
+  .enlaces a.principal, .enlaces button.principal { background: var(--marca); color: #fff; }
+  .enlaces button:disabled { opacity: .75; }
   .acciones { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .acciones button { flex: 1; }
   .comprobacion { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
@@ -200,6 +201,7 @@
           <button data-valor="publicar" aria-pressed="true">🚀 Publicar ya</button>
           <button data-valor="preparar" aria-pressed="false">📝 Lo publico yo</button>
         </div>
+        <p class="nota" id="ig-nota" hidden>Te lo dejo listo y lo publicas tú, desde 📋 Mis vídeos.</p>
       </div>
       <div class="destino" id="d-tt">
         <label class="interruptor">🎵 TikTok <input type="checkbox" id="tt" checked></label>
@@ -273,7 +275,11 @@
       <label class="campo"><span>Dirección del robot (la del 2.º despliegue, acaba en /exec)</span><input type="url" id="a-api" autocomplete="off"></label>
       <label class="campo"><span>Llave de GitHub</span><input type="password" id="a-github" autocomplete="off"></label>
       <label class="campo"><span>Repositorio de GitHub</span><input type="text" id="a-repo" autocomplete="off"></label>
-      <label class="campo"><span>Llave de Instagram</span><input type="password" id="a-ig" autocomplete="off"></label>
+      <details id="ig-datos" style="margin-top:12px">
+        <summary>📸 Instagram automático (si quieres)</summary>
+        <p class="suave">Solo con una cuenta profesional de Instagram (mira «Paso extra · Instagram» en la guía). Sin esto, te dejo los vídeos listos y los publicas tú.</p>
+        <label class="campo"><span>Llave de Instagram</span><input type="password" id="a-ig" autocomplete="off"></label>
+      </details>
       <details id="tt-datos" style="margin-top:12px">
         <summary>🎵 TikTok (si quieres)</summary>
         <p class="suave">En tu app de TikTok, como <b>Redirect URI</b>, pon esta dirección:</p>
@@ -1296,6 +1302,8 @@
   }
   estado.opciones = opcionesBase();
   var tiktokConectado = function () { return !!(estado.ajustes && estado.ajustes.tiktokConectado); };
+  // Instagram es opcional: sin conectar, VideoBot te lo deja listo y lo publicas tú
+  var instagramConectado = function () { return !!(estado.ajustes && estado.ajustes.hayInstagram); };
 
   /* ── Hablar con tu Google ──
      En la pantalla de Google, directamente. En la app, con un mensaje sellado con su llave a la
@@ -1359,18 +1367,21 @@
     aviso._t = setTimeout(function () { t.hidden = true; }, ms || 3500);
   }
 
-  function copiar(texto) {
-    var hecho = function () { aviso('📋 Copiado'); };
+  function copiar(texto) { copiarCallado(texto).then(function (ok) { aviso(ok ? '📋 Copiado' : '⚠️ No se ha podido copiar'); }); }
+  /** Copia sin avisar; la promesa dice si se ha podido. */
+  function copiarCallado(texto) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(texto).then(hecho, function () { copiarViejo(texto); hecho(); });
-    } else { copiarViejo(texto); hecho(); }
+      return navigator.clipboard.writeText(texto).then(function () { return true; }, function () { return copiarViejo(texto); });
+    }
+    return Promise.resolve(copiarViejo(texto));
   }
   function copiarViejo(texto) {
-    var a = document.createElement('textarea');
+    var a = document.createElement('textarea'), ok = false;
     a.value = texto; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
     document.body.appendChild(a); a.select();
-    try { document.execCommand('copy'); } catch (e) { /* nada */ }
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(a);
+    return !!ok;
   }
 
   /* ── Pestañas ── */
@@ -1536,7 +1547,7 @@
     var base = estado.reel ? VB.aplicar(VB.PLAN_DEFECTO, { estilo: 'normal', silencios: false, subtitulos: false, formato: 'original' }) : VB.PLAN_DEFECTO;
     return VB.normalizarPlan(VB.aplicar(VB.aplicar(base, c), {
       youtube: { activo: o.yt, privacidad: o.ytPriv },
-      instagram: { activo: o.ig && !estado.reel, modo: o.igModo },
+      instagram: { activo: o.ig && !estado.reel, modo: instagramConectado() ? o.igModo : 'preparar' },
       tiktok: { activo: o.tt, modo: tiktokConectado() ? o.ttModo : 'preparar' },
       titulo: $('titulo').value, texto: texto
     }));
@@ -1575,6 +1586,8 @@
     $('d-yt').classList.toggle('apagado', !o.yt);
     $('d-ig').classList.toggle('apagado', !o.ig);
     $('d-ig').hidden = !!estado.reel;           // un reel ya está en tu Instagram
+    $('d-ig').classList.toggle('sin-conectar', !instagramConectado());
+    $('ig-nota').hidden = instagramConectado();
     $('d-tt').classList.toggle('apagado', !o.tt);
     $('d-tt').classList.toggle('sin-conectar', !tiktokConectado());
     $('tt-nota').hidden = tiktokConectado();
@@ -1636,15 +1649,26 @@
   }
 
   /* La pantalla encendida mientras sube (si sales de la app, el móvil la suelta: al volver, otra vez) */
-  var bloqueo = null;
+  // Pantalla encendida mientras sube un vídeo o se baja uno para compartirlo (un solo bloqueo)
+  var bloqueo = null, pidiendoBloqueo = false;
+  var hayQueTenerla = function () { return !!estado.subida || bajandoAlgo(); };
   function mantenerEncendida() {
-    try { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (w) { bloqueo = w; }, function () {}); } catch (e) { /* sin bloqueo de pantalla */ }
+    if (pidiendoBloqueo || (bloqueo && !bloqueo.released)) return;
+    try {
+      if (!navigator.wakeLock || document.hidden) return;
+      pidiendoBloqueo = true;
+      navigator.wakeLock.request('screen').then(function (w) { bloqueo = w; }, function () {}).then(function () {
+        pidiendoBloqueo = false;
+        if (!hayQueTenerla()) soltarPantalla();      // ya ha terminado todo mientras llegaba
+      });
+    } catch (e) { pidiendoBloqueo = false; /* sin bloqueo de pantalla */ }
   }
   function soltarPantalla() {
+    if (hayQueTenerla()) return;      // aún sube o baja algo
     if (bloqueo) try { bloqueo.release(); } catch (e) { /* nada */ }
     bloqueo = null;
   }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && estado.subida) mantenerEncendida(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && hayQueTenerla()) mantenerEncendida(); });
 
   function limpiarFormulario() {
     estado.archivo = null; estado.reusar = null; estado.reel = null; estado.duracion = 0;
@@ -1799,19 +1823,27 @@
       var textoPost = VB.textoPost(j.plan || {}, 2200);
       if (r.youtube && r.youtube.studio) en.appendChild(enlace('▶️ Terminar en YouTube Studio', r.youtube.studio, true));
       if (r.instagram && r.instagram.permalink) en.appendChild(enlace('📸 Ver en Instagram', r.instagram.permalink));
+      // (también si ha fallado otra cosa, p. ej. YouTube: basta con que ya no esté en marcha)
+      var aCompartir = (igPrep || ttPrep) && COMPARTE && !activo ? paraCompartir(r) : null;
+      if (aCompartir) en.appendChild(botonLlevar(aCompartir, textoPost, igPrep ? (ttPrep ? 'Instagram (o TikTok)' : 'Instagram') : 'TikTok', nombreVideo(j)));
       if (igPrep || ttPrep || ttBorr) {
         var c = el('button', '', '📋 Copiar el texto' + (igPrep && !ttPrep && !ttBorr ? ' para Instagram' : !igPrep ? ' para TikTok' : ''));
         c.onclick = function () { copiar(textoPost); };
         en.appendChild(c);
       }
-      if (r.listo && r.listo.url) en.appendChild(enlace(igPrep || ttPrep ? '💾 Bajar el vídeo para publicarlo' : '💾 Vídeo editado (Drive)', r.listo.url));
+      if (r.listo && r.listo.url) en.appendChild(enlace(igPrep || ttPrep ? '💾 Abrir en Drive' : '💾 Vídeo editado (Drive)', r.listo.url));
       if (r.portada && r.portada.url) en.appendChild(enlace('🖼️ Portada (Drive)', r.portada.url));
       if (r.srt && r.srt.url) en.appendChild(enlace('💬 Subtítulos (.srt)', r.srt.url));
       if (en.childNodes.length) t.appendChild(en);
+      if ((igPrep || ttPrep) && COMPARTE && !activo && !aCompartir && r.listo && r.listo.url) {
+        t.appendChild(el('p', 'nota', '📲 Este vídeo es demasiado grande para compartirlo desde aquí: «💾 Abrir en Drive» y compártelo desde ahí.'));
+      }
       if (ttBorr) t.appendChild(el('p', 'nota', r.tiktok.estado === 'procesando'
         ? '🎵 TikTok lo está preparando: en unos minutos te llega un aviso. Ábrelo, pega el texto y dale a «Publicar».'
         : '🎵 Abre TikTok: te ha llegado el vídeo (mira tus avisos). Pega el texto y dale a «Publicar».'));
-      else if (ttPrep && j.estado !== 'en cola' && j.estado !== 'procesando') t.appendChild(el('p', 'nota', '🎵 Para TikTok: baja el vídeo y súbelo tú; el texto, con «Copiar».'));
+      else if (ttPrep && !activo) t.appendChild(el('p', 'nota', aCompartir
+        ? '🎵 Para TikTok: en «📲 Llevar…», elige TikTok (el texto, con «Copiar»).'
+        : '🎵 Para TikTok: abre el vídeo en Drive y súbelo tú; el texto, con «Copiar».'));
       if (r.info && j.estado === 'listo') t.appendChild(el('p', 'suave', 'Dura ' + minutos(r.info.duracion) + (r.info.cortes > 1 ? ' · ' + r.info.cortes + ' trozos' : '') + (r.info.museo ? ' · 🖼️ formato museo' : '')));
       var ac = el('div', 'acciones');
       if (j.estado === 'error' && !j.originalBorrado) {
@@ -1839,6 +1871,105 @@
     });
     $('insignia').hidden = !activos().length;
     $('insignia').textContent = activos().length;
+  }
+
+  /* ── «📲 Llevar a Instagram» (o TikTok): el vídeo listo se baja de tu Drive y se comparte ──
+     Dos toques: el primero lo baja (tarda un poco); el segundo abre el menú de compartir del
+     móvil, que solo se abre justo al tocar. Solo en la app y si el móvil sabe compartir vídeos. */
+  var COMPARTE = (function () {
+    try {
+      return EN_APP && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [new File([new Uint8Array(1)], 'prueba.mp4', { type: 'video/mp4' })] });
+    } catch (e) { return false; }
+  })();
+  var bajados = {};   // id del vídeo en Drive → { archivo, bajando, hecho, total, boton } (uno a la vez)
+  var MAX_MB_COMPARTIR = 45;   // los móviles comparten hasta 50 MiB; si es mayor, el robot hace una copia ligera
+  function bajandoAlgo() { return !!bajados && Object.keys(bajados).some(function (k) { return bajados[k].bajando; }); }
+  /** El vídeo que se puede compartir: la copia ligera, o el editado si es pequeño. */
+  function paraCompartir(r) {
+    var ok = function (x) { return x && /^[\w-]{10,}$/.test(String(x.id || '')); };
+    if (ok(r.compartir)) return r.compartir;
+    if (ok(r.listo) && r.info && r.info.mb > 0 && r.info.mb <= MAX_MB_COMPARTIR) return r.listo;
+    return null;
+  }
+  /** Solo un vídeo en memoria: al bajar otro, se sueltan los demás. */
+  function soltarOtros(id) {
+    Object.keys(bajados).forEach(function (k) {
+      var x = bajados[k];
+      if (k === id || x.bajando) return;
+      x.archivo = null;
+      if (x.boton && x.etiqueta) x.boton.textContent = x.etiqueta();
+      delete bajados[k];
+    });
+  }
+
+  function nombreVideo(j) {
+    var t = String((j.plan && j.plan.titulo) || j.nombre || 'VideoBot').replace(/\.[a-z0-9]{2,4}$/i, '');
+    return (t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'VideoBot') + '.mp4';
+  }
+  function textoBajando(d) {
+    return '⏳ ' + (d.total ? Math.min(99, Math.round(d.hecho * 100 / d.total)) + ' %' : Math.round(d.hecho / 1048576) + ' MB') + ' · no salgas de la app';
+  }
+  function botonLlevar(listo, texto, destino, nombre) {
+    var d = bajados[listo.id] || (bajados[listo.id] = { archivo: null, bajando: false, hecho: 0, total: 0 });
+    var etiqueta = d.etiqueta = function () { return d.archivo ? '📤 Compartir en ' + destino : '📲 Llevar a ' + destino; };
+    var b = el('button', 'principal', d.bajando ? textoBajando(d) : etiqueta());
+    b.disabled = d.bajando;
+    d.boton = b;      // la lista se vuelve a pintar mientras baja: el avance va al botón de ahora
+    b.onclick = function () {
+      if (d.archivo) return compartir(d.archivo, texto, destino);
+      // el texto se copia ya, con este toque (luego el móvil se va a Instagram y no se puede)
+      var copiado = texto ? copiarCallado(texto) : Promise.resolve(false);
+      soltarOtros(listo.id);
+      bajados[listo.id] = d;
+      d.bajando = true; d.hecho = 0; d.total = 0;
+      b.disabled = true; b.textContent = textoBajando(d);
+      mantenerEncendida();
+      bajarListo(listo.id, d).then(function (blob) {
+        d.archivo = new File([blob], nombre, { type: 'video/mp4' });
+        return copiado.then(function (ok) {
+          aviso('✅ Ya está' + (ok ? ' (y el texto, copiado)' : '') + ': toca «📤 Compartir en ' + destino + '».', 6000);
+        });
+      }, function () {
+        aviso('⚠️ No he podido bajar el vídeo. Prueba otra vez, o usa «💾 Abrir en Drive».', 7000);
+      }).then(function () {
+        d.bajando = false;
+        soltarPantalla();
+        if (d.boton) { d.boton.disabled = false; d.boton.textContent = etiqueta(); }
+      });
+    };
+    return b;
+  }
+  function bajarListo(id, d) {
+    return servidor('permisoSubida').then(function (p) {
+      return fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media', {
+        headers: { Authorization: 'Bearer ' + p.token }, credentials: 'omit', cache: 'no-store'
+      });
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Drive: ' + res.status);
+      d.total = Number(res.headers.get('Content-Length')) || 0;
+      if (!res.body || !res.body.getReader) return res.blob();
+      // por partes de ~8 MB: así no está el vídeo entero dos veces en memoria
+      var lector = res.body.getReader(), partes = [], trozos = [], enTrozos = 0;
+      return (function leer() {
+        return lector.read().then(function (x) {
+          if (x.done) { partes.push(new Blob(trozos)); return new Blob(partes, { type: 'video/mp4' }); }
+          trozos.push(x.value); enTrozos += x.value.length; d.hecho += x.value.length;
+          if (enTrozos >= 8388608) { partes.push(new Blob(trozos)); trozos = []; enTrozos = 0; }
+          if (d.boton) d.boton.textContent = textoBajando(d);
+          return leer();
+        });
+      })();
+    });
+  }
+  function compartir(archivo, texto, destino) {
+    var copiado = texto ? copiarCallado(texto) : Promise.resolve(false);   // otra vez, por si has copiado otra cosa
+    navigator.share({ files: [archivo] }).then(function () {
+      copiado.then(function (ok) { if (ok) aviso('📋 El texto ya está copiado: pégalo en ' + destino.replace(/ \(o TikTok\)$/, '') + '.', 6000); });
+    }, function (e) {
+      if (e && e.name === 'AbortError') return;      // lo has cerrado tú
+      aviso('⚠️ No se ha podido abrir. Usa «💾 Abrir en Drive».', 7000);
+    });
   }
 
   function otraVersion(j) {
@@ -1891,6 +2022,7 @@
     $('bienvenida').hidden = !!a.listo;
     pintarElegido();
     pintarDestinos();
+    pintarPlan();      // p. ej., al conectar Instagram, «Lo que voy a hacer» cambia
   }
   function pintarQr(app) {
     $('qr').innerHTML = VBQR.svg(app.enlace);

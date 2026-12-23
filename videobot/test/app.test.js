@@ -313,6 +313,105 @@ test('la app: si la primera conexión falla por falta de red, el código no se p
   assert.deepEqual(errores, []);
 });
 
+test('la app sin Instagram conectado: «📲 Llevar a Instagram» baja el vídeo listo y abre el menú de compartir', { skip: !chromium && 'sin Playwright', timeout: 150000 }, async (t) => {
+  const m = await montar(t);
+  // cuatro vídeos terminados (Instagram sin conectar: listos para publicarlos tú)
+  const terminar = (titulo, resultados, mas) => {
+    const plan = { titulo, texto: 'Texto inventado #arte', youtube: { activo: true, privacidad: 'private' }, instagram: { activo: true, modo: 'publicar' }, tiktok: { activo: false } };
+    const j = m.comoYo(() => JSON.parse(JSON.stringify(m.s.gs.enviar({ fileId: 'archivoSubido1', nombre: 'clip.mp4', indicaciones: 'Título: ' + titulo, plan }))));
+    const guardado = JSON.parse(m.s.props.get('T_' + j.id));
+    assert.equal(guardado.plan.instagram.modo, 'preparar', 'sin Instagram conectado, tu Google lo deja en «preparar»');
+    Object.assign(guardado, { estado: 'listo', progreso: 100, paso: 'Listo', resultados: Object.assign({
+      youtube: { id: 'abc', studio: 'https://studio.youtube.com/video/abc/edit' }, instagram: { preparado: true, fallo: false },
+    }, resultados) }, mas);
+    m.s.props.set('T_' + j.id, JSON.stringify(guardado));
+  };
+  const drive = (id) => ({ id, url: 'https://drive.google.com/file/d/' + id + '/view' });
+  // (del más viejo al más nuevo: en la lista, arriba el último)
+  // enorme y sin copia ligera: solo Drive
+  terminar('Uno enorme', { listo: drive('videoEnorme000'), info: { duracion: 600, cortes: 1, mb: 270 } });
+  // YouTube falló, pero el vídeo está: se puede llevar a Instagram sin esperar a «Reintentar»
+  terminar('Uno a medias', { listo: drive('videoMedias111'), info: { duracion: 30, cortes: 1, mb: 9 }, youtube: undefined },
+    { estado: 'error', error: 'YouTube: has llegado a su límite de subidas de hoy.' });
+  // grande: los móviles no comparten más de 50 MB, así que va la copia ligera del robot
+  terminar('Uno largo', { listo: drive('videoGrande456'), info: { duracion: 200, cortes: 1, mb: 120 }, compartir: Object.assign(drive('videoLigero789'), { mb: 40.5 }) });
+  // el de casi siempre: pequeño, se comparte el editado
+  terminar('Mi mañana', { listo: drive('videoListo123'), info: { duracion: 40, cortes: 1, mb: 3.2 } });
+
+  const { ctx, errores, abrir } = await movil(m);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(m.base).origin });
+  // el menú de compartir y la pantalla encendida del móvil, de mentira (Chromium de las pruebas no los tiene)
+  await ctx.addInitScript(() => {
+    window.__compartido = [];
+    window.__bloqueos = { pedidos: 0, activos: 0 };
+    navigator.canShare = (d) => !!(d && d.files && d.files.length);
+    navigator.share = (d) => { const f = d.files[0]; window.__compartido.push({ n: d.files.length, nombre: f.name, tipo: f.type, tam: f.size }); return Promise.resolve(); };
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: () => {
+      window.__bloqueos.pedidos++; window.__bloqueos.activos++;
+      const w = { released: false, release: () => { if (!w.released) { w.released = true; window.__bloqueos.activos--; } return Promise.resolve(); } };
+      return Promise.resolve(w);
+    } } });
+  });
+  // Drive: los vídeos, con permiso y CORS (como el de verdad)
+  const VIDEO = Buffer.alloc(3 * 1024 * 1024 + 123, 7);
+  const pedidos = [];
+  await ctx.route('https://www.googleapis.com/drive/v3/files/**', (route) => {
+    const r = route.request();
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
+    if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    pedidos.push({ id: new URL(r.url()).pathname.split('/').pop(), alt: new URL(r.url()).searchParams.get('alt'), auth: r.headers().authorization });
+    return route.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': 'video/mp4' }, cors), body: VIDEO });
+  });
+
+  const page = await abrir(m.base + '#c=' + m.codigo());
+  await page.waitForSelector('#v-nuevo:not([hidden])');
+  assert.equal(await page.isVisible('#ig-nota'), true, 'en «Dónde»: te lo dejo listo');
+  assert.equal(await page.isVisible('[data-grupo="igModo"]'), false);
+  await page.click('#t-lista');
+  const tarjeta = (titulo) => page.locator('.tarjeta', { hasText: titulo });
+  const llevar = (titulo) => tarjeta(titulo).locator('button', { hasText: 'Llevar a Instagram' });
+  const compartir = (titulo) => tarjeta(titulo).locator('button', { hasText: 'Compartir en Instagram' });
+  await llevar('Mi mañana').waitFor();
+  assert.equal(await tarjeta('Mi mañana').locator('a', { hasText: 'Abrir en Drive' }).count(), 1, 'y Drive, por si acaso');
+  // el que falló en YouTube: «Llevar» y «Reintentar», las dos cosas
+  assert.equal(await llevar('Uno a medias').count(), 1);
+  assert.equal(await tarjeta('Uno a medias').locator('button', { hasText: 'Reintentar' }).count(), 1);
+  assert.doesNotMatch(await tarjeta('Uno a medias').textContent(), /demasiado grande/);
+  // el enorme (sin copia ligera): no se ofrece, y se dice por qué
+  assert.equal(await llevar('Uno enorme').count(), 0);
+  assert.match(await tarjeta('Uno enorme').textContent(), /demasiado grande para compartirlo desde aquí/);
+  await captura(page, 'app-llevar.png');
+
+  // primer toque: copia el texto y baja el vídeo (con la pantalla encendida); segundo: menú de compartir
+  await llevar('Mi mañana').click();
+  await compartir('Mi mañana').waitFor();
+  await page.waitForSelector('#toast:has-text("Ya está (y el texto, copiado)")');
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Texto inventado #arte/, 'copiado con el primer toque');
+  assert.deepEqual(pedidos, [{ id: 'videoListo123', alt: 'media', auth: pedidos[0].auth }]);
+  assert.match(pedidos[0].auth, /^Bearer token-google-\d+$/);
+  assert.deepEqual(await page.evaluate(() => window.__bloqueos), { pedidos: 1, activos: 0 }, 'pantalla encendida mientras bajaba, y luego suelta');
+  await page.evaluate(() => navigator.clipboard.writeText('otra cosa'));
+  await compartir('Mi mañana').click();
+  await page.waitForFunction(() => window.__compartido.length === 1);
+  assert.deepEqual(await page.evaluate(() => window.__compartido[0]), { n: 1, nombre: 'Mi mañana.mp4', tipo: 'video/mp4', tam: VIDEO.length });
+  await page.waitForSelector('#toast:has-text("El texto ya está copiado")');
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Texto inventado #arte/, 'y otra vez al compartir');
+  await compartir('Mi mañana').click();     // otra vez: ya está bajado, no lo vuelve a pedir
+  assert.equal(pedidos.length, 1);
+
+  // el largo: baja la copia ligera (no el editado), y suelta el anterior (un solo vídeo en memoria)
+  await llevar('Uno largo').click();
+  await compartir('Uno largo').waitFor();
+  assert.equal(pedidos.length, 2);
+  assert.equal(pedidos[1].id, 'videoLigero789');
+  await llevar('Mi mañana').waitFor();
+  await compartir('Uno largo').click();
+  await page.waitForFunction(() => window.__compartido.length === 3);
+  assert.equal(await page.evaluate(() => window.__compartido[2].nombre), 'Uno largo.mp4');
+  assert.deepEqual(await page.evaluate(() => window.__bloqueos), { pedidos: 2, activos: 0 });
+  assert.deepEqual(errores, []);
+});
+
 test('la app se puede instalar: manifiesto, iconos y service worker', { skip: !chromium && 'sin Playwright', timeout: 60000 }, async (t) => {
   const m = await montar(t);
   const { abrir } = await movil(m);
