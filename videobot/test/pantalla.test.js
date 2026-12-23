@@ -194,7 +194,7 @@ test('la pantalla: de las indicaciones al vídeo enviado y terminado', { skip: !
   await page.waitForSelector('text=Terminar en YouTube Studio');
   assert.equal(await page.getAttribute('a:has-text("Terminar en YouTube Studio")', 'href'), 'https://studio.youtube.com/video/abc/edit');
   assert.ok(await page.$('text=Copiar el texto para Instagram'));
-  assert.equal(await page.getAttribute('a:has-text("Bajar el vídeo para publicarlo")', 'href'), 'https://drive.google.com/file/d/d1/view');
+  assert.equal(await page.getAttribute('a:has-text("Abrir en Drive")', 'href'), 'https://drive.google.com/file/d/d1/view');
   assert.equal(await page.getAttribute('a:has-text("Portada")', 'href'), 'https://drive.google.com/file/d/d2/view');
   assert.match(await page.textContent('#lista'), /Dura 0:42 · 7 trozos · 🖼️ formato museo/);
   await captura(page, 'videobot-lista.png');
@@ -300,6 +300,50 @@ test('«Otra versión» de algo ya publicado no lo publica otra vez sin que lo e
   await page.click('[data-grupo="igModo"] [data-valor="publicar"]');
   p = await plan();
   assert.match(p, /Instagram: publicar directamente/);
+  assert.deepEqual(errores, []);
+});
+
+test('sin Instagram conectado: te lo deja listo para publicarlo tú (aunque el texto diga «publícalo»)', { skip: !chromium && 'sin Playwright', timeout: 120000 }, async (t) => {
+  const trabajos = [{
+    id: 'hecho1', creado: Date.now() - 3600e3, nombre: 'clip.mp4', estado: 'listo', progreso: 100, paso: 'Listo', avisos: [],
+    indicaciones: 'Título: Mi prueba', fileId: 'archivo1', origen: null,
+    plan: { titulo: 'Mi prueba', texto: 'Texto inventado', youtube: { activo: true, privacidad: 'private' }, instagram: { activo: true, modo: 'preparar' }, tiktok: { activo: false } },
+    resultados: { youtube: { id: 'abc', studio: 'https://studio.youtube.com/video/abc/edit' }, instagram: { preparado: true }, listo: { id: 'archivoListo1', url: 'https://drive.google.com/file/d/archivoListo1/view' } },
+  }];
+  const { page, errores, plan, llamada } = await abrir(t, {
+    ajustes: Object.assign({}, AJUSTES, { hayInstagram: false }), trabajos,
+    comprobar: { instagram: { ok: null, texto: 'Sin conectar (no hace falta): te dejaré los vídeos listos para publicarlos tú.' } },
+  });
+  await page.waitForSelector('#v-nuevo:not([hidden])');
+  assert.match(await plan(), /Instagram: te lo dejo preparado/);
+  assert.equal(await page.isVisible('#ig-nota'), true);
+  assert.equal(await page.isVisible('[data-grupo="igModo"]'), false, 'sin conectar no hay «Publicar ya»');
+  assert.equal(await page.isVisible('#traer-ig'), false, 'ni «Traer de Instagram»');
+  await page.fill('#indicaciones', 'publícalo directamente en Instagram');
+  assert.match(await plan(), /Instagram: te lo dejo preparado/);
+
+  // en la pantalla de Google (no es la app) no hay «Llevar a Instagram»: el vídeo, en Drive
+  await page.click('#t-lista');
+  await page.waitForSelector('#lista:has-text("Mi prueba")');
+  assert.equal(await page.isVisible('text=Llevar a Instagram'), false);
+  assert.equal(await page.isVisible('text=Abrir en Drive'), true);
+
+  // «Otra versión» → «publícalo» → a Google le llega «preparar»
+  await page.click('text=Otra versión');
+  await page.waitForSelector('#v-nuevo:not([hidden])');
+  await page.fill('#indicaciones', 'publícalo en Instagram. Título: Otra');
+  await page.click('#enviar');
+  await page.waitForSelector('#v-lista:not([hidden])');
+  assert.deepEqual((await llamada('enviar'))[0].plan.instagram, { activo: true, modo: 'preparar' });
+
+  // ⚙️: Instagram en ℹ️ (no hace falta) y su llave, dentro de «si quieres»
+  await page.click('#t-ajustes');
+  assert.equal(await page.isVisible('#a-ig'), false);
+  await page.click('#comprobar');
+  await page.waitForSelector('.comprobacion:has-text("Instagram")');
+  assert.match(await page.textContent('.comprobacion:has-text("Instagram")'), /^ℹ️📸 Instagram/);
+  await page.click('#ig-datos summary');
+  assert.equal(await page.isVisible('#a-ig'), true);
   assert.deepEqual(errores, []);
 });
 

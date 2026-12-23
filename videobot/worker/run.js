@@ -203,8 +203,9 @@ async function procesar({ api, t, dir }) {
   // 8. Instagram
   if (plan.instagram.activo && !(previo.instagram && previo.instagram.id)) {
     const preparado = (fallo) => ({ preparado: true, fallo: !!fallo });
-    if (plan.instagram.modo === 'preparar') resultados.instagram = preparado(false);
-    else if (!t.instagram) { errores.push('Instagram: falta la llave de Instagram en ⚙️ Ajustes.'); resultados.instagram = preparado(true); }
+    // sin Instagram conectado (es opcional), te lo deja listo, sin más: lo publicas tú
+    // (también un vídeo de antes, o «Reintentar» uno que se mandó cuando había llave)
+    if (plan.instagram.modo === 'preparar' || !t.instagram) resultados.instagram = preparado(false);
     else if (duracion < 3 || duracion > 900) {
       errores.push(`Instagram: los Reels tienen que durar entre 3 segundos y 15 minutos (este dura ${Math.round(duracion)} s). Te lo dejo preparado.`);
       resultados.instagram = preparado(true);
@@ -241,6 +242,28 @@ async function procesar({ api, t, dir }) {
         }
       }
     }
+  }
+
+  // 10. Para «📲 Llevar a Instagram» desde el móvil: los móviles solo comparten hasta 50 MiB.
+  //     Si algo va «preparado» y el editado pasa de eso, una copia ligera (si no sale, no pasa
+  //     nada: queda «Abrir en Drive»).
+  const prep = (resultados.instagram && resultados.instagram.preparado) || (resultados.tiktok && resultados.tiktok.preparado);
+  const guardado = resultados.listo || previo.listo;     // (al reintentar, puede venir de la vez anterior)
+  if (prep && guardado && guardado.id && tam > V.MAX_COMPARTIR() && !(previo.compartir && previo.compartir.id)) {
+    const ligero = path.join(dir, 'compartir.mp4');
+    try {
+      await paso(97, 'Preparando una copia para compartir desde el móvil', true);
+      await V.aligerar({ entrada: final, salida: ligero, duracion });
+      const tl = fs.statSync(ligero).size;
+      if (tl <= 50 * 1048576 && tl < tam) {
+        resultados.compartir = await G.subirADrive({ archivo: ligero, nombre: base_ + ' (para compartir).mp4', carpeta: t.carpetaListos, tipo: 'video/mp4', token });
+        resultados.compartir.mb = Math.round(tl / 1e5) / 10;
+        log('Copia para compartir: ' + mb(tl));
+      } else log('Copia para compartir: no cabe');
+    } catch (e) {
+      log('Copia para compartir: no ha salido');
+    }
+    fs.rmSync(ligero, { force: true });
   }
 
   return { resultados, avisos, errores };
