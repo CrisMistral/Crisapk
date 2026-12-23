@@ -186,7 +186,7 @@
     /* Agenda: clases + tutorías + citas entre dos momentos (ms) */
     agenda(from,to){
       let out=areaOn('calendario')?between(from,to):[];
-      if(window.QCLASES&&areaOn('clases')&&QCLASES.hasData())out=out.concat(QCLASES.decorate(QCLASES.between(from,to)).filter(o=>!o.ad&&!o.hidden).map(o=>({...o,kind:'clase',e:'🎓',rem:QCLASES.cfg().remind})));
+      if(window.QCLASES&&QCLASES.hasData()) /* si hay clases guardadas, salen en el calendario aunque «Clases» no esté en el inicio */out=out.concat(QCLASES.decorate(QCLASES.between(from,to)).filter(o=>!o.ad&&!o.hidden).map(o=>({...o,kind:'clase',e:'🎓',rem:QCLASES.cfg().remind})));
       return out.sort((a,b)=>a.st-b.st||a.en-b.en);
     },
     /* Lo próximo que toca (clase, tutoría o cita), aunque sea dentro de semanas */
