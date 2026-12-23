@@ -48,6 +48,14 @@ GitHub Actions (.github/workflows/videobot.yml) ── worker/run.js
   respuestas viajan selladas y con hora (±10 min); el robot comprueba el número de trabajo.
 - **Registros públicos** (el repositorio lo es): el robot solo escribe pasos y números; oculta
   llaves y tokens con `::add-mask::` y `limpio()`, y nunca imprime la salida de FFmpeg.
+- **La llave en el robot**: el workflow la deja en un archivo (`VB_LLAVE_ARCHIVO`) que el
+  robot borra nada más leerlo, y la quita del entorno: FFmpeg, Python y el túnel no la ven.
+  Las llaves de Google y TikTok solo se dan a un robot cuyo trabajo está «procesando».
+- **Lo que se descarga**, con versión fija: Python con `worker/requisitos.txt` (solo paquetes
+  compilados, `--only-binary=:all:`) y el túnel `cloudflared` del repositorio de paquetes de
+  Cloudflare, comprobando su SHA-256 (`lib/tunel.js`).
+- **Un robot por vídeo** (`concurrency` en el workflow); los avisos de progreso llevan hora y
+  uno viejo no pisa a uno nuevo; en los pasos largos el robot manda un latido cada minuto.
 - **Tokens** de GitHub, Instagram y TikTok: en las propiedades del script, nunca en el
   repositorio. Instagram y TikTok se renuevan solos (`tareaDiaria`).
 - De los errores de Python (museo) solo se registra el tipo de error: el mensaje podría

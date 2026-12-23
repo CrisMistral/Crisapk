@@ -9,6 +9,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { espera } = require('./red.js');
+const { ejecutar } = require('./video.js');
+
+// El túnel, del repositorio de paquetes de Cloudflare, en una versión fija y con su huella:
+// si lo descargado no coincide, no se usa. Para ponerlo al día, «Version» y «SHA256» de
+// https://pkg.cloudflare.com/cloudflared/dists/noble/main/binary-amd64/Packages
+const CLOUDFLARED = {
+  url: 'https://pkg.cloudflare.com/cloudflared/pool/main/c/cloudflared/cloudflared_2026.12.2_amd64.deb',
+  sha256: 'a260a36f2ca67f64f71c8cdfda0e1c7a5c8bc32c6da0bb186f4a3e4481a11ac9',
+};
 
 function servirArchivo(archivo) {
   const ruta = '/' + crypto.randomBytes(18).toString('hex') + '.mp4';
@@ -36,9 +45,17 @@ async function asegurarCloudflared(dir) {
   if (process.env.CLOUDFLARED) return process.env.CLOUDFLARED;
   const destino = path.join(dir, 'cloudflared');
   if (fs.existsSync(destino)) return destino;
-  const r = await fetch('https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64', { redirect: 'follow', signal: AbortSignal.timeout(120000) });
+  const r = await fetch(CLOUDFLARED.url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
   if (!r.ok) throw new Error('No he podido descargar el túnel (HTTP ' + r.status + ').');
-  fs.writeFileSync(destino, Buffer.from(await r.arrayBuffer()), { mode: 0o755 });
+  const deb = Buffer.from(await r.arrayBuffer());
+  if (crypto.createHash('sha256').update(deb).digest('hex') !== CLOUDFLARED.sha256) throw new Error('El túnel descargado no es el que esperaba: no lo uso.');
+  const paquete = path.join(dir, 'cloudflared.deb'), abierto = path.join(dir, 'cloudflared-deb');
+  fs.writeFileSync(paquete, deb);
+  if ((await ejecutar('dpkg-deb', ['-x', paquete, abierto])).codigo !== 0) throw new Error('No he podido abrir el paquete del túnel.');
+  fs.copyFileSync(path.join(abierto, 'usr', 'bin', 'cloudflared'), destino);
+  fs.chmodSync(destino, 0o755);
+  fs.rmSync(abierto, { recursive: true, force: true });
+  fs.rmSync(paquete, { force: true });
   return destino;
 }
 
@@ -78,4 +95,4 @@ async function exponer(archivo, { dir }) {
   }
 }
 
-module.exports = { exponer, servirArchivo };
+module.exports = { exponer, servirArchivo, asegurarCloudflared, CLOUDFLARED };

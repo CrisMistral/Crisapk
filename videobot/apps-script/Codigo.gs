@@ -126,7 +126,9 @@ function quitar(id) {
   soloYo_();
   conCandado_(function () {
     var j = leer_(id);
-    if (j && j.fileId && !j.originalBorrado) { try { Drive.Files.update({ trashed: true }, j.fileId); } catch (e) {} }
+    // si otra versión usa el mismo original, se queda (si no, su «Otra versión» fallaría)
+    var compartido = j && j.fileId && todos_().some(function (o) { return o.id !== id && o.fileId === j.fileId; });
+    if (j && j.fileId && !j.originalBorrado && !compartido) { try { Drive.Files.update({ trashed: true }, j.fileId); } catch (e) {} }
     var p = PropertiesService.getScriptProperties();
     p.deleteProperty('T_' + id);
     p.setProperty('TRABAJOS', JSON.stringify(indice_().filter(function (x) { return x !== id; })));
@@ -368,14 +370,16 @@ function tareaDiaria() {
   }
   listar_();   // marca los parados
   conCandado_(function () {
-    indice_().forEach(function (id) {
-      var t = leer_(id);
-      if (!t || !t.fileId || t.originalBorrado) return;
-      if ((t.estado === 'listo' || t.estado === 'error') && Date.now() - t.creado > VB.DIAS_ORIGINAL * 864e5) {
-        try { Drive.Files.update({ trashed: true }, t.fileId); } catch (e) {}
-        t.originalBorrado = true;
-        guardar_(t);
-      }
+    // cada original, a los 7 días de subirlo, cuando ninguna de sus versiones está en marcha
+    var porArchivo = {};
+    todos_().forEach(function (t) { if (t.fileId && !t.originalBorrado) (porArchivo[t.fileId] = porArchivo[t.fileId] || []).push(t); });
+    Object.keys(porArchivo).forEach(function (f) {
+      var ts = porArchivo[f];
+      var acabados = ts.every(function (t) { return t.estado === 'listo' || t.estado === 'error'; });
+      var subido = Math.min.apply(null, ts.map(function (t) { return t.creado || 0; }));
+      if (!acabados || Date.now() - subido <= VB.DIAS_ORIGINAL * 864e5) return;
+      try { Drive.Files.update({ trashed: true }, f); } catch (e) {}
+      ts.forEach(function (t) { t.originalBorrado = true; guardar_(t); });
     });
   });
 }
@@ -387,7 +391,7 @@ function doPost(e) {
   try {
     var cuerpo = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var m = abrir_(cuerpo.s);
-    if (!m || Math.abs(Date.now() - Number(m.t)) > VB.VENTANA_MS) throw new Error('Mensaje caducado: ¿la hora del robot está mal?');
+    if (!m || !(Math.abs(Date.now() - Number(m.t)) <= VB.VENTANA_MS)) throw new Error('Mensaje caducado: ¿la hora del robot está mal?');
     r = { ok: true, datos: atender_(m) };
   } catch (err) {
     r = { ok: false, error: String((err && err.message) || err) };
@@ -401,11 +405,19 @@ function atender_(m) {
   if (m.accion === 'hola') return { hola: true };
   var id = String(m.trabajo || '');
   if (!/^[a-z0-9]{6,32}$/.test(id)) throw new Error('Trabajo no válido');
-  if (m.accion === 'token') return m.que === 'tiktok' ? { tiktok: tokenTiktok_() } : { google: ScriptApp.getOAuthToken() };
+  if (m.accion === 'token') {
+    // solo para un robot que está trabajando ahora mismo en ese vídeo
+    var jt = leer_(id);
+    if (!jt || jt.estado !== 'procesando') throw new Error('Ese trabajo no está en marcha');
+    return m.que === 'tiktok' ? { tiktok: tokenTiktok_() } : { google: ScriptApp.getOAuthToken() };
+  }
   return conCandado_(function () {
     var j = leer_(id);
     if (!j) throw new Error('Ese trabajo ya no existe');
     if (m.accion === 'trabajo') {
+      // un robot que llega tarde (p. ej. el segundo de un «Reintentar») no rehace lo terminado
+      if (j.estado === 'listo') throw new Error('Ese trabajo ya está terminado');
+      j.ultimoT = Number(m.t) || Date.now();
       j.estado = 'procesando'; j.progreso = 1; j.paso = 'El robot ha empezado'; j.error = null;
       j.actualizado = Date.now(); j.intentos = (j.intentos || 0) + 1;
       j.ejecucion = String(m.ejecucion || '').slice(0, 200);
@@ -418,6 +430,9 @@ function atender_(m) {
       };
     }
     if (m.accion === 'progreso') {
+      // pueden llegar desordenados: uno viejo no pisa a uno nuevo (un «procesando» tardío a un «listo»)
+      if (Number(m.t) < (j.ultimoT || 0)) return { ok: true, viejo: true };
+      j.ultimoT = Number(m.t);
       if (['procesando', 'listo', 'error'].indexOf(m.estado) >= 0) j.estado = m.estado;
       if (typeof m.progreso === 'number' && isFinite(m.progreso)) j.progreso = Math.max(0, Math.min(100, Math.round(m.progreso)));
       if (m.paso != null) j.paso = String(m.paso).slice(0, 200);
@@ -472,29 +487,33 @@ function nuevoId_() {
 function indice_() { return jsonSeguro_(PropertiesService.getScriptProperties().getProperty('TRABAJOS'), []); }
 function leer_(id) { return jsonSeguro_(PropertiesService.getScriptProperties().getProperty('T_' + id), null); }
 
-/** Guarda un trabajo (cada propiedad admite unos 9 KB: si no cabe, recorta lo largo). */
+/** Guarda un trabajo. Cada propiedad admite unos 9 KB: si no cabe, recorta primero lo que no
+    se publica (tus indicaciones, los avisos); el texto del post, solo si no queda otra. */
 function guardar_(j) {
-  var txt = JSON.stringify(j);
-  if (Utilities.newBlob(txt).getBytes().length > 8500) {
-    j.indicaciones = String(j.indicaciones || '').slice(0, 300);
-    if (j.plan && j.plan.texto) j.plan.texto = String(j.plan.texto).slice(0, 1800);
-    txt = JSON.stringify(j);
+  var cabe = function () { return Utilities.newBlob(JSON.stringify(j)).getBytes().length <= 8500; };
+  if (!cabe()) j.indicaciones = String(j.indicaciones || '').slice(0, 300);
+  if (!cabe()) j.avisos = (j.avisos || []).slice(0, 3).map(function (x) { return String(x).slice(0, 160); });
+  if (!cabe()) j.indicaciones = '';
+  if (!cabe() && j.plan && j.plan.texto) {
+    // un texto larguísimo y lleno de emojis: se corta por una palabra, y se dice
+    var t = String(j.plan.texto);
+    do { t = t.slice(0, Math.floor(t.length * 0.9)).replace(/\s+\S*$/, ''); j.plan.texto = t + '…'; } while (t.length > 200 && !cabe());
+    j.avisos = [].concat(j.avisos || [], ['El texto del post era demasiado largo para guardarlo: lo he acortado.']);
   }
-  if (Utilities.newBlob(txt).getBytes().length > 8500) {
-    if (j.plan && j.plan.texto) j.plan.texto = String(j.plan.texto).slice(0, 600);
-    var r = j.resultados || {};
-    ['post', 'instagram', 'tiktok'].forEach(function (k) { if (r[k] && r[k].texto) r[k].texto = String(r[k].texto).slice(0, 900); });
-    txt = JSON.stringify(j);
-  }
-  PropertiesService.getScriptProperties().setProperty('T_' + j.id, txt);
+  PropertiesService.getScriptProperties().setProperty('T_' + j.id, JSON.stringify(j));
+}
+
+/** Todos los trabajos de una vez: una sola lectura (tu pantalla pregunta a menudo, y Google
+    pone un máximo de lecturas al día). */
+function todos_() {
+  var p = PropertiesService.getScriptProperties().getProperties();
+  return jsonSeguro_(p.TRABAJOS, []).map(function (id) { return jsonSeguro_(p['T_' + id], null); }).filter(Boolean);
 }
 
 function listar_() {
   var ahora = Date.now(), out = [];
   conCandado_(function () {
-    indice_().forEach(function (id) {
-      var j = leer_(id);
-      if (!j) return;
+    todos_().forEach(function (j) {
       var parado = (j.estado === 'en cola' && j.lanzado && ahora - j.lanzado > VB.COLA_MAX_MS) ||
         (j.estado === 'procesando' && ahora - (j.actualizado || j.creado) > VB.PARADO_MS);
       if (parado) {

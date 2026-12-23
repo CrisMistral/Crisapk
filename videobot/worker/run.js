@@ -82,7 +82,7 @@ async function procesar({ api, t, dir }) {
   let palabras = null, todas = null;
   if (info.audio && !plan.sinAudio && plan.velocidad <= 4 && (plan.silencios || plan.subtitulos)) {
     try {
-      await paso(10, 'Escuchando lo que dices', true);
+      await paso(10, 'Escuchando lo que dices (puede tardar unos minutos)', true);
       const wav = await V.extraerVoz({ entrada: bruto, tramos: base, plan: { velocidad: 1 }, salida: path.join(dir, 'voz.wav') });
       const r = await S.transcribir({ wav, dir, idioma: plan.idioma === 'auto' ? '' : plan.idioma });
       todas = C.marcarPalabras((r.palabras || []).map((p) => ({ t0: C.aOriginal(p.t0, base), t1: C.aOriginal(p.t1, base), w: p.w })));
@@ -160,7 +160,6 @@ async function procesar({ api, t, dir }) {
   const tam = fs.statSync(final).size;
   resultados.info = { duracion: Math.round(duracion * 10) / 10, cortes: tramos.length, mb: Math.round(tam / 1e5) / 10 };
   if (museoHecho) resultados.info.museo = true;
-  resultados.post = { texto: I.textoPost(plan, 2200) };
   log('Editado: ' + mb(tam));
   const srt = frases.length ? path.join(dir, 'subtitulos.srt') : null;
   if (srt) fs.writeFileSync(srt, S.construirSrt(frases));
@@ -175,7 +174,11 @@ async function procesar({ api, t, dir }) {
       if (portada) resultados.portada = await G.subirADrive({ archivo: portada, nombre: base_ + ' (portada).jpg', carpeta: t.carpetaListos, tipo: 'image/jpeg', token });
       await api.progreso({ resultados }, true);
     } catch (e) {
-      avisos.push('No he podido guardarlo en tu Drive: ' + limpio(e.message));
+      // sin la copia en Drive, lo editado se perdería: queda en error y «Reintentar» lo vuelve a hacer
+      // (lo que ya esté publicado no se publica otra vez)
+      delete resultados.listo; delete resultados.srt; delete resultados.portada;
+      const msj = limpio(e.message);
+      errores.push('Drive: no he podido guardar el vídeo editado. ' + msj + (/Reintentar/.test(msj) ? '' : ' Dale a «Reintentar».'));
     }
   }
 
@@ -225,7 +228,8 @@ async function procesar({ api, t, dir }) {
       let tt = '';
       try { tt = await api.tokenTiktok(); } catch (e) { tt = ''; }
       ocultar(tt);
-      if (tt) {
+      if (!tt) avisos.push('TikTok: no he podido entrar en tu TikTok (mira ⚙️ Ajustes → «Conectar TikTok»). Te lo dejo listo para subirlo tú.');
+      else {
         try {
           await paso(93, 'Mandándolo a tu TikTok', true);
           const r = await TT.subirBorrador({ archivo: final, token: tt, alProgreso: (a, b) => paso(93 + 4 * a / b, 'Mandándolo a tu TikTok') });
@@ -243,16 +247,25 @@ async function procesar({ api, t, dir }) {
 }
 
 async function main() {
-  const llave = String(process.env.VIDEOBOT_KEY || '').trim();
+  // La llave llega en un archivo que se borra nada más leerlo (y, si viene en el entorno, se
+  // quita de ahí): los programas que lanza el robot (FFmpeg, Python, el túnel) no la ven.
+  let llave = String(process.env.VIDEOBOT_KEY || '').trim();
+  const archivoLlave = process.env.VB_LLAVE_ARCHIVO;
+  if (archivoLlave && fs.existsSync(archivoLlave)) { llave = fs.readFileSync(archivoLlave, 'utf8').trim(); fs.rmSync(archivoLlave, { force: true }); }
+  const sello = String(process.env.VB_SELLO || '');
+  delete process.env.VIDEOBOT_KEY;
+  delete process.env.VB_LLAVE_ARCHIVO;
+  delete process.env.VB_SELLO;
   const id = String(process.env.VB_TRABAJO || '');
   if (!llave) throw new Error('Falta el secreto VIDEOBOT_KEY en GitHub (Settings › Secrets and variables › Actions).');
   if (!/^[a-z0-9]{6,32}$/.test(id)) throw new Error('Número de trabajo no válido.');
   ocultar(llave);
-  const orden = abrir(llave, process.env.VB_SELLO || '');
+  const orden = abrir(llave, sello);
   if (orden.trabajo !== id) throw new Error('La orden no es de este trabajo.');
   ocultar(orden.api);
   const api = crearApi({ url: orden.api, llave, trabajo: id });
   const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'vb-'));
+  const latido = setInterval(() => { api.latido(); }, 60000);
   try {
     const ejecucion = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : '';
     log('Pidiendo el trabajo a tu Google');
@@ -274,6 +287,7 @@ async function main() {
     }, true);
     log(ok ? 'Listo' : 'Terminado con problemas: ' + r.errores.length);
   } finally {
+    clearInterval(latido);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }

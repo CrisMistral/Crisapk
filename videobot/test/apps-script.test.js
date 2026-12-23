@@ -24,7 +24,9 @@ test('el sello de Apps Script y el del robot se entienden en los dos sentidos', 
   const datos = { hola: 'año ñandú 🎬', n: [1, 2, 3], largo: 'x'.repeat(5000) };
   assert.deepEqual(plano(s.gs.abrir_(sello.sellar(LLAVE, datos))), datos);
   assert.deepEqual(sello.abrir(LLAVE, s.gs.sellar_(datos)), datos);
-  const roto = sello.sellar(LLAVE, datos).replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'));
+  // un carácter cambiado en medio (el último a veces solo lleva relleno y no cambia nada)
+  const bueno = sello.sellar(LLAVE, datos), mitad = bueno.length >> 1;
+  const roto = bueno.slice(0, mitad) + (bueno[mitad] === 'A' ? 'Q' : 'A') + bueno.slice(mitad + 1);
   assert.throws(() => s.gs.abrir_(roto), /no válido/);
   assert.throws(() => sello.abrir(sello.b64url(Buffer.alloc(32, 9)), s.gs.sellar_(datos)), /no coincide/);
 });
@@ -105,6 +107,8 @@ test('el robot: pide el trabajo, cuenta cómo va y termina', () => {
   const j = s.gs.enviar({ fileId: 'video123456789', plan: { subtitulos: true } });
 
   assert.deepEqual(postSellado(s, { accion: 'hola', t: Date.now() }), { ok: true, datos: { hola: true } });
+  // las llaves, solo para un robot que está trabajando ya en ese vídeo
+  assert.match(postSellado(s, { accion: 'token', trabajo: j.id, t: Date.now() }).error, /no está en marcha/);
   const r = postSellado(s, { accion: 'trabajo', trabajo: j.id, t: Date.now(), ejecucion: '123' });
   assert.equal(r.ok, true);
   assert.equal(r.datos.trabajo.fileId, 'video123456789');
@@ -122,6 +126,12 @@ test('el robot: pide el trabajo, cuenta cómo va y termina', () => {
   const fin = s.gs.estado()[0];
   assert.equal(fin.estado, 'listo');
   assert.deepEqual(plano(fin.resultados.youtube), { id: 'abc', studio: 'https://studio.youtube.com/video/abc/edit' });
+  // un «procesando» que llega tarde (salió antes que el «listo») no lo pisa
+  postSellado(s, { accion: 'progreso', trabajo: j.id, t: Date.now() - 5000, estado: 'procesando', progreso: 60, paso: 'Editando' });
+  assert.equal(s.gs.estado()[0].estado, 'listo');
+  // terminado: ni llaves ni otra vuelta para un robot que llegue después
+  assert.match(postSellado(s, { accion: 'token', trabajo: j.id, t: Date.now() }).error, /no está en marcha/);
+  assert.match(postSellado(s, { accion: 'trabajo', trabajo: j.id, t: Date.now() }).error, /ya está terminado/);
 });
 
 test('el robot: sin la llave, caducado o con un trabajo inventado no consigue nada', () => {
@@ -132,6 +142,8 @@ test('el robot: sin la llave, caducado o con un trabajo inventado no consigue na
   assert.equal(r1abierto.ok, false);
   assert.equal(r1abierto.datos, undefined);
   assert.match(postSellado(s, { accion: 'hola', t: Date.now() - 3600e3 }).error, /caducado/);
+  assert.match(postSellado(s, { accion: 'hola' }).error, /caducado/, 'sin hora tampoco vale');
+  assert.match(postSellado(s, { accion: 'hola', t: 'ayer' }).error, /caducado/);
   assert.match(postSellado(s, { accion: 'trabajo', trabajo: 'noexiste1', t: Date.now() }).error, /ya no existe/);
   assert.match(postSellado(s, { accion: 'token', trabajo: '../x', t: Date.now() }).error, /no válido/);
   assert.equal(JSON.parse(s.gs.doPost({}).getContent()).s !== undefined, true);
@@ -176,6 +188,57 @@ test('tarea diaria: renueva Instagram y manda a la papelera los originales viejo
   assert.equal(s.props.get('INSTAGRAM_TOKEN'), 'nuevo');
   assert.equal(s.archivos.get('video123456789').trashed, true);
   assert.equal(s.gs.estado()[0].originalBorrado, true);
+});
+
+test('versiones del mismo vídeo: quitar una no tira el original que usa otra', () => {
+  const s = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API }, red: () => ({ code: 204, body: '' }) });
+  s.gs.inicio();
+  s.archivos.set('video123456789', { id: 'video123456789', name: 'a.mp4', mimeType: 'video/mp4', size: '10', trashed: false });
+  const a = s.gs.enviar({ fileId: 'video123456789' });
+  const b = s.gs.enviar({ fileId: 'video123456789' });     // «Otra versión»: el mismo original
+  s.gs.quitar(a.id);
+  assert.equal(s.archivos.get('video123456789').trashed, false, 'la otra versión aún lo usa');
+  s.gs.quitar(b.id);
+  assert.equal(s.archivos.get('video123456789').trashed, true, 'ya no lo usa nadie');
+});
+
+test('tarea diaria: el original va a la papelera a los 7 días de subirlo, y lo saben todas sus versiones', () => {
+  const s = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API }, red: () => ({ code: 204, body: '' }) });
+  s.gs.inicio();
+  s.archivos.set('video123456789', { id: 'video123456789', name: 'a.mp4', mimeType: 'video/mp4', size: '10', trashed: false });
+  const a = s.gs.enviar({ fileId: 'video123456789' });
+  const b = s.gs.enviar({ fileId: 'video123456789' });
+  const cambiar = (id, o) => s.props.set('T_' + id, JSON.stringify(Object.assign(JSON.parse(s.props.get('T_' + id)), o)));
+  cambiar(a.id, { estado: 'listo', creado: Date.now() - 8 * 864e5 });
+  cambiar(b.id, { estado: 'procesando', creado: Date.now() - 864e5, actualizado: Date.now() });
+  s.gs.tareaDiaria();
+  assert.equal(s.archivos.get('video123456789').trashed, false, 'una versión está en marcha: espera');
+  cambiar(b.id, { estado: 'listo' });
+  s.gs.tareaDiaria();
+  assert.equal(s.archivos.get('video123456789').trashed, true);
+  assert.deepEqual(plano(s.gs.estado().map((j) => j.originalBorrado)), [true, true], '«Otra versión» desaparece en las dos');
+});
+
+test('guardar: si no cabe, se recorta lo que no se publica (nunca el texto del post)', () => {
+  const s = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API }, red: () => ({ code: 204, body: '' }) });
+  s.gs.inicio();
+  s.archivos.set('video123456789', { id: 'video123456789', name: 'a.mp4', mimeType: 'video/mp4', size: '10', trashed: false });
+  const texto = ('Un texto inventado con emojis 🎨🖼️✨ que se repite para ocupar mucho. ').repeat(28).slice(0, 2000);
+  // muchas cartelitas y capítulos (inventados): el trabajo pasa de lo que cabe en una propiedad
+  const cartelas = Array.from({ length: 30 }, (_, i) => ({ t: i * 10, l1: ('Persona inventada número ' + i + ' con un nombre muy largo').slice(0, 60), l2: ('Obra de prueba con un título bastante largo y más, ' + (1900 + i)).slice(0, 80) }));
+  const capitulos = Array.from({ length: 10 }, (_, i) => ({ t: i * 30, titulo: 'Capítulo inventado con un título largo para ocupar sitio ' + i }));
+  const j = s.gs.enviar({ fileId: 'video123456789', indicaciones: ('Texto: ' + texto).slice(0, 1500), plan: { texto, museo: { cartelas, capitulos } } });
+  assert.ok(Buffer.byteLength(JSON.stringify({ texto, cartelas, capitulos, i: ('Texto: ' + texto).slice(0, 1500) })) > 8500, 'la prueba necesita un trabajo que no quepa');
+  postSellado(s, { accion: 'trabajo', trabajo: j.id, t: Date.now() });
+  postSellado(s, { accion: 'progreso', trabajo: j.id, t: Date.now(), estado: 'listo', progreso: 100,
+    avisos: ['Un aviso largo inventado. '.repeat(11), 'Otro aviso inventado. '.repeat(13)],
+    resultados: { youtube: { id: 'abc', studio: 'https://studio.youtube.com/video/abc/edit' }, listo: { id: 'd1', url: 'https://drive.google.com/file/d/d1/view' } } });
+  const v = s.gs.estado()[0];
+  assert.equal(v.plan.texto, texto, 'el texto del post llega entero');
+  assert.ok(v.indicaciones.length <= 300, 'lo que se recorta son tus indicaciones (ya están en el plan)');
+  assert.equal(v.plan.museo.cartelas.length, 30);
+  assert.ok(Buffer.byteLength(s.props.get('T_' + j.id)) <= 8600);
+  assert.equal(v.estado, 'listo');
 });
 
 /* ── TikTok: permiso oficial, llave y renovación ── */
@@ -247,6 +310,7 @@ test('TikTok: el robot recibe la llave fresca (renovada si le queda poco) y comp
   s.gs.inicio();
   s.archivos.set('video123456789', { id: 'video123456789', name: 'a.mp4', mimeType: 'video/mp4', size: '10', trashed: false });
   const j = s.gs.enviar({ fileId: 'video123456789' });
+  postSellado(s, { accion: 'trabajo', trabajo: j.id, t: Date.now() });
   const r = postSellado(s, { accion: 'token', que: 'tiktok', trabajo: j.id, t: Date.now() });
   assert.equal(r.datos.tiktok, 'nuevo');
   assert.equal(renovadas, 1);

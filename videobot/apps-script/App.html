@@ -388,7 +388,7 @@
       const k = normal(tipo);
       if (!v) return todo;
       if (k.startsWith('portada')) out.portada = v.slice(0, 80);
-      else if (k.startsWith('capitulo')) out.capitulos.push({ t: seg == null ? 0 : seg, titulo: v.slice(0, 80) });
+      else if (k.startsWith('capitulo')) out.capitulos.push({ t: seg, titulo: v.slice(0, 80) });
       else {
         const [l1, ...resto] = v.split(/\s+[\/|·—–]\s+|\s*\/\s*/);
         const c = { l1: limpiaMarca(l1).slice(0, 60), l2: limpiaMarca(resto.join(' · ')).slice(0, 80) };
@@ -440,7 +440,21 @@
     const mu = {};
     if (textos.cartela) mu.cartela = textos.cartela;
     if (textos.cartelas.length) mu.cartelas = textos.cartelas;
-    if (textos.capitulos.length) mu.capitulos = textos.capitulos;
+    if (textos.capitulos.length) {
+      // uno puede ir sin momento (empieza al principio); si dos empiezan a la vez, se queda el primero
+      const caps = [], vistos = new Set();
+      for (const c of textos.capitulos) {
+        const t = c.t == null ? 0 : c.t;
+        if (vistos.has(t)) {
+          avisos.push(c.t == null ? `¿Cuándo empieza el capítulo «${c.titulo}»? Escribe: «capítulo en 1:20: ${c.titulo}».`
+            : `Dos capítulos empiezan en el ${fmtT(t)}: me quedo con el primero.`);
+          continue;
+        }
+        vistos.add(t);
+        caps.push({ t, titulo: c.titulo });
+      }
+      mu.capitulos = caps;
+    }
     if (textos.portada) mu.portada = textos.portada;
 
     // formatos de pantalla, y fuera antes de buscar tiempos: «9:16» es la forma de la pantalla,
@@ -678,7 +692,7 @@
       cartelas: lista(m.cartelas).map((c) => Object.assign({ t: num(c && c.t, 0, 36000) }, cartela(c)))
         .filter((c) => c.t != null && (c.l1 || c.l2)).sort((a, b) => a.t - b.t).slice(0, 30),
       capitulos: lista(m.capitulos).map((c) => ({ t: num(c && c.t, 0, 36000) || 0, titulo: txt(c && c.titulo, 80) }))
-        .filter((c) => c.titulo).sort((a, b) => a.t - b.t).slice(0, ROMANOS.length),
+        .filter((c) => c.titulo).sort((a, b) => a.t - b.t).filter((c, i, a) => !i || c.t !== a[i - 1].t).slice(0, ROMANOS.length),
       portada: txt(m.portada, 80),
     };
   }
@@ -974,7 +988,6 @@
   document.querySelectorAll('.atajos button').forEach(function (b) {
     b.onclick = function () {
       var ta = $('indicaciones'), f = b.getAttribute('data-frase');
-      var ultima = ta.value.split('\n').pop();
       if (b.getAttribute('data-linea')) {
         // cartelitas y capítulos: cada una en su línea, y te deja escribiendo
         ta.value = ta.value.replace(/\s+$/, '') + (ta.value.trim() ? '\n' : '') + f;
@@ -983,8 +996,8 @@
         aviso(b.getAttribute('data-ayuda'), 6000);
       } else {
         if (ta.value.toLowerCase().indexOf(f) >= 0) return;
-        var enLinea = /^\s*(?:t[ií]tulo|texto|cartela|cap[ií]tulo|portada|en el)\b/i.test(ultima);
-        ta.value = (ta.value.replace(/[\s.,]+$/, '') + (ta.value.trim() ? (enLinea ? '\n' : ', ') : '') + f).replace(/^,\s*/, '');
+        // siempre en su línea: si no, tras «Título: …» o «cartela: …» se metería dentro
+        ta.value = ta.value.replace(/[\s,]+$/, '') + (ta.value.trim() ? '\n' : '') + f;
       }
       leerIndicaciones();
     };
@@ -1082,12 +1095,11 @@
     var subida = estado.subida = { cancelado: false };
     $('enviar').disabled = true;
     $('subiendo').hidden = false;
-    var pantalla = null;
-    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { pantalla = w; }, function () {}); } catch (e) { /* sin bloqueo de pantalla */ }
+    mantenerEncendida();
     var fin = function () {
       estado.subida = null;
       $('subiendo').hidden = true;
-      if (pantalla) try { pantalla.release(); } catch (e) { /* nada */ }
+      soltarPantalla();
       pintarElegido();
     };
     var reel = estado.reel;
@@ -1120,6 +1132,17 @@
       aviso(subida.cancelado ? 'Subida cancelada.' : '⚠️ ' + e.message, 7000);
     });
   }
+
+  /* La pantalla encendida mientras sube (si sales de la app, el móvil la suelta: al volver, otra vez) */
+  var bloqueo = null;
+  function mantenerEncendida() {
+    try { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (w) { bloqueo = w; }, function () {}); } catch (e) { /* sin bloqueo de pantalla */ }
+  }
+  function soltarPantalla() {
+    if (bloqueo) try { bloqueo.release(); } catch (e) { /* nada */ }
+    bloqueo = null;
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && estado.subida) mantenerEncendida(); });
 
   function limpiarFormulario() {
     estado.archivo = null; estado.reusar = null; estado.reel = null; estado.duracion = 0;
@@ -1271,7 +1294,7 @@
       if (j.avisos && j.avisos.length) t.appendChild(el('div', 'avisos', j.avisos.join(' ')));
       var r = j.resultados || {}, en = el('div', 'enlaces');
       var igPrep = !!(r.instagram && r.instagram.preparado), ttPrep = !!(r.tiktok && r.tiktok.preparado), ttBorr = !!(r.tiktok && r.tiktok.borrador);
-      var textoPost = (r.post && r.post.texto) || (r.instagram && r.instagram.texto) || '';
+      var textoPost = VB.textoPost(j.plan || {}, 2200);
       if (r.youtube && r.youtube.studio) en.appendChild(enlace('▶️ Terminar en YouTube Studio', r.youtube.studio, true));
       if (r.instagram && r.instagram.permalink) en.appendChild(enlace('📸 Ver en Instagram', r.instagram.permalink));
       if (igPrep || ttPrep || ttBorr) {
@@ -1327,13 +1350,17 @@
     if (p.youtube) { o.yt = !!p.youtube.activo; if (p.youtube.privacidad) o.ytPriv = p.youtube.privacidad; }
     if (p.instagram && !estado.reel) { o.ig = !!p.instagram.activo; if (p.instagram.modo) o.igModo = p.instagram.modo; }
     if (p.tiktok) { o.tt = !!p.tiktok.activo; if (p.tiktok.modo) o.ttModo = p.tiktok.modo; }
+    // lo que ya está publicado no se vuelve a publicar sin que lo elijas tú
+    var r = j.resultados || {}, ya = [];
+    if (o.ig && o.igModo === 'publicar' && r.instagram && r.instagram.id) { o.igModo = 'preparar'; ya.push('Instagram'); }
+    if (o.yt && o.ytPriv === 'public' && r.youtube && r.youtube.id) { o.ytPriv = 'private'; ya.push('YouTube'); }
     $('titulo').value = o.titulo = p.titulo || '';
     $('texto').value = o.texto = p.texto || '';
     pintarDestinos();
     pintarPlan();
     pintarElegido();
     ver('nuevo');
-    aviso('✏️ Cambia las indicaciones y dale a Enviar');
+    aviso(ya.length ? '✏️ La otra ya está publicada en ' + ya.join(' y ') + ': esta no la publico (cámbialo abajo si quieres).' : '✏️ Cambia las indicaciones y dale a Enviar', ya.length ? 8000 : undefined);
   }
 
   /* ── Ajustes ── */
@@ -1407,7 +1434,8 @@
   function megas(b) { return b > 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB'; }
   function cuando(t) {
     if (!t) return '';
-    var d = new Date(t), hoy = new Date(), ayer = new Date(Date.now() - 864e5);
+    var d = new Date(t), hoy = new Date(), ayer = new Date();
+    ayer.setDate(ayer.getDate() - 1);
     var h = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     if (d.toDateString() === hoy.toDateString()) return 'hoy ' + h;
     if (d.toDateString() === ayer.toDateString()) return 'ayer ' + h;

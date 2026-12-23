@@ -17,19 +17,24 @@ function crearApi({ url, llave, trabajo }) {
     if (!res.ok) throw new Error('Tu Google dice: ' + res.error);
     return res.datos;
   }
-  let ultimo = 0;
+  let ultimo = 0, ultimoPaso = null;
+  async function progreso(datos, forzar) {
+    const ahora = Date.now();
+    if (datos && datos.estado === 'procesando') ultimoPaso = { estado: 'procesando', progreso: datos.progreso, paso: datos.paso };
+    if (!forzar && ahora - ultimo < 8000) return;
+    ultimo = ahora;
+    try { await llamar('progreso', datos); } catch (e) { if (forzar) throw e; }
+  }
   return {
     trabajo: (ejecucion) => llamar('trabajo', { ejecucion }),
     token: async () => (await llamar('token')).google,
     /** La llave de TikTok recién mirada ('' si no está conectado). */
     tokenTiktok: async () => (await llamar('token', { que: 'tiktok' })).tiktok || '',
     /** Cuenta cómo va. Sin `forzar`, como mucho cada 8 s y sin parar si falla. */
-    async progreso(datos, forzar) {
-      const ahora = Date.now();
-      if (!forzar && ahora - ultimo < 8000) return;
-      ultimo = ahora;
-      try { await llamar('progreso', datos); } catch (e) { if (forzar) throw e; }
-    },
+    progreso,
+    /** En los pasos largos (instalar, escuchar, dibujar) repite el último paso cada minuto:
+        así tu Google sabe que el robot sigue vivo y no lo da por parado. */
+    latido: () => (ultimoPaso && Date.now() - ultimo > 50000 ? progreso(ultimoPaso) : Promise.resolve()),
   };
 }
 

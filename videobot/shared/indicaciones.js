@@ -150,7 +150,7 @@
       const k = normal(tipo);
       if (!v) return todo;
       if (k.startsWith('portada')) out.portada = v.slice(0, 80);
-      else if (k.startsWith('capitulo')) out.capitulos.push({ t: seg == null ? 0 : seg, titulo: v.slice(0, 80) });
+      else if (k.startsWith('capitulo')) out.capitulos.push({ t: seg, titulo: v.slice(0, 80) });
       else {
         const [l1, ...resto] = v.split(/\s+[\/|·—–]\s+|\s*\/\s*/);
         const c = { l1: limpiaMarca(l1).slice(0, 60), l2: limpiaMarca(resto.join(' · ')).slice(0, 80) };
@@ -202,7 +202,21 @@
     const mu = {};
     if (textos.cartela) mu.cartela = textos.cartela;
     if (textos.cartelas.length) mu.cartelas = textos.cartelas;
-    if (textos.capitulos.length) mu.capitulos = textos.capitulos;
+    if (textos.capitulos.length) {
+      // uno puede ir sin momento (empieza al principio); si dos empiezan a la vez, se queda el primero
+      const caps = [], vistos = new Set();
+      for (const c of textos.capitulos) {
+        const t = c.t == null ? 0 : c.t;
+        if (vistos.has(t)) {
+          avisos.push(c.t == null ? `¿Cuándo empieza el capítulo «${c.titulo}»? Escribe: «capítulo en 1:20: ${c.titulo}».`
+            : `Dos capítulos empiezan en el ${fmtT(t)}: me quedo con el primero.`);
+          continue;
+        }
+        vistos.add(t);
+        caps.push({ t, titulo: c.titulo });
+      }
+      mu.capitulos = caps;
+    }
     if (textos.portada) mu.portada = textos.portada;
 
     // formatos de pantalla, y fuera antes de buscar tiempos: «9:16» es la forma de la pantalla,
@@ -440,7 +454,7 @@
       cartelas: lista(m.cartelas).map((c) => Object.assign({ t: num(c && c.t, 0, 36000) }, cartela(c)))
         .filter((c) => c.t != null && (c.l1 || c.l2)).sort((a, b) => a.t - b.t).slice(0, 30),
       capitulos: lista(m.capitulos).map((c) => ({ t: num(c && c.t, 0, 36000) || 0, titulo: txt(c && c.titulo, 80) }))
-        .filter((c) => c.titulo).sort((a, b) => a.t - b.t).slice(0, ROMANOS.length),
+        .filter((c) => c.titulo).sort((a, b) => a.t - b.t).filter((c, i, a) => !i || c.t !== a[i - 1].t).slice(0, ROMANOS.length),
       portada: txt(m.portada, 80),
     };
   }

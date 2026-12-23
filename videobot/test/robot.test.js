@@ -54,9 +54,9 @@ function videoPrueba(dir, { ancho = 640, alto = 360, duracion = 6, silencio = [2
 }
 
 /** Monta los servicios de mentira, manda el trabajo desde «tu pantalla» y ejecuta el robot. */
-async function escenario({ dir, original, plan, reel, tiktok, transcripcion }) {
+async function escenario({ dir, original, plan, reel, tiktok, transcripcion, driveLleno = 0, reintentar = false, llaveEnArchivo = false }) {
   // ── Google de mentira ──
-  const g = { tokens: new Set(), sesiones: new Map(), subidos: [], cortes: 0, n: 0, miniatura: null };
+  const g = { tokens: new Set(), sesiones: new Map(), subidos: [], cortes: 0, n: 0, miniatura: null, driveLleno };
   const gsrv = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x');
     const auth = (req.headers.authorization || '').replace('Bearer ', '');
@@ -69,6 +69,12 @@ async function escenario({ dir, original, plan, reel, tiktok, transcripcion }) {
       g.miniatura = { videoId: u.searchParams.get('videoId'), tipo: req.headers['content-type'], datos: await leerCuerpo(req) };
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end('{"kind":"youtube#thumbnailSetResponse"}');
+    }
+    if (req.method === 'POST' && u.pathname.startsWith('/upload/drive') && g.driveLleno > 0) {   // Drive lleno
+      g.driveLleno--;
+      await leerCuerpo(req);
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: { code: 403, message: 'The user has exceeded their Drive storage quota', errors: [{ reason: 'storageQuotaExceeded' }] } }));
     }
     if (req.method === 'POST' && u.pathname.startsWith('/upload/')) {
       const meta = JSON.parse((await leerCuerpo(req)).toString());
@@ -184,19 +190,34 @@ async function escenario({ dir, original, plan, reel, tiktok, transcripcion }) {
   assert.ok(orden && orden.trabajo === j.id);
 
   // ── El robot ──
-  const env = {
-    VIDEOBOT_KEY: LLAVE, VB_TRABAJO: orden.trabajo, VB_SELLO: orden.sello, RUNNER_TEMP: dir,
-    VB_BASE_GOOGLE: `http://127.0.0.1:${g.puerto}`, VB_BASE_IG: `http://127.0.0.1:${ig.puerto}`, VB_BASE_TIKTOK: `http://127.0.0.1:${tt.puerto}`,
-    VB_EXPONER: 'local', VB_IG_ESPERA: '20', VB_TT_ESPERA: '20', VB_SIN_DESCARGAS: '1', GITHUB_ACTIONS: 'true',
+  const correr = async () => {
+    const env = {
+      VIDEOBOT_KEY: LLAVE, VB_TRABAJO: orden.trabajo, VB_SELLO: orden.sello, RUNNER_TEMP: dir,
+      VB_BASE_GOOGLE: `http://127.0.0.1:${g.puerto}`, VB_BASE_IG: `http://127.0.0.1:${ig.puerto}`, VB_BASE_TIKTOK: `http://127.0.0.1:${tt.puerto}`,
+      VB_EXPONER: 'local', VB_IG_ESPERA: '20', VB_TT_ESPERA: '20', VB_SIN_DESCARGAS: '1', GITHUB_ACTIONS: 'true',
+    };
+    if (llaveEnArchivo) {          // como en GitHub: la llave en un archivo, no en el entorno
+      delete env.VIDEOBOT_KEY;
+      env.VB_LLAVE_ARCHIVO = path.join(dir, 'vb-llave');
+      fs.writeFileSync(env.VB_LLAVE_ARCHIVO, LLAVE);
+    }
+    if (transcripcion) {
+      env.VB_TRANSCRIPCION = path.join(dir, 'transcripcion.json');
+      fs.writeFileSync(env.VB_TRANSCRIPCION, JSON.stringify(transcripcion));
+    }
+    const r = await robot(env);
+    if (llaveEnArchivo) r.llaveBorrada = !fs.existsSync(env.VB_LLAVE_ARCHIVO);
+    return r;
   };
-  if (transcripcion) {
-    env.VB_TRANSCRIPCION = path.join(dir, 'transcripcion.json');
-    fs.writeFileSync(env.VB_TRANSCRIPCION, JSON.stringify(transcripcion));
+  let salida = await correr(), primera = null;
+  if (reintentar) {               // «🔁 Reintentar» desde tu pantalla: otra orden, otro robot
+    primera = { salida, fin: plano(s.gs.estado()[0]) };
+    s.gs.reintentar(j.id);
+    salida = await correr();
   }
-  const salida = await robot(env);
   gsrv.close(); isrv.close(); tsrv.close(); asrv.close();
-  const visible = salida.out.split('\n').filter((l) => !l.startsWith('::add-mask::')).join('\n');
-  return { g, ig, tt, s, salida, visible, fin: s.gs.estado()[0], aPuerto };
+  const visible = [primera && primera.salida.out, salida.out].filter(Boolean).join('\n').split('\n').filter((l) => !l.startsWith('::add-mask::')).join('\n');
+  return { g, ig, tt, s, salida, primera, visible, fin: s.gs.estado()[0], aPuerto };
 }
 
 const sinPrivado = (visible, privados) => {
@@ -232,10 +253,11 @@ test('el robot edita, guarda en Drive, sube a YouTube (reanudando) y publica en 
   assert.equal(ig.publicado, 1);
   assert.equal(ig.caption, TEXTO + '\n\n#prueba');
   assert.equal(fin.resultados.instagram.permalink, 'https://www.instagram.com/reel/PRUEBA/');
-  // TikTok sin conectar: te lo deja preparado, sin avisos ni errores
+  // TikTok como borrador, pero sin conexión: te lo deja preparado y te dice por qué
   assert.deepEqual(plano(fin.resultados.tiktok), { preparado: true });
-  assert.ok(!(fin.avisos || []).some((a) => /TikTok/.test(a)), (fin.avisos || []).join(' | '));
-  assert.equal(fin.resultados.post.texto, TEXTO + '\n\n#prueba');
+  assert.ok((fin.avisos || []).some((a) => /^TikTok: no he podido entrar en tu TikTok/.test(a)), (fin.avisos || []).join(' | '));
+  // el texto del post no se guarda aparte (la pantalla lo saca del plan)
+  assert.equal(fin.resultados.post, undefined);
   // El vídeo editado: vertical y sin el silencio del medio
   const vid = path.join(dir, 'editado.mp4');
   fs.writeFileSync(vid, dr.datos);
@@ -345,7 +367,35 @@ test('un reel de tu Instagram se baja de ahí y va a YouTube (y a TikTok, prepar
   assert.ok(Math.abs(info.duracion - 6) < 0.3, 'entero, sin cortes: ' + info.duracion);
   assert.equal(tt.init, null, 'en modo «preparado» no se manda nada a TikTok');
   assert.deepEqual(plano(fin.resultados.tiktok), { preparado: true });
+  assert.ok(!(fin.avisos || []).some((a) => /TikTok/.test(a)), 'si eliges «Lo subo yo», sin avisos: ' + (fin.avisos || []).join(' | '));
   sinPrivado(visible, [TITULO, TEXTO, IG_TOKEN, '17900000000000001', '/cdn/reel']);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Drive lleno: queda en error, y «Reintentar» lo guarda sin volver a subirlo a YouTube', { skip: !hayFfmpeg && 'sin FFmpeg', timeout: 240000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vb-robot-'));
+  const original = videoPrueba(dir);
+  const plan = {
+    estilo: 'normal', silencios: false, subtitulos: false, formato: 'original', titulo: TITULO, texto: TEXTO,
+    youtube: { activo: true, privacidad: 'private' }, instagram: { activo: false }, tiktok: { activo: false },
+  };
+  const { g, primera, salida, visible, fin } = await escenario({ dir, original, plan, driveLleno: 1, reintentar: true, llaveEnArchivo: true });
+  // la primera vez: YouTube sí, Drive no → error con «Reintentar» (el editado no se da por bueno)
+  assert.equal(primera.salida.codigo, 0, primera.salida.out);
+  assert.equal(primera.fin.estado, 'error');
+  assert.match(primera.fin.error, /^Drive: no he podido guardar el vídeo editado\. Tu Google Drive está lleno: libera espacio y dale a «Reintentar»\.$/);
+  assert.ok(primera.fin.resultados.youtube && primera.fin.resultados.youtube.id, 'lo de YouTube queda apuntado');
+  assert.equal(primera.fin.resultados.listo, undefined);
+  // al reintentar: se guarda en Drive y YouTube no se repite
+  assert.equal(salida.codigo, 0, salida.out);
+  assert.equal(fin.estado, 'listo', (fin.error || '') + '\n' + salida.out);
+  assert.match(fin.resultados.listo.url, /^https:\/\/drive\.google\.com\/file\/d\//);
+  assert.equal(g.subidos.filter((x) => x.tipo === 'youtube').length, 1, 'a YouTube, una sola vez');
+  assert.equal(g.subidos.filter((x) => x.tipo === 'drive').length, 1);
+  // la llave llegó en un archivo que el robot borró nada más leerlo
+  assert.equal(primera.salida.llaveBorrada, true);
+  assert.equal(salida.llaveBorrada, true);
+  sinPrivado(visible, [TITULO, TEXTO, LLAVE, IG_TOKEN, 'token-google-']);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

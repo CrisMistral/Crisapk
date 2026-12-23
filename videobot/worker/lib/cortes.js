@@ -11,8 +11,10 @@ const MULETILLA = /^(?:e+h*m*|e+m+|m{2,}|h+m+|a+h+|u+h+|u+m+|o+h+|ehm+|mm+h*)$/;
 const FUNCION = new Set(['el', 'la', 'los', 'las', 'lo', 'le', 'les', 'un', 'una', 'unos', 'unas', 'de', 'del', 'que', 'y', 'e',
   'o', 'u', 'en', 'a', 'al', 'es', 'se', 'me', 'te', 'nos', 'por', 'para', 'con', 'su', 'sus', 'mi', 'mis', 'tu', 'tus', 'como',
   'pero', 'porque', 'pues', 'este', 'esta', 'eso', 'esto', 'yo', 'si', 'cuando', 'donde']);
-// repetirlas sí puede ser a propósito («muy muy», «no, no»)
-const ENFASIS = new Set(['muy', 'no', 'sí', 'ya', 'mas', 'más', 'nunca', 'jamas', 'jamás', 'nada', 'todo', 'bien', 'vale']);
+// repetirlas sí puede ser a propósito («muy muy», «no, no», «sí, sí»). Sin tildes, como `norm`;
+// «sí» y «más» solo con tilde («si, si» o «mas mas» son tropiezos)
+const ENFASIS = new Set(['muy', 'no', 'si', 'ya', 'mas', 'nunca', 'jamas', 'nada', 'todo', 'bien', 'vale']);
+const enfasis = (p) => ENFASIS.has(p.n) && ((p.n !== 'si' && p.n !== 'mas') || /[íá]/i.test(p.w));
 
 const norm = (w) => String(w || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[^\p{L}\p{N}-]+/gu, '').replace(/^-+|-+$/g, '');
@@ -31,8 +33,9 @@ function marcarPalabras(palabras) {
   for (let i = 0; i < ws.length - 1; i++) {
     const a = ws[i], b = ws[i + 1];
     if (a.n !== b.n || b.t0 - a.t1 > 1.2) continue;
+    if (enfasis(a)) continue;
     const pausa = b.t0 - a.t1 >= 0.25 || finComa(a.w);
-    if (FUNCION.has(a.n) || (pausa && !ENFASIS.has(a.n)) || a.n.length <= 2) a.fuera = true;
+    if (FUNCION.has(a.n) || pausa || a.n.length <= 2) a.fuera = true;
   }
   // «la idea, la idea»: dos palabras repetidas
   for (let i = 0; i < ws.length - 3; i++) {

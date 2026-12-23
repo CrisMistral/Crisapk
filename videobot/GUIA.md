@@ -171,7 +171,8 @@ de subir: el robot sigue solo. En **📋 Mis vídeos** ves cómo va y los enlace
 Suele tardar entre 3 y 10 minutos (con subtítulos, algo más).
 
 - **✏️ Otra versión:** el mismo vídeo con otras indicaciones, sin volver a subirlo
-  (durante 7 días).
+  (durante 7 días). Si la anterior ya estaba publicada, la nueva no se publica sola: te la
+  deja preparada (y en YouTube, privada) salvo que lo cambies tú.
 - **🔁 Reintentar:** si algo ha fallado.
 - **📲 Traer un vídeo de tu Instagram:** eliges uno de tus reels y va a YouTube y a TikTok
   tal cual (sin volver a editarlo). Los que ya mandaste salen con «✓ ya enviado».
@@ -223,6 +224,8 @@ te lo dice. Los botones de **Dónde** mandan sobre lo escrito si los tocas despu
 | YouTube: «límite de subidas» | Al día siguiente: **🔁 Reintentar**. |
 | YouTube no deja vídeos de más de 15 minutos | Verifica tu cuenta: `youtube.com/verify`. |
 | Instagram no lo publica | Te lo deja preparado: **💾 Bajar el vídeo** + **📋 Copiar el texto**. Instagram acepta de 3 segundos a 15 minutos. |
+| «Drive: no he podido guardar el vídeo editado» | Casi siempre es que Drive está lleno: vacía su papelera (los originales van ahí a los 7 días) y **🔁 Reintentar**. Lo que ya estaba publicado no se publica otra vez. |
+| «¿Cuándo empieza el capítulo…?» | Solo un capítulo puede ir sin momento (el primero). A los demás, ponles cuándo: `capítulo en 1:20: …`. |
 | «Ya tienes 5 vídeos esperando en tu TikTok» | Es el máximo de TikTok: publica o borra alguno de esos borradores. |
 | «La conexión con TikTok ha caducado» | ⚙️ → **🔗 Conectar TikTok** otra vez. |
 | «Para poner la miniatura, YouTube pide verificar tu canal» | Entra una vez en `youtube.com/verify` (el vídeo se sube igual, sin miniatura). |

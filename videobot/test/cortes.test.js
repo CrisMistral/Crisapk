@@ -19,6 +19,10 @@ test('fuera los «eh», los tropiezos y los comienzos fallidos; los repetidos a 
   assert.equal(quedan('el el cuadro'), 'el cuadro');
   assert.equal(quedan('una pro- propuesta'), 'una propuesta');
   assert.equal(quedan('es muy muy bonito'), 'es muy muy bonito');
+  assert.equal(quedan('no, no, eso no'), 'no, no, eso no');
+  assert.equal(quedan('sí, sí, claro'), 'sí, sí, claro');
+  assert.equal(quedan('ya, ya, lo sé'), 'ya, ya, lo sé');
+  assert.equal(quedan('si si vienes'), 'si vienes', '«si» sin tilde repetido es un tropiezo');
   assert.equal(quedan('la idea la idea es tuya'), 'la idea es tuya');
   const m = C.marcarPalabras(decir('hola eh adiós'));
   assert.deepEqual(m.map((p) => p.fuera), [false, true, false], 'marca lo que sobra sin perderlo');
@@ -89,6 +93,17 @@ test('formato museo: capítulos, cartelitas y subtítulos en su sitio', () => {
   assert.ok(e.datos.musica.habla.length > 0 && e.datos.musica.habla.every(([a, b]) => b > a));
   assert.equal(e.datos.portada.frase, 'Una idea inventada');
   assert.ok(['rosa', 'menta', 'cielo', 'lila'].includes(e.datos.pared));
+});
+
+test('formato museo: una cartelita justo antes de un capítulo sale en el capítulo', () => {
+  const plan = I.normalizarPlan({
+    titulo: 'Una idea inventada',
+    museo: { capitulos: [{ t: 3, titulo: 'Después' }], cartelas: [{ t: 2.9, l1: 'Persona inventada', l2: 'Obra, 1917' }] },
+  });
+  const e = M.encargo({ plan, tramos: [[0, 6]], palabras: [], lienzo: 'vertical', anio: 2026, conPortada: false, salida: '/tmp/x', fuentesDir: '/tmp/f', semilla: 1 });
+  const charlas = e.segmentos.filter((s) => s.tipo === 'charla');
+  assert.deepEqual(charlas[0].cartelas.map((c) => c.l1), ['Una idea inventada'], 'a 0,1 s del final no daría tiempo a verla');
+  assert.deepEqual(charlas[1].cartelas.map((c) => c.l1), ['Persona inventada'], 'sale al empezar el capítulo');
 });
 
 test('formato museo: «sin música» y la pared que digas', () => {

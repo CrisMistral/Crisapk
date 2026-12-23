@@ -90,14 +90,17 @@ function encargo({ plan, tramos, palabras, lienzo, anio, conPortada, salida, fue
     const dur = V.duracionTramos(g.tramos) / v;
     const ini = g.tramos[0][0], fin = g.tramos[g.tramos.length - 1][1];
     const cart = [{ t: 0, l1: cartelaActual.l1, l2: cartelaActual.l2 }];
-    // los cambios de cartelita hasta el final de este trozo (si caen en algo quitado, al empezar lo siguiente)
+    // los cambios de cartelita hasta el final de este trozo (si caen en algo quitado, al empezar lo
+    // siguiente; si caen en sus últimas décimas, también: ahí no daría tiempo a verla)
+    let siguiente = null;
     while (pendientes.length && pendientes[0].t < fin) {
       const c = pendientes.shift();
       const t = c.t <= ini ? 0 : C.mapearSiguiente(c.t, g.tramos, v);
       if (t < 0.15) cart.splice(0, cart.length, { t: 0, l1: c.l1, l2: c.l2 });
       else if (t < dur - 0.3) cart.push({ t, l1: c.l1, l2: c.l2 });
+      else siguiente = { t: 0, l1: c.l1, l2: c.l2 };
     }
-    cartelaActual = cart[cart.length - 1];
+    cartelaActual = siguiente || cart[cart.length - 1];
     const ws = C.palabrasEnSalida(palabras || [], g.tramos, v);
     const subs = plan.subtitulos ? subtitulosDe(ws, horizontal) : [];
     segmentos.push({ tipo: 'charla', dur, cartelas: cart, subtitulos: subs });

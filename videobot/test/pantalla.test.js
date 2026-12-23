@@ -15,7 +15,12 @@ for (const donde of ['playwright', '/opt/node22/lib/node_modules/playwright']) {
   try { ({ chromium } = require(donde)); break; } catch (e) { chromium = null; }
 }
 const HTML = () => fs.readFileSync(path.join(__dirname, '../apps-script/App.html'), 'utf8');
-const captura = (page, nombre) => process.env.VB_CAPTURAS && page.screenshot({ path: path.join(process.env.VB_CAPTURAS, nombre), fullPage: true });
+// como se ve en el móvil: desde arriba y sin los avisos que flotan
+const captura = async (page, nombre) => {
+  if (!process.env.VB_CAPTURAS) return;
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(process.env.VB_CAPTURAS, nombre), fullPage: true, style: '#toast { display: none !important; }' });
+};
 
 /** Abre la pantalla con un Google de mentira. `datos` es lo que contesta inicio() y compañía. */
 async function abrir(t, datos) {
@@ -31,7 +36,7 @@ async function abrir(t, datos) {
   page.on('pageerror', (e) => errores.push(e.message));
   await page.addInitScript((d) => {
     window.__llamadas = [];
-    window.__trabajos = [];
+    window.__trabajos = d.trabajos || [];
     const servidor = {
       inicio: () => ({ ajustes: d.ajustes, trabajos: window.__trabajos, preferencias: d.preferencias || {} }),
       permisoSubida: () => ({ token: 'token-de-prueba', carpeta: 'carpetaOriginales' }),
@@ -72,7 +77,10 @@ test('App.html lleva la última versión del lector de indicaciones', () => {
 });
 
 test('la pantalla: de las indicaciones al vídeo enviado y terminado', { skip: !chromium && 'sin Playwright', timeout: 120000 }, async (t) => {
-  const { page, errores, plan, llamada } = await abrir(t, { ajustes: AJUSTES });
+  const { page, errores, plan, llamada } = await abrir(t, {
+    ajustes: AJUSTES,
+    comprobar: { tiktok: { ok: null, texto: 'Sin conectar (no hace falta): te dejaré los vídeos listos para subirlos tú.' } },
+  });
 
   // Drive de mentira: inicio de la subida y trozos
   const trozos = [];
@@ -106,6 +114,13 @@ test('la pantalla: de las indicaciones al vídeo enviado y terminado', { skip: !
   assert.equal(await page.isVisible('#tt-nota'), true, 'avisa de que TikTok no está conectado');
   assert.equal(await page.isVisible('[data-grupo="ttModo"]'), false);
   assert.equal(await page.isVisible('#traer-ig'), true, 'con Instagram conectado se pueden traer sus vídeos');
+
+  // un atajo después de «… Título: …» va en su línea: no se mete en el título
+  await page.fill('#indicaciones', 'quita los silencios. Título: Mi mañana');
+  await page.click('[data-frase="un poco más rápido"]');
+  assert.equal(await page.inputValue('#indicaciones'), 'quita los silencios. Título: Mi mañana\nun poco más rápido');
+  assert.equal(await page.inputValue('#titulo'), 'Mi mañana');
+  assert.match(await plan(), /Velocidad x1,1/);
 
   // Indicaciones → plan y botones
   await page.fill('#indicaciones', 'quita los 3 primeros segundos, quita los silencios, ponle subtítulos. Súbelo solo a YouTube en público. Título: Mi prueba #arte');
@@ -194,6 +209,10 @@ test('la pantalla: de las indicaciones al vídeo enviado y terminado', { skip: !
   assert.equal(await page.textContent('#llave'), 'LLAVE-PRUEBA');
   assert.match(await page.getAttribute('#a-github', 'placeholder'), /guardada/);
   assert.equal(await page.isVisible('#p-tiktok'), false, 'sin app de TikTok no se ofrece conectar');
+  // «ℹ️» cuando algo no hace falta
+  await page.click('#comprobar');
+  await page.waitForSelector('.comprobacion:has-text("TikTok")');
+  assert.match(await page.textContent('.comprobacion:has-text("TikTok")'), /^ℹ️🎵 TikTok/);
 
   assert.deepEqual(errores, []);
 });
@@ -205,7 +224,7 @@ test('TikTok conectado: borrador en tu TikTok, opciones recordadas y conectar de
     preferencias: { youtube: { privacidad: 'unlisted' }, instagram: { activo: false }, tiktok: { modo: 'borrador' } },
     comprobar: {
       youtube: { ok: true, texto: 'Canal: Canal de prueba' }, github: { ok: true, texto: 'Todo bien' },
-      instagram: { ok: true, texto: 'Conectado' }, tiktok: { ok: null, texto: 'Sin conectar (no hace falta).' }, api: { ok: true, texto: 'Se entienden' },
+      instagram: { ok: true, texto: 'Conectado' }, tiktok: { ok: true, texto: 'Conectado como Cuenta de prueba.' }, api: { ok: true, texto: 'Se entienden' },
     },
   });
   await page.waitForSelector('#v-nuevo:not([hidden])');
@@ -242,7 +261,7 @@ test('TikTok conectado: borrador en tu TikTok, opciones recordadas y conectar de
   await page.waitForSelector('text=Abre TikTok');
   assert.ok(await page.$('text=Copiar el texto para TikTok'));
 
-  // Ajustes: conectar TikTok en dos toques, y «ℹ️» cuando algo no hace falta
+  // Ajustes: conectar TikTok en dos toques, y comprobarlo
   await page.click('#t-ajustes');
   assert.equal(await page.isVisible('#p-tiktok'), true);
   assert.equal(await page.textContent('#tt-redir'), AJUSTES.api);
@@ -252,8 +271,33 @@ test('TikTok conectado: borrador en tu TikTok, opciones recordadas y conectar de
   await page.click('#comprobar');
   await page.waitForSelector('.comprobacion:has-text("TikTok")');
   const filas = await page.$$eval('.comprobacion', (fs_) => fs_.map((f) => f.textContent));
-  assert.ok(filas.some((f) => /^ℹ️🎵 TikTok/.test(f)), filas.join(' | '));
+  assert.ok(filas.some((f) => /^✅🎵 TikTok/.test(f)), filas.join(' | '));
   await captura(page, 'videobot-ajustes.png');
+  assert.deepEqual(errores, []);
+});
+
+test('«Otra versión» de algo ya publicado no lo publica otra vez sin que lo elijas', { skip: !chromium && 'sin Playwright', timeout: 120000 }, async (t) => {
+  const trabajos = [{
+    id: 'publicado1', creado: Date.now() - 3600e3, nombre: 'clip.mp4', estado: 'listo', progreso: 100, paso: 'Listo', avisos: [],
+    indicaciones: 'Título: Mi prueba', fileId: 'archivo1', origen: null,
+    plan: { titulo: 'Mi prueba', texto: 'Texto inventado', hashtags: ['#prueba'], youtube: { activo: true, privacidad: 'public' }, instagram: { activo: true, modo: 'publicar' }, tiktok: { activo: false } },
+    resultados: { youtube: { id: 'abc', studio: 'https://studio.youtube.com/video/abc/edit' }, instagram: { id: 'media1', permalink: 'https://www.instagram.com/reel/PRUEBA/' } },
+  }];
+  const { page, errores, plan } = await abrir(t, { ajustes: AJUSTES, trabajos });
+  await page.waitForSelector('#v-nuevo:not([hidden])');
+  await page.click('#t-lista');
+  await page.click('text=Otra versión');
+  await page.waitForSelector('#v-nuevo:not([hidden])');
+  assert.match(await page.textContent('#toast'), /La otra ya está publicada en Instagram y YouTube: esta no la publico/);
+  assert.equal(await page.getAttribute('[data-grupo="igModo"] [data-valor="preparar"]', 'aria-pressed'), 'true');
+  assert.equal(await page.getAttribute('[data-grupo="ytPriv"] [data-valor="private"]', 'aria-pressed'), 'true');
+  let p = await plan();
+  assert.match(p, /Instagram: te lo dejo preparado/);
+  assert.match(p, /YouTube: privado/);
+  // si de verdad quieres publicarla otra vez, es un toque
+  await page.click('[data-grupo="igModo"] [data-valor="publicar"]');
+  p = await plan();
+  assert.match(p, /Instagram: publicar directamente/);
   assert.deepEqual(errores, []);
 });
 

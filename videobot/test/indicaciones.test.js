@@ -113,6 +113,18 @@ test('una indicación larga de verdad', () => {
   assert.equal(r.avisos.length, 0);
 });
 
+test('capítulos: uno sin momento empieza al principio; si dos empiezan a la vez, pregunta', () => {
+  let r = I.parseIndicaciones('capítulo: Primero\ncapítulo: Segundo');
+  assert.deepEqual(r.cambios.museo.capitulos, [{ t: 0, titulo: 'Primero' }]);
+  assert.match(r.avisos.join(' '), /¿Cuándo empieza el capítulo «Segundo»\? Escribe: «capítulo en 1:20: Segundo»/);
+  r = I.parseIndicaciones('capítulo: Primero\ncapítulo en 1:20: Segundo');
+  assert.deepEqual(r.cambios.museo.capitulos, [{ t: 0, titulo: 'Primero' }, { t: 80, titulo: 'Segundo' }]);
+  assert.deepEqual(r.avisos, []);
+  // y el plan nunca lleva dos capítulos en el mismo segundo (se queda el primero)
+  const p = I.normalizarPlan({ museo: { capitulos: [{ t: 0, titulo: 'A' }, { t: 0, titulo: 'B' }, { t: 5, titulo: 'C' }] } });
+  assert.deepEqual(p.museo.capitulos.map((c) => c.titulo), ['A', 'C']);
+});
+
 test('sin indicaciones no cambia nada', () => {
   const r = I.parseIndicaciones('');
   assert.deepEqual(r.cambios, {});

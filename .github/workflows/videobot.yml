@@ -20,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# un solo robot a la vez con cada vídeo (si llega otro, espera a que acabe el primero)
+concurrency:
+  group: videobot-${{ inputs.trabajo }}
+  cancel-in-progress: false
+
 jobs:
   video:
     runs-on: ubuntu-24.04
@@ -39,9 +44,18 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core > /dev/null
 
-      - name: Editar y publicar
+      # la llave pasa en un archivo que el robot borra nada más leerlo: así no queda en el
+      # entorno de los programas que lanza
+      - name: Preparar la llave
         env:
           VIDEOBOT_KEY: ${{ secrets.VIDEOBOT_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$VIDEOBOT_KEY" > "$RUNNER_TEMP/vb-llave"
+
+      - name: Editar y publicar
+        env:
+          VB_LLAVE_ARCHIVO: ${{ runner.temp }}/vb-llave
           VB_TRABAJO: ${{ inputs.trabajo }}
           VB_SELLO: ${{ inputs.sello }}
         run: node videobot/worker/run.js
