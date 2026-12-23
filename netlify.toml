@@ -37,3 +37,20 @@
   for = "/galeria/sw.js"
   [headers.values]
     Cache-Control = "no-cache, no-store, must-revalidate"
+
+# La app de VideoBot (videobot/app/): siempre la última versión. Su service worker guarda una
+# copia para abrirla sin conexión.
+[[headers]]
+  for = "/videobot/app/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/videobot/app/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/videobot/app/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"

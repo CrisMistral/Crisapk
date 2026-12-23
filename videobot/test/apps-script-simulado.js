@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const firmados = (buf) => Array.from(buf, (b) => (b > 127 ? b - 256 : b));
 const aBuffer = (arr) => Buffer.from(Array.from(arr, (b) => b & 255));
@@ -16,11 +17,16 @@ function crear(opciones = {}) {
   let tokens = 0;
   const disparadores = [];
   const red = { responder: opciones.red || (() => ({ code: 404, body: '' })) };
+  // cuántas veces seguidas falla Propiedades o computeDigest (como cuando Google va mal)
+  const averias = { propiedades: 0, digest: 0 };
 
   const Utilities = {
     DigestAlgorithm: { SHA_256: 'sha256' },
     computeHmacSha256Signature: (valor, clave) => firmados(crypto.createHmac('sha256', aBuffer(clave)).update(aBuffer(valor)).digest()),
-    computeDigest: (alg, valor) => firmados(crypto.createHash(alg).update(String(valor), 'utf8').digest()),
+    computeDigest: (alg, valor) => {
+      if (averias.digest > 0) { averias.digest--; throw new Error('Servicio no disponible por ahora: Utilities'); }
+      return firmados(crypto.createHash(alg).update(String(valor), 'utf8').digest());
+    },
     base64EncodeWebSafe: (b) => aBuffer(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
     base64DecodeWebSafe: (s) => firmados(Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64')),
     newBlob: (d) => {
@@ -28,10 +34,14 @@ function crear(opciones = {}) {
       return { getBytes: () => firmados(buf), getDataAsString: () => buf.toString('utf8') };
     },
     getUuid: () => crypto.randomUUID(),
+    gzip: (blob) => Utilities.newBlob(firmados(zlib.gzipSync(aBuffer(blob.getBytes())))),
   };
   const PropertiesService = {
     getScriptProperties: () => ({
-      getProperty: (k) => (props.has(k) ? props.get(k) : null),
+      getProperty: (k) => {
+        if (averias.propiedades > 0) { averias.propiedades--; throw new Error('Servicio no disponible por ahora: Propiedades'); }
+        return props.has(k) ? props.get(k) : null;
+      },
       setProperty: (k, v) => { if (String(v).length > 9216) throw new Error('propiedad demasiado grande'); props.set(k, String(v)); },
       setProperties: (o) => { for (const [k, v] of Object.entries(o)) props.set(k, String(v)); },
       deleteProperty: (k) => props.delete(k),
@@ -45,8 +55,15 @@ function crear(opciones = {}) {
       update: (cambio, id) => { Object.assign(archivos.get(id), cambio); return archivos.get(id); },
     },
   };
+  const cache = new Map();
+  const CacheService = {
+    getScriptCache: () => ({
+      get: (k) => { const v = cache.get(k); return v && v.hasta > Date.now() ? v.valor : null; },
+      put: (k, v, segundos) => { cache.set(k, { valor: String(v), hasta: Date.now() + (segundos || 600) * 1000 }); },
+    }),
+  };
   const ctx = {
-    Utilities, PropertiesService, Drive,
+    Utilities, PropertiesService, Drive, CacheService,
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Session: {
       getActiveUser: () => ({ getEmail: () => sesion.activo }),
@@ -77,7 +94,7 @@ function crear(opciones = {}) {
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Codigo.gs'), 'utf8'), ctx, { filename: 'Codigo.gs' });
-  return { gs: ctx, props, archivos, llamadas, sesion, red, disparadores };
+  return { gs: ctx, props, archivos, llamadas, sesion, red, disparadores, averias };
 }
 
 module.exports = { crear };

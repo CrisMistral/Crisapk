@@ -2,7 +2,8 @@
 /* ─── Guardia de privacidad (el repositorio es PÚBLICO) ───
    Bloquea datos personales o secretos antes de que se guarden o se publiquen: enlaces de
    calendarios publicados, enlaces de configuración con datos (#clases=, #calendario=,
-   #setup=), calendarios en .ics, copias de seguridad de Quico, emails reales, claves.
+   #setup=), calendarios en .ics, copias de seguridad de Quico, emails reales, claves y el
+   código para conectar la app de VideoBot.
    Busca PATRONES, nunca valores concretos: este archivo también es público.
 
    Dónde actúa:
@@ -24,6 +25,9 @@ const path = require('path');
 // Dominios de ejemplo o de servicios que pueden aparecer en el código sin ser datos de nadie
 const EMAIL_OK = /@(example\.(com|org|net)|ejemplo\.(com|es|org)|[\w-]+\.example|tudominio\.com|resend\.dev|anthropic\.com|users\.noreply\.github\.com)$/i;
 const NO_EMAIL = /@\d+x\.(png|jpe?g|webp|svg|gif)$|^git@(github|gitlab|bitbucket)\.(com|org)$/i;
+// VideoBot: el código para conectar su app («v1.<despliegue>.<llave>», también tras #c=) deja
+// publicar en su YouTube. Las llaves inventadas de las pruebas (una sola letra repetida) pasan.
+const CODIGO_APP = /\bv[12]\.[\w-]{20,}\.(?!([\w-])\1{39,}(?![\w-]))[\w-]{40,}(?![\w-])/;
 // En tests/ se permite un calendario de ejemplo (siempre inventado)
 const REGLAS = [
   ['enlace de un calendario publicado (Outlook)', /outlook\.(?:office365|office|live)\.com\/(?:owa\/)?calendar\/(?:published\/)?\S+?\/(?:calendar|reachcalendar)\.(?:ics|html)/i],
@@ -32,6 +36,7 @@ const REGLAS = [
   ['enlace de calendario webcal://', /\bwebcals?:\/\/\S{10,}/i],
   ['enlace de configuración con datos personales (#clases=, #calendario=, #setup=) o la llave de sus audios (#audios=)', /#(?:clases|calendario|setup|audios)=[A-Za-z0-9_\-+\/%.]{40,}/],
   ['bloque de datos codificado en base64 (suele ser un enlace de configuración o un token)', /\beyJ[A-Za-z0-9_\-+\/]{100,}/],
+  ['código para conectar la app de VideoBot (lleva su llave)', CODIGO_APP],
   ['contenido de un calendario (.ics)', /^\s*BEGIN:VCALENDAR\s*$/, 'tests/'],
   ['copia de seguridad de Quico', /"app"\s*:\s*"quico"|"cris_\w+"\s*:/],
   ['clave secreta (Stripe u otra)', /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}/],
@@ -71,6 +76,8 @@ function revisarLineas(lineas) {
     const junto = ls.join('').replace(/['"`+\s]/g, '');
     const m = junto.match(/#(?:clases|calendario|setup|audios)=[A-Za-z0-9_\-%.]{60,}/);
     if (m && !h.some((x) => x.startsWith(f + ':') && x.includes('configuración'))) h.push(`${f} · enlace de configuración con datos, partido en trozos (${tapar(m[0])})`);
+    const c = junto.match(CODIGO_APP);
+    if (c && !h.some((x) => x.startsWith(f + ':') && x.includes('VideoBot'))) h.push(`${f} · código para conectar la app de VideoBot, partido en trozos (${tapar(c[0])})`);
   }
   return [...new Set(h)];
 }

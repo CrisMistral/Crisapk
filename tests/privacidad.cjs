@@ -27,6 +27,11 @@ module.exports = async ({ ROOT, fail, ok }) => {
   commit('calendario codificado dentro de otra URL', `echo '/api/ical?url=${encodeURIComponent(CAL)}' > a.js`, false);
   commit('enlace de configuración partido en trozos', `printf "h='#clases='+\\n'eyJ1${'A'.repeat(40)}'+\\n'${'B'.repeat(40)}';\\n" > a.js`, false);
   commit('enlace con la llave de sus audios', `echo 'h="#audios=${'a1'.repeat(32)}.${'K'.repeat(43)}"' > a.js`, false);
+  const APPV = 'v' + '1.' + 'AKfycb' + 'x9'.repeat(30) + '.';
+  commit('código para conectar la app de VideoBot', `echo 'c="${APPV}${'q7Z-'.repeat(11)}"' > a.js`, false);
+  commit('enlace de la app de VideoBot con su código', `echo 'u="https://x.example/videobot/app/#c=${APPV}${'Zq9_'.repeat(11)}"' > a.js`, false);
+  commit('código de la app con una llave inventada (una letra repetida)', `echo 'c="${APPV}${'L'.repeat(43)}"' > a.js`, true);
+  commit('código de la app partido en dos líneas', `printf "c='${APPV}'+\\n'${'q7Z-'.repeat(11)}';\\n" > a.js`, false);
   commit('archivo .ics', `printf 'BEGIN:VCALENDAR\\nEND:VCALENDAR\\n' > mio.ics`, false);
   commit('copia de seguridad de Quico', `echo '{"app":` + `"quico","data":{}}' > copia.json`, false);
   commit('clave secreta', `echo 'k="${'sk_' + 'live_' + 'a1'.repeat(10)}"' > k.js`, false);
