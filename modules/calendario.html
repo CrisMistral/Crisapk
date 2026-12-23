@@ -132,7 +132,7 @@ if(__cfg().explain!==true)document.documentElement.classList.add('simple');
 
 <script src="../shared/dia.js?v=122"></script>
 <script src="../shared/clases.js?v=123"></script>
-<script src="../shared/cal.js?v=124"></script>
+<script src="../shared/cal.js?v=125"></script>
 <script>
 const UI={
  es:{h1:'📅 Calendario',add:'＋ Tutoría o cita',settings:'⚙️ Ajustes',o_home:'Ver la regla en el inicio',o_clear:'Borrar los datos de la regla',privacy:'Todo se guarda solo en este móvil. Las fechas de la regla son aproximadas: si te importa evitar o buscar un embarazo, no te fíes solo de ellas.',
@@ -184,7 +184,7 @@ function dayItems(dkey){
   return C.agenda(s,e).filter(o=>C.dk(o.st)===dkey);
 }
 function allDay(dkey){
-  if(!window.QCLASES||!C.areaOn('clases')||!QCLASES.hasData())return [];
+  if(!window.QCLASES||!QCLASES.hasData())return [];
   const s=C.pd(dkey).getTime();return QCLASES.decorate(QCLASES.between(s,s+864e5)).filter(o=>o.ad);
 }
 const COLK={clase:'#1a6b64',tut:'#7c3aed',cita:'#c2410c',ad:'#334155'};
@@ -195,7 +195,7 @@ function renderGrid(){
   // lo del mes de una vez (más rápido que día a día)
   const ms=first.getTime(),me=new Date(y,m,1).getTime(),ag=C.agenda(ms,me),byDay={};
   ag.forEach(o=>{(byDay[C.dk(o.st)]=byDay[C.dk(o.st)]||[]).push(o.kind);});
-  if(window.QCLASES&&C.areaOn('clases')&&QCLASES.hasData())QCLASES.between(ms,me).filter(o=>o.ad).forEach(o=>{(byDay[C.dk(o.st)]=byDay[C.dk(o.st)]||[]).push('ad');});
+  if(window.QCLASES&&QCLASES.hasData())QCLASES.between(ms,me).filter(o=>o.ad).forEach(o=>{(byDay[C.dk(o.st)]=byDay[C.dk(o.st)]||[]).push('ad');});
   const td=C.today();let h=wd.map(x=>`<div class="wd" aria-hidden="true">${x}</div>`).join('');
   for(let i=0;i<lead;i++)h+='<div class="d out" aria-hidden="true"></div>';
   for(let d=1;d<=days;d++){
