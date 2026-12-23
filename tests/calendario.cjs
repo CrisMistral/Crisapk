@@ -42,4 +42,12 @@ module.exports = async ({ browser, base, fail }) => {
   igual(fail, 'un texto que no es enlace avisa', await page.textContent('#toast'), 'Ese enlace no trae citas de Quico.');
   if (errs.length) fail('errores (enlace): ' + errs.join(' | '));
   await ctx.close();
+  // con «Clases» quitada del inicio, las clases guardadas salen igual en el calendario
+  { const q = await abrir(browser, { time: '2027-02-01T09:00:00+01:00', storage: { cris_onboarded: '1', cris_areas_v1: JSON.stringify(['calendario']),
+      cris_clases_manual_v1: JSON.stringify({ at: 1, src: 'p', ev: [{ uid: 'x1', s: 'Asignatura de prueba', l: 'Ana Prueba', st: new Date('2027-02-03T11:30:00+01:00').getTime(), en: new Date('2027-02-03T14:30:00+01:00').getTime(), ad: false, ex: [] }] }),
+      cris_clases_v1: JSON.stringify({ subjects: ['Asignatura de prueba'], mine: true }) } });
+    await q.page.goto(base + 'modules/calendario.html'); await q.page.waitForTimeout(500);
+    const tx = await q.page.evaluate(() => { pick('2027-02-03'); return document.getElementById('dayp').innerText; });
+    cierto(fail, 'con «Clases» quitada del inicio, la clase sale en el calendario', /Asignatura de prueba/.test(tx));
+    await q.ctx.close(); }
 };
