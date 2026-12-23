@@ -1326,7 +1326,7 @@
         var q = el('button', 'secundario', '🗑️');
         q.setAttribute('aria-label', 'Quitar de la lista');
         q.onclick = function () {
-          if (!confirm('¿Quitar este vídeo de la lista? (El original va a la papelera de Drive; lo publicado se queda.)')) return;
+          if (!confirm('¿Quitar este vídeo de la lista? (Lo publicado se queda. El original va a la papelera de Drive si ninguna otra versión lo usa.)')) return;
           servidor('quitar', j.id).then(function (l) { estado.trabajos = l; pintarLista(); }, function (e) { aviso('⚠️ ' + e.message); });
         };
         q.style.flex = '0 0 56px';

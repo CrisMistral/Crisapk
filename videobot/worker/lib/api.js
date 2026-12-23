@@ -21,6 +21,8 @@ function crearApi({ url, llave, trabajo }) {
   async function progreso(datos, forzar) {
     const ahora = Date.now();
     if (datos && datos.estado === 'procesando') ultimoPaso = { estado: 'procesando', progreso: datos.progreso, paso: datos.paso };
+    // al terminar se acaban los latidos: uno tardío no puede deshacer el «listo»
+    if (datos && (datos.estado === 'listo' || datos.estado === 'error')) ultimoPaso = null;
     if (!forzar && ahora - ultimo < 8000) return;
     ultimo = ahora;
     try { await llamar('progreso', datos); } catch (e) { if (forzar) throw e; }

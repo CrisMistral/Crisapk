@@ -129,6 +129,9 @@ test('el robot: pide el trabajo, cuenta cómo va y termina', () => {
   // un «procesando» que llega tarde (salió antes que el «listo») no lo pisa
   postSellado(s, { accion: 'progreso', trabajo: j.id, t: Date.now() - 5000, estado: 'procesando', progreso: 60, paso: 'Editando' });
   assert.equal(s.gs.estado()[0].estado, 'listo');
+  // ni uno más nuevo: terminado es terminado (solo un robot nuevo lo vuelve a poner en marcha)
+  postSellado(s, { accion: 'progreso', trabajo: j.id, t: Date.now() + 1000, estado: 'procesando', progreso: 60, paso: 'Editando' });
+  assert.equal(s.gs.estado()[0].estado, 'listo');
   // terminado: ni llaves ni otra vuelta para un robot que llegue después
   assert.match(postSellado(s, { accion: 'token', trabajo: j.id, t: Date.now() }).error, /no está en marcha/);
   assert.match(postSellado(s, { accion: 'trabajo', trabajo: j.id, t: Date.now() }).error, /ya está terminado/);

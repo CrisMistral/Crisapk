@@ -432,6 +432,8 @@ function atender_(m) {
     if (m.accion === 'progreso') {
       // pueden llegar desordenados: uno viejo no pisa a uno nuevo (un «procesando» tardío a un «listo»)
       if (Number(m.t) < (j.ultimoT || 0)) return { ok: true, viejo: true };
+      // terminado es terminado: solo un robot nuevo (la acción «trabajo») lo vuelve a poner en marcha
+      if (j.estado === 'listo' && m.estado === 'procesando') return { ok: true, viejo: true };
       j.ultimoT = Number(m.t);
       if (['procesando', 'listo', 'error'].indexOf(m.estado) >= 0) j.estado = m.estado;
       if (typeof m.progreso === 'number' && isFinite(m.progreso)) j.progreso = Math.max(0, Math.min(100, Math.round(m.progreso)));
