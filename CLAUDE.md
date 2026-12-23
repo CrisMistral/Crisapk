@@ -22,9 +22,15 @@ Compañera diaria para personas adultas con TDAH (sobre todo mujeres): «Mi día
 
 ## Probar
 - `npm test` — todas (levanta su propio servidor; usa Playwright, que en el contenedor de Claude Code ya está; fuera: `npm i --no-save playwright && npx playwright install chromium`). `npm test -- regla clases` para solo algunas; `VERBOSE=1` para ver detalles.
-- Pruebas en `tests/`: `humo` (pulsa todos los botones de cada pantalla), `versiones`, `subir-versiones`, `idiomas`, `regla`, `calendario`, `clases`, `meditaciones`, `noche`, `alarma`, `ejercicio`, `sync`, `audios`, `fecha`, `version`, `tiempo`, `historial`, `menu`, `atajos`, `privacidad`. Datos de prueba inventados, nunca los suyos.
+- Pruebas en `tests/`: `humo` (pulsa todos los botones de cada pantalla), `versiones`, `subir-versiones`, `idiomas`, `regla`, `calendario`, `clases`, `meditaciones`, `noche`, `alarma`, `ejercicio`, `sync`, `audios`, `fecha`, `version`, `tiempo`, `historial`, `menu`, `atajos`, `privacidad`, `videobot`. Datos de prueba inventados, nunca los suyos.
 - Para mirarla a mano: el servidor local arranca solo al empezar la sesión en `http://localhost:8765/` (si no: `node tools/servidor.cjs --fondo`).
 - Revisión antes de publicar algo que no sea trivial: el agente `revisor-quico` (lista de comprobación del proyecto; solo lee y prueba).
+
+## VideoBot (`videobot/`)
+Herramienta personal aparte de Quico, **solo en español** (la regla de tres idiomas no se aplica): vídeo en bruto + indicaciones desde el móvil → edición con FFmpeg en GitHub Actions (`.github/workflows/videobot.yml`, tiene que estar en `main`), por defecto en su «formato museo» (`worker/museo.py`) → YouTube, Instagram y TikTok (borrador). También lleva sus reels de Instagram a YouTube y TikTok. La pantalla y los datos viven en su Google Apps Script (`videobot/apps-script/`, se copia a mano: `videobot/GUIA.md`). Detalles en `videobot/README.md`.
+- Los registros de Actions son públicos: el robot nunca escribe títulos, textos, enlaces ni llaves.
+- Si cambias `videobot/shared/indicaciones.js`: `node videobot/scripts/montar.js`. Pruebas: `npm test -- videobot`.
+- Si cambias `videobot/apps-script/*`, dile qué archivos volver a pegar y que haga «Nueva versión» en sus dos implementaciones.
 
 ## Publicar
 Usa la habilidad `/publicar`: versiones → pruebas → (revisor) → commit → PR → merge → rama al día → espera a GitHub Pages → comprueba la web publicada (`node tools/comprobar-en-vivo.cjs`).

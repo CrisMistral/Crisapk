@@ -1,0 +1,31 @@
+# Lo que instala el robot en Python (para escuchar y para dibujar el formato museo).
+# Versiones fijas: así no entra sola una versión nueva sin revisar. Probadas con Python 3.12
+# (el de GitHub, ubuntu-24.04), solo paquetes ya compilados (--only-binary=:all:).
+# Para ponerlas al día: en un venv limpio,
+#   pip install --dry-run --ignore-installed --report r.json --python-version 3.12 --only-binary=:all: \
+#     --platform manylinux_2_28_x86_64 'faster-whisper>=1.0,<2' 'pillow>=10' numpy
+# y copia aquí lo que diga r.json; luego, npm test -- videobot.
+anyio==4.16.0
+av==19.1.0
+click==8.5.1
+ctranslate2==4.9.4
+faster-whisper==1.2.1
+filelock==4.7.0
+flatbuffers==26.12.11
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.2
+httpcore2==2.18.1
+httpx2==2.18.1
+huggingface_hub==2.8.0
+idna==3.22
+numpy==2.5.5
+onnxruntime==1.32.0
+packaging==26.4
+pillow==13.0.0
+protobuf==7.37.1
+pyyaml==6.0.5
+tokenizers==0.23.3
+tqdm==4.70.2
+truststore==0.10.5
+typing_extensions==4.16.0
