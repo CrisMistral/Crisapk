@@ -1,11 +1,16 @@
 # 🎬 VideoBot — guía para montarlo
 
-**Qué hace:** desde el móvil eliges un vídeo en bruto, escribes qué quieres
-(«quita los silencios y ponle subtítulos») y le das a **Enviar**. Un robot lo edita
-y lo sube:
+**Qué hace:** desde el móvil eliges un vídeo en bruto, escribes lo que quieras
+(«título: …», «cartela: …») y le das a **Enviar**. Un robot lo edita en tu **formato museo**
+(marco dorado, pared pastel, cartelita, subtítulos en caja granate, música, y sin pausas
+ni «eh») y lo sube:
 
-- **YouTube** → en privado, para que lo termines tú en YouTube Studio.
+- **YouTube** → en privado, para que lo termines tú en YouTube Studio (con su miniatura).
 - **Instagram** → lo publica, o te lo deja preparado para que lo publiques tú.
+- **TikTok** (si quieres) → te llega a tu TikTok como borrador: lo abres y le das a «Publicar».
+
+Y al revés: con **📲 Traer un vídeo de tu Instagram**, lo que ya tienes en Instagram va
+a YouTube y a TikTok tal cual.
 
 Es gratis. El ordenador solo hace falta **una vez**, para montarlo (unos 40 minutos).
 Después, todo desde el móvil.
@@ -31,7 +36,7 @@ Después, todo desde el móvil.
 2. Comprueba que es **tu cuenta de Google de siempre** (la de esta guía).
 3. Si pone **Crear un canal**, créalo. Si pone **Ver tu canal**, ya está.
 4. (Recomendado) En el navegador, entra en `youtube.com/verify` y verifica con tu teléfono:
-   así puedes subir vídeos de más de 15 minutos.
+   así puedes subir vídeos de más de 15 minutos y VideoBot les puede poner la miniatura.
 
 ## Paso 3 · Permiso para publicar en Instagram (ordenador)
 
@@ -131,6 +136,32 @@ porque solo la usas tú.
 
 ¡Ya está! 🎉
 
+## Paso extra · TikTok (si quieres, ordenador)
+
+Sin este paso, VideoBot te deja los vídeos **listos para subirlos tú** a TikTok (el vídeo
+y el texto para copiar). Con él, te llegan **a tu TikTok como borrador**: la app te avisa,
+lo abres, pegas el texto y **Publicar**.
+
+> TikTok no deja publicar solas a las herramientas personales; el borrador es lo más
+> automático que permite sin poner en riesgo tu cuenta.
+
+1. En VideoBot → ⚙️ → **🎵 TikTok (si quieres)** → **📋 Copiar la dirección** → pégala en
+   tu nota (al lado: «TIKTOK»).
+2. Entra en **developers.tiktok.com** con tu cuenta de TikTok → **Manage apps** →
+   **Connect an app** (si pregunta, cuenta **individual**). Nombre: **VideoBot**.
+3. Arriba, cambia a **Sandbox** → **Create Sandbox** → nombre: **VideoBot**.
+   (La sandbox es para usarla solo tú: no hace falta que TikTok la revise.)
+4. Dentro de la sandbox: **Add products** → **Login Kit** y **Content Posting API**.
+5. En **Login Kit** → **Redirect URI** → **Web** → pega la dirección de tu nota.
+6. En **Target users** → **Add account** → entra con tu TikTok.
+7. Copia **Client key** y **Client secret** (los de la sandbox) → en VideoBot ⚙️ →
+   **🎵 TikTok (si quieres)** → pégalos → **💾 Guardar y comprobar**.
+8. Aparece **🎵 Conectar TikTok** → **🔗 Conectar TikTok** → **Abrir TikTok ➜** → acepta.
+9. Vuelve a VideoBot → **🔄 Comprobar**: tiene que salir 🎵 TikTok en ✅.
+
+TikTok cambia sus menús a menudo: si algo no está donde dice, no pasa nada, VideoBot
+sigue dejándotelo preparado. La conexión dura un año; VideoBot te avisa antes de que caduque.
+
 ---
 
 ## Cada día
@@ -142,13 +173,27 @@ Suele tardar entre 3 y 10 minutos (con subtítulos, algo más).
 - **✏️ Otra versión:** el mismo vídeo con otras indicaciones, sin volver a subirlo
   (durante 7 días).
 - **🔁 Reintentar:** si algo ha fallado.
+- **📲 Traer un vídeo de tu Instagram:** eliges uno de tus reels y va a YouTube y a TikTok
+  tal cual (sin volver a editarlo). Los que ya mandaste salen con «✓ ya enviado».
+- **Dónde** recuerda lo último que elegiste con los botones (lo que escribes vale solo para
+  ese vídeo).
+- **TikTok:** cuando sale «Abre TikTok», mira los avisos de la app: ahí está el vídeo. Pega
+  el texto (botón **📋 Copiar el texto**) y **Publicar**.
 
 ### Qué puedes escribir
 
 | Escribes | Hace |
 |---|---|
-| quita los silencios | Quita silencios y pausas |
-| ponle subtítulos · subtítulos en inglés | Subtítulos automáticos |
+| *(nada)* | Formato museo: quita pausas, «eh» y palabras repetidas; subtítulos granates; marco, pared, cartelita y música |
+| cartela: Nombre / Obra, 1917 | La cartelita de debajo del cuadro (si no pones nada: el título y «Técnica mixta, año») |
+| en el 0:35 cartela: Nombre / Obra | Cambia la cartelita en ese momento (puedes poner varias) |
+| capítulo: El origen · capítulo en 1:20: Lo que vino | Cartela de capítulo (y capítulos en YouTube) |
+| portada: Nadie firma las ideas | La frase de la portada y de la miniatura de YouTube |
+| pared rosa · menta · cielo · mostaza · lila | Color de la pared (si no, una distinta cada vez) |
+| tic tac · sin música | La música (si no, vals de clavecín; baja sola cuando hablas) |
+| en espejo · sin espejo | Dar la vuelta a la imagen |
+| sin marco | Edición normal, sin formato museo |
+| subtítulos en inglés · sin subtítulos | Subtítulos |
 | quita los 3 primeros segundos · quita los últimos 5 segundos | Corta el principio o el final |
 | usa solo del 0:12 al 1:05 | Se queda solo con ese trozo |
 | corta entre el segundo 10 y el 15 | Quita ese trozo |
@@ -157,9 +202,9 @@ Suele tardar entre 3 y 10 minutos (con subtítulos, algo más).
 | en horizontal · cuadrado · déjalo como está | Cambia la forma (por defecto: vertical) |
 | fondo negro · recórtalo para que llene la pantalla | Cómo encaja si cambia la forma (por defecto: fondo difuminado) |
 | quita el ruido · sin sonido | Sonido |
-| solo a YouTube · no lo subas a Instagram · no subas nada | Dónde se sube |
+| solo a YouTube · sin TikTok · en todas partes · no subas nada | Dónde se sube |
 | YouTube en público · YouTube oculto | Cómo queda en YouTube |
-| Instagram lo publico yo | Te lo deja preparado (vídeo + texto para copiar) |
+| Instagram lo publico yo · a TikTok lo subo yo | Te lo deja preparado (vídeo + texto para copiar) |
 | Título: Mi mañana · Texto: Hoy os enseño… · #rutina | Título, texto y hashtags |
 
 Mientras escribes, VideoBot te enseña **«Lo que voy a hacer»**. Si algo no lo entiende,
@@ -178,16 +223,21 @@ te lo dice. Los botones de **Dónde** mandan sobre lo escrito si los tocas despu
 | YouTube: «límite de subidas» | Al día siguiente: **🔁 Reintentar**. |
 | YouTube no deja vídeos de más de 15 minutos | Verifica tu cuenta: `youtube.com/verify`. |
 | Instagram no lo publica | Te lo deja preparado: **💾 Bajar el vídeo** + **📋 Copiar el texto**. Instagram acepta de 3 segundos a 15 minutos. |
+| «Ya tienes 5 vídeos esperando en tu TikTok» | Es el máximo de TikTok: publica o borra alguno de esos borradores. |
+| «La conexión con TikTok ha caducado» | ⚙️ → **🔗 Conectar TikTok** otra vez. |
+| «Para poner la miniatura, YouTube pide verificar tu canal» | Entra una vez en `youtube.com/verify` (el vídeo se sube igual, sin miniatura). |
+| «Instagram no deja bajar este vídeo» | Pasa con los que llevan música con derechos: súbelo con **🎬 Elegir vídeo**. |
+| «No he podido montar el formato museo» | Te lo deja editado normal. Prueba **🔁 Reintentar**; si se repite, avísame. |
 
 ## Dónde queda cada cosa
 
 - **Tus vídeos:** el original va a tu Drive (carpeta **VideoBot/Originales**) y a los 7 días
-  pasa a la papelera; el editado se queda en **VideoBot/Listos**.
+  pasa a la papelera; el editado, sus subtítulos y su portada se quedan en **VideoBot/Listos**.
 - **El robot** trabaja en un ordenador de GitHub que se borra al terminar. Su registro se
   puede ver (el proyecto es público), pero solo pone pasos y números: nunca títulos,
   textos, enlaces ni llaves.
-- **Las llaves** de GitHub e Instagram se guardan en tu Google, dentro de VideoBot. No están
-  en el proyecto.
+- **Las llaves** de GitHub, Instagram y TikTok se guardan en tu Google, dentro de VideoBot.
+  No están en el proyecto.
 - **La pantalla** solo la puedes abrir tú («Solo yo»).
 
 ## Cuando haya cambios en VideoBot

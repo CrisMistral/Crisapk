@@ -7,18 +7,33 @@ const fs = require('fs');
 const path = require('path');
 const { ejecutar } = require('./video.js');
 
-async function pythonConWhisper(dir) {
-  const probar = async (py) => (await ejecutar(py, ['-c', 'import faster_whisper']).catch(() => ({ codigo: 1 }))).codigo === 0;
+const PAQUETES = { whisper: ['faster-whisper>=1.0,<2'], dibujo: ['pillow>=10', 'numpy'] };
+const PRUEBA = { whisper: 'import faster_whisper, numpy', dibujo: 'import PIL, numpy' };
+
+/** Un Python con lo que haga falta (whisper: para escuchar; dibujo: para el formato museo).
+    Se instala solo, la primera vez, en una carpeta aparte (venv). */
+async function pythonCon(dir, que) {
+  const probar = async (py) => (await ejecutar(py, ['-c', PRUEBA[que]]).catch(() => ({ codigo: 1 }))).codigo === 0;
   if (process.env.VB_PYTHON && await probar(process.env.VB_PYTHON)) return process.env.VB_PYTHON;
   const venv = path.join(dir, 'venv'), py = path.join(venv, 'bin', 'python');
   if (fs.existsSync(py) && await probar(py)) return py;
-  const pip = ['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', 'faster-whisper>=1.0,<2'];
-  if ((await ejecutar('python3', ['-m', 'venv', venv])).codigo === 0 && (await ejecutar(py, pip)).codigo === 0 && await probar(py)) return py;
-  if ((await ejecutar('python3', pip.concat(['--user', '--break-system-packages']))).codigo === 0 && await probar('python3')) return 'python3';
-  throw new Error('No he podido instalar el programa que escucha para los subtítulos.');
+  if (que === 'dibujo' && await probar('python3')) return 'python3';
+  // de una vez, todo lo que usa el robot (así no se instala dos veces)
+  const pip = ['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', ...PAQUETES.whisper, ...PAQUETES.dibujo];
+  const solo = ['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', ...PAQUETES[que]];
+  if (fs.existsSync(py) || (await ejecutar('python3', ['-m', 'venv', venv])).codigo === 0) {
+    if ((await ejecutar(py, pip)).codigo === 0 && await probar(py)) return py;
+    if ((await ejecutar(py, solo)).codigo === 0 && await probar(py)) return py;
+  }
+  if ((await ejecutar('python3', solo.concat(['--user', '--break-system-packages']))).codigo === 0 && await probar('python3')) return 'python3';
+  throw new Error(que === 'whisper' ? 'No he podido instalar el programa que escucha para los subtítulos.' : 'No he podido instalar lo que dibuja el marco del museo.');
 }
+const pythonConWhisper = (dir) => pythonCon(dir, 'whisper');
+const pythonConDibujo = (dir) => pythonCon(dir, 'dibujo');
 
 async function transcribir({ wav, dir, idioma, modelo }) {
+  // para las pruebas: una transcripción inventada en vez de escuchar de verdad
+  if (process.env.VB_TRANSCRIPCION) return JSON.parse(fs.readFileSync(process.env.VB_TRANSCRIPCION, 'utf8'));
   const py = await pythonConWhisper(dir);
   const salida = path.join(dir, 'palabras.json');
   const r = await ejecutar(py, [path.join(__dirname, 'transcribir.py'), wav, salida, modelo || process.env.VB_MODELO || 'small', idioma || ''],
@@ -80,4 +95,4 @@ function construirSrt(grupos) {
   return grupos.map((g, i) => `${i + 1}\n${tiempoSrt(g.t0)} --> ${tiempoSrt(g.t1)}\n${g.texto}\n`).join('\n');
 }
 
-module.exports = { transcribir, agrupar, construirAss, construirSrt, pythonConWhisper };
+module.exports = { transcribir, agrupar, construirAss, construirSrt, pythonConWhisper, pythonConDibujo };

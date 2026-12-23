@@ -5,6 +5,8 @@
    y como mucho ~280 MB.
    Nada de lo que imprime FFmpeg va a los registros (son públicos): se guarda en memoria. */
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const { spawn } = require('child_process');
 
 const LIENZOS = { vertical: [1080, 1920], horizontal: [1920, 1080], cuadrado: [1080, 1080] };
@@ -52,6 +54,9 @@ async function analizar(archivo) {
   for (const sd of v.side_data_list || []) if (sd.rotation != null) rot = Number(sd.rotation) || 0;
   if (!rot && v.tags && v.tags.rotate) rot = Number(v.tags.rotate) || 0;
   const girado = Math.abs(rot) % 180 === 90;
+  // ¿cámara de delante? (los iPhone lo apuntan; otros móviles no dicen nada)
+  const etiquetas = Object.assign({}, (j.format && j.format.tags) || {}, v.tags || {});
+  const frontal = Object.keys(etiquetas).some((k) => /lens|camera/i.test(k) && /front|frontal|delantera|truedepth/i.test(String(etiquetas[k])));
   const duracion = Number(j.format && j.format.duration) || Number(v.duration) || 0;
   if (!duracion) throw new Error('No sé cuánto dura el vídeo: ¿está completo?');
   return {
@@ -62,6 +67,7 @@ async function analizar(archivo) {
     hdr: ['arib-std-b67', 'smpte2084'].includes(v.color_transfer) ? v.color_transfer : null,
     fps: fraccion(v.avg_frame_rate) || fraccion(v.r_frame_rate) || 30,
     audio: !!a,
+    frontal,
   };
 }
 
@@ -101,8 +107,8 @@ function restar(tramos, x, y) {
   return out;
 }
 
-/** Trozos del vídeo original que se quedan, en orden. */
-function calcularTramos(plan, duracion, silencios) {
+/** Lo que pediste quedarte (recortes y trozos quitados), antes de mirar pausas. */
+function tramosBase(plan, duracion) {
   const r = plan.recorte;
   let a = r.desde != null ? r.desde : 0;
   let b = r.hasta != null ? Math.min(r.hasta, duracion) : duracion;
@@ -111,22 +117,22 @@ function calcularTramos(plan, duracion, silencios) {
   if (b - a < 0.3) throw new Error(`Con esos recortes no queda vídeo (el original dura ${Math.round(duracion)} s).`);
   let t = [[a, b]];
   for (const [x, y] of plan.quitarTramos || []) t = restar(t, x, y);
-  for (const [s0, s1] of silencios || []) {
-    // deja un poco de aire al acabar de hablar y antes de volver a hablar,
-    // salvo al principio y al final del vídeo, donde el silencio sobra entero
-    const x = s0 <= a + 0.05 ? s0 : s0 + 0.2;
-    const y = s1 >= b - 0.05 ? s1 : s1 - 0.12;
-    if (y - x >= 0.15) t = restar(t, x, y);
-  }
   t = t.filter(([x, y]) => y - x >= 0.2);
+  if (!t.length) throw new Error('Después de los recortes no queda vídeo.');
+  return t;
+}
+
+/** Junta trozos si salen demasiados y aplica «que dure como mucho». */
+function limitarTramos(tramos, plan) {
+  let t = tramos.filter(([x, y]) => y - x >= 0.2);
   let umbral = 0.05;
   while (t.length > 300) {                         // demasiados cortes: junta los más cercanos
     const j = [];
     for (const s of t) { const u = j[j.length - 1]; if (u && s[0] - u[1] < umbral) u[1] = s[1]; else j.push(s.slice()); }
     t = j; umbral *= 2;
   }
-  if (r.maxDuracion) {
-    let queda = r.maxDuracion * plan.velocidad;
+  if (plan.recorte.maxDuracion) {
+    let queda = plan.recorte.maxDuracion * plan.velocidad;
     const out = [];
     for (const [x, y] of t) {
       if (queda <= 0.05) break;
@@ -138,6 +144,21 @@ function calcularTramos(plan, duracion, silencios) {
   }
   if (!t.length) throw new Error('Después de los recortes no queda vídeo.');
   return t.map(([x, y]) => [r3(x), r3(y)]);
+}
+
+/** Trozos del vídeo original que se quedan, en orden (pausas por volumen). */
+function calcularTramos(plan, duracion, silencios) {
+  const base = tramosBase(plan, duracion);
+  const a = base[0][0], b = base[base.length - 1][1];
+  let t = base;
+  for (const [s0, s1] of silencios || []) {
+    // deja un poco de aire al acabar de hablar y antes de volver a hablar,
+    // salvo al principio y al final del vídeo, donde el silencio sobra entero
+    const x = s0 <= a + 0.05 ? s0 : s0 + 0.2;
+    const y = s1 >= b - 0.05 ? s1 : s1 - 0.12;
+    if (y - x >= 0.15) t = restar(t, x, y);
+  }
+  return limitarTramos(t, plan);
 }
 
 const duracionTramos = (t) => t.reduce((s, [a, b]) => s + (b - a), 0);
@@ -236,10 +257,11 @@ async function extraerVoz({ entrada, tramos, plan, salida }) {
   return salida;
 }
 
-function argsCodificar({ entrada, salida, grafo, duracionSalida }) {
+function argsCodificar({ entrada, entradas, salida, grafo, grafoArchivo, duracionSalida }) {
   const kbps = Math.max(800, Math.min(12000, Math.floor((MAX_BYTES * 8 / 1000) / Math.max(1, duracionSalida)) - 200));
+  const ins = entradas ? [].concat(...entradas) : ['-i', entrada];
   return ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1',
-    '-i', entrada, '-filter_complex', grafo, '-map', '[vout]', '-map', '[aout]',
+    ...ins, ...(grafoArchivo ? ['-filter_complex_script', grafoArchivo] : ['-filter_complex', grafo]), '-map', '[vout]', '-map', '[aout]',
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', kbps + 'k', '-bufsize', (2 * kbps) + 'k',
     '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', '60', '-keyint_min', '30', '-sc_threshold', '0', '-flags', '+cgop',
     '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2',
@@ -248,8 +270,14 @@ function argsCodificar({ entrada, salida, grafo, duracionSalida }) {
 }
 
 /** Codifica el vídeo final. `alProgreso(0..1)`. */
-async function codificar({ entrada, salida, grafo, duracionSalida, alProgreso }) {
-  const r = await ejecutar('ffmpeg', argsCodificar({ entrada, salida, grafo, duracionSalida }), {
+async function codificar({ entrada, entradas, salida, grafo, duracionSalida, alProgreso, dir }) {
+  // los grafos largos van en un archivo (un argumento no puede pasar de 128 KB)
+  let grafoArchivo = null;
+  if (grafo.length > 30000 || entradas) {
+    grafoArchivo = path.join(dir || path.dirname(salida), 'grafo-' + path.basename(salida) + '.txt');
+    fs.writeFileSync(grafoArchivo, grafo);
+  }
+  const r = await ejecutar('ffmpeg', argsCodificar({ entrada, entradas, salida, grafo, grafoArchivo, duracionSalida }), {
     alLinea: (l) => {
       const m = /^out_time_(?:us|ms)=(\d+)/.exec(l);
       if (m && alProgreso) alProgreso(Math.min(1, Number(m[1]) / 1e6 / Math.max(0.1, duracionSalida)));
@@ -264,6 +292,6 @@ async function codificar({ entrada, salida, grafo, duracionSalida, alProgreso })
 }
 
 module.exports = {
-  ejecutar, analizar, buscarSilencios, calcularTramos, duracionTramos, geometria,
-  construirGrafo, extraerVoz, codificar, argsCodificar, restar, atempos, LIENZOS,
+  ejecutar, analizar, buscarSilencios, calcularTramos, tramosBase, limitarTramos, duracionTramos, geometria,
+  construirGrafo, extraerVoz, codificar, argsCodificar, restar, atempos, LIENZOS, tonemapFiltro: tonemap, trims,
 };

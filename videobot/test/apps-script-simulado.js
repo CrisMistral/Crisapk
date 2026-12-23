@@ -33,6 +33,7 @@ function crear(opciones = {}) {
     getScriptProperties: () => ({
       getProperty: (k) => (props.has(k) ? props.get(k) : null),
       setProperty: (k, v) => { if (String(v).length > 9216) throw new Error('propiedad demasiado grande'); props.set(k, String(v)); },
+      setProperties: (o) => { for (const [k, v] of Object.entries(o)) props.set(k, String(v)); },
       deleteProperty: (k) => props.delete(k),
       getProperties: () => Object.fromEntries(props),
     }),
@@ -62,6 +63,7 @@ function crear(opciones = {}) {
     },
     HtmlService: {
       createHtmlOutputFromFile: (n) => { const o = { archivo: n, setTitle: () => o, addMetaTag: () => o }; return o; },
+      createHtmlOutput: (html) => { const o = { html, setTitle: () => o, addMetaTag: () => o, getContent: () => html }; return o; },
     },
     UrlFetchApp: {
       fetch: (url, o = {}) => {

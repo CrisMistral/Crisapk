@@ -177,3 +177,134 @@ test('tarea diaria: renueva Instagram y manda a la papelera los originales viejo
   assert.equal(s.archivos.get('video123456789').trashed, true);
   assert.equal(s.gs.estado()[0].originalBorrado, true);
 });
+
+/* ── TikTok: permiso oficial, llave y renovación ── */
+const TT_APP = { GITHUB_TOKEN: 't', API_URL: API, TIKTOK_CLAVE: 'clave-prueba', TIKTOK_SECRETO: 'secreto-prueba' };
+
+test('TikTok: el enlace de permiso vuelve a la dirección del robot y solo vale una vez', () => {
+  const pedidas = [];
+  const s = montar({
+    propiedades: TT_APP,
+    red: (url, o) => {
+      if (/\/v2\/oauth\/token\/$/.test(url)) {
+        pedidas.push(o.payload);
+        return { code: 200, body: { access_token: 'tt-acceso-1', expires_in: 86400, refresh_token: 'tt-renovar-1', refresh_expires_in: 31536000, scope: 'user.info.basic,video.upload' } };
+      }
+    },
+  });
+  s.gs.inicio();
+  const enlace = new URL(s.gs.enlaceTiktok());
+  assert.equal(enlace.origin + enlace.pathname, 'https://www.tiktok.com/v2/auth/authorize/');
+  assert.equal(enlace.searchParams.get('client_key'), 'clave-prueba');
+  assert.equal(enlace.searchParams.get('redirect_uri'), API);
+  assert.equal(enlace.searchParams.get('response_type'), 'code');
+  assert.match(enlace.searchParams.get('scope'), /video\.upload/);
+  const estado = enlace.searchParams.get('state');
+  assert.ok(estado.length >= 20);
+  assert.doesNotMatch(enlace.toString(), /secreto-prueba/, 'el secreto nunca va en el enlace');
+
+  // alguien con un estado inventado no consigue nada
+  s.sesion.activo = '';
+  assert.match(s.gs.doGet({ parameter: { code: 'c-falso', state: 'inventado' } }).getContent(), /ya no vale/);
+  assert.equal(pedidas.length, 0);
+  // TikTok vuelve con el código: se cambia por la llave (aunque quien vuelva no sea «yo» en Google)
+  const html = s.gs.doGet({ parameter: { code: 'c-bueno', state: estado, scopes: 'user.info.basic,video.upload' } }).getContent();
+  assert.match(html, /TikTok conectado/);
+  assert.equal(pedidas.length, 1);
+  assert.deepEqual(plano(pedidas[0]), { client_key: 'clave-prueba', client_secret: 'secreto-prueba', code: 'c-bueno', grant_type: 'authorization_code', redirect_uri: API });
+  assert.equal(s.props.get('TIKTOK_TOKEN'), 'tt-acceso-1');
+  assert.equal(s.props.get('TIKTOK_RENOVAR'), 'tt-renovar-1');
+  // el mismo enlace no vale dos veces
+  assert.match(s.gs.doGet({ parameter: { code: 'c-bueno', state: estado } }).getContent(), /ya no vale/);
+  assert.equal(pedidas.length, 1);
+  s.sesion.activo = 'yo@ejemplo.com';
+  assert.equal(s.gs.inicio().ajustes.tiktokConectado, true);
+});
+
+test('TikTok: si dices que no, o falta el permiso de subir, se explica', () => {
+  const s = montar({
+    propiedades: TT_APP,
+    red: (url) => (/oauth\/token/.test(url) ? { code: 200, body: { access_token: 'a', expires_in: 86400, refresh_token: 'r', scope: 'user.info.basic' } } : null),
+  });
+  s.gs.inicio();
+  let estado = new URL(s.gs.enlaceTiktok()).searchParams.get('state');
+  assert.match(s.gs.doGet({ parameter: { error: 'access_denied', state: estado } }).getContent(), /no ha dado permiso/);
+  estado = new URL(s.gs.enlaceTiktok()).searchParams.get('state');
+  assert.match(s.gs.doGet({ parameter: { code: 'c', state: estado } }).getContent(), /Falta el permiso de subir/);
+  assert.throws(() => montar({ propiedades: { API_URL: API } }).gs.enlaceTiktok(), /clave y el secreto de TikTok/);
+});
+
+test('TikTok: el robot recibe la llave fresca (renovada si le queda poco) y comprobar dice con quién', () => {
+  let renovadas = 0;
+  const s = montar({
+    propiedades: Object.assign({}, TT_APP, { TIKTOK_TOKEN: 'viejo', TIKTOK_HASTA: String(Date.now() + 60e3), TIKTOK_RENOVAR: 'r1' }),
+    red: (url, o) => {
+      if (/oauth\/token/.test(url)) { renovadas++; assert.equal(o.payload.grant_type, 'refresh_token'); assert.equal(o.payload.refresh_token, 'r1'); return { code: 200, body: { access_token: 'nuevo', expires_in: 86400, refresh_token: 'r2', refresh_expires_in: 31536000 } }; }
+      if (/user\/info/.test(url)) { assert.equal(o.headers.Authorization, 'Bearer nuevo'); return { code: 200, body: { data: { user: { display_name: 'Cuenta de prueba' } }, error: { code: 'ok' } } }; }
+      if (/dispatches$/.test(url)) return { code: 204, body: '' };
+    },
+  });
+  s.gs.inicio();
+  s.archivos.set('video123456789', { id: 'video123456789', name: 'a.mp4', mimeType: 'video/mp4', size: '10', trashed: false });
+  const j = s.gs.enviar({ fileId: 'video123456789' });
+  const r = postSellado(s, { accion: 'token', que: 'tiktok', trabajo: j.id, t: Date.now() });
+  assert.equal(r.datos.tiktok, 'nuevo');
+  assert.equal(renovadas, 1);
+  assert.equal(s.props.get('TIKTOK_RENOVAR'), 'r2', 'la llave de renovar cambia y se guarda la nueva');
+  assert.equal(postSellado(s, { accion: 'token', que: 'tiktok', trabajo: j.id, t: Date.now() }).datos.tiktok, 'nuevo');
+  assert.equal(renovadas, 1, 'no renueva si aún le queda');
+  const c = s.gs.comprobar();
+  assert.equal(c.tiktok.ok, true);
+  assert.match(c.tiktok.texto, /Cuenta de prueba/);
+  const sin = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API } });
+  assert.equal(sin.gs.comprobar().tiktok.ok, null, 'sin TikTok no es un error');
+});
+
+test('TikTok: pegar la clave de otra app borra la conexión anterior', () => {
+  const s = montar({ propiedades: Object.assign({}, TT_APP, { TIKTOK_TOKEN: 'a', TIKTOK_RENOVAR: 'r' }) });
+  s.gs.guardarAjustes({ ttClave: ' clave-prueba ' });
+  assert.equal(s.props.get('TIKTOK_TOKEN'), 'a', 'la misma clave no borra nada');
+  s.gs.guardarAjustes({ ttClave: 'otra-clave', ttSecreto: 'otro secreto' });
+  assert.equal(s.props.get('TIKTOK_CLAVE'), 'otra-clave');
+  assert.equal(s.props.get('TIKTOK_SECRETO'), 'otrosecreto');
+  assert.equal(s.props.has('TIKTOK_TOKEN'), false);
+  assert.equal(s.props.has('TIKTOK_RENOVAR'), false);
+});
+
+test('tus opciones de «Dónde» se recuerdan para la próxima vez', () => {
+  const s = montar({ propiedades: { GITHUB_TOKEN: 't', API_URL: API }, red: () => ({ code: 204, body: '' }) });
+  s.gs.inicio();
+  s.archivos.set('video123456789', { id: 'video123456789', name: 'a.mp4', mimeType: 'video/mp4', size: '10', trashed: false });
+  s.gs.enviar({ fileId: 'video123456789', preferencias: { youtube: { privacidad: 'public' }, tiktok: { activo: false }, raro: { x: 1 } } });
+  s.gs.enviar({ fileId: 'video123456789', preferencias: { instagram: { modo: 'preparar', activo: '<script>' } } });
+  assert.deepEqual(plano(s.gs.inicio().preferencias), { youtube: { privacidad: 'public' }, tiktok: { activo: false }, instagram: { modo: 'preparar' } });
+});
+
+test('Instagram → resto de plataformas: lista tus vídeos y crea el trabajo sin pasar por Drive', () => {
+  const s = montar({
+    propiedades: { GITHUB_TOKEN: 't', API_URL: API, INSTAGRAM_TOKEN: 'ig-prueba' },
+    red: (url) => {
+      if (/\/me\/media\?/.test(url)) {
+        assert.match(url, /access_token=ig-prueba/);
+        return { code: 200, body: { data: [
+          { id: '17900000000000001', media_type: 'VIDEO', caption: 'Mi reel de prueba #arte', thumbnail_url: 'https://ejemplo.com/m.jpg', permalink: 'https://ejemplo.com/p/1', timestamp: '2026-12-01T10:00:00+0000' },
+          { id: '17900000000000002', media_type: 'IMAGE', caption: 'una foto' },
+        ] } };
+      }
+      if (/dispatches$/.test(url)) return { code: 204, body: '' };
+    },
+  });
+  s.gs.inicio();
+  let reels = plano(s.gs.reelsInstagram());
+  assert.equal(reels.length, 1, 'solo los vídeos');
+  assert.equal(reels[0].texto, 'Mi reel de prueba #arte');
+  assert.equal(reels[0].enviado, 0);
+  const j = s.gs.enviar({ instagram: reels[0].id, nombre: 'Mi reel', plan: { estilo: 'normal', instagram: { activo: false } } });
+  assert.equal(j.estado, 'en cola');
+  assert.deepEqual(plano(j.origen), { instagram: '17900000000000001' });
+  assert.ok(s.gs.reelsInstagram()[0].enviado > 0, 'queda marcado como enviado');
+  const r = postSellado(s, { accion: 'trabajo', trabajo: j.id, t: Date.now() });
+  assert.deepEqual(plano(r.datos.trabajo.origen), { instagram: '17900000000000001' });
+  assert.equal(r.datos.trabajo.fileId, '');
+  assert.throws(() => s.gs.enviar({ instagram: '../../malo' }), /No encuentro ese reel/);
+});

@@ -1,4 +1,4 @@
-# VideoBot: edita tus vídeos en bruto y los sube a YouTube e Instagram (ver videobot/GUIA.md).
+# VideoBot: edita tus vídeos en bruto y los sube a YouTube, Instagram y TikTok (ver videobot/GUIA.md).
 # Lo despierta tu Apps Script con dos datos: el número del trabajo y una orden sellada con
 # VIDEOBOT_KEY (secreto del repositorio). El repositorio es público y estos registros también:
 # el robot solo escribe pasos y números, nunca títulos, textos, enlaces ni llaves.

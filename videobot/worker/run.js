@@ -3,8 +3,8 @@
    1. Abre la orden sellada (VB_SELLO) con VIDEOBOT_KEY y pide el trabajo a tu Apps Script.
    2. Descarga el vídeo de tu Drive, lo edita según el plan y guarda el resultado en
       Drive › VideoBot › Listos.
-   3. Lo sube a YouTube (privado por defecto: lo terminas tú en YouTube Studio) y lo publica
-      en Instagram (o te lo deja preparado).
+   3. Lo sube a YouTube (privado por defecto: lo terminas tú en YouTube Studio), lo publica
+      en Instagram (o te lo deja preparado) y lo manda a tu TikTok como borrador.
    4. Va contando cómo va; al acabar, deja los enlaces en tu pantalla.
    Los registros de GitHub son PÚBLICOS: aquí solo se escriben pasos y números, nunca
    títulos, textos, enlaces ni llaves (las llaves además se tapan con ::add-mask::). */
@@ -19,6 +19,9 @@ const V = require('./lib/video.js');
 const S = require('./lib/subtitulos.js');
 const G = require('./lib/google.js');
 const IG = require('./lib/instagram.js');
+const TT = require('./lib/tiktok.js');
+const M = require('./lib/museo.js');
+const C = require('./lib/cortes.js');
 const { exponer } = require('./lib/tunel.js');
 
 const secretos = [];
@@ -40,8 +43,11 @@ async function procesar({ api, t, dir }) {
   const plan = I.normalizarPlan(t.trabajo.plan);
   const previo = t.trabajo.resultados || {};
   const resultados = {}, avisos = [], errores = [];
-  const ahoraEs = new Date().toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric' });
+  const ahora = new Date();
+  const ahoraEs = ahora.toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric' });
+  const anio = Number(ahora.toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', year: 'numeric' })) || ahora.getFullYear();
   const paso = (progreso, texto, forzar) => api.progreso({ estado: 'procesando', progreso, paso: texto }, forzar);
+  const museo = plan.estilo === 'museo';
 
   // Permiso de Google: se pide fresco cada pocos minutos (o en cuanto Google dice que caducó)
   let tok = t.google, tokFecha = Date.now();
@@ -51,81 +57,139 @@ async function procesar({ api, t, dir }) {
     return tok;
   };
 
-  // 1. Descargar
+  // 1. Descargar (de tu Drive o, si es un reel, de tu Instagram)
   await paso(3, 'Descargando tu vídeo', true);
   const bruto = path.join(dir, 'original');
-  await G.bajarDeDrive({ fileId: t.trabajo.fileId, destino: bruto, token, alProgreso: (a, b) => { if (b) paso(3 + 7 * a / b, 'Descargando tu vídeo'); } });
+  const reel = t.trabajo.origen && t.trabajo.origen.instagram;
+  const alBajar = (a, b) => { if (b) paso(3 + 5 * a / b, 'Descargando tu vídeo'); };
+  if (reel) {
+    if (!t.instagram) throw new Error('Falta la llave de Instagram en ⚙️ Ajustes.');
+    await IG.bajarReel({ id: reel, token: t.instagram, destino: bruto, alProgreso: alBajar });
+  } else {
+    await G.bajarDeDrive({ fileId: t.trabajo.fileId, destino: bruto, token, alProgreso: alBajar });
+  }
   log('Descargado: ' + mb(fs.statSync(bruto).size));
 
-  // 2. Mirar el vídeo y decidir los cortes
-  await paso(10, 'Mirando el vídeo');
+  // 2. Mirar el vídeo
+  await paso(8, 'Mirando el vídeo');
   const info = await V.analizar(bruto);
   log(`Vídeo: ${Math.round(info.duracion)} s, ${info.ancho}x${info.alto}${info.hdr ? ', HDR' : ''}${info.audio ? '' : ', sin sonido'}`);
-  if (!info.audio && plan.silencios) avisos.push('El vídeo no tiene sonido: no he podido quitar silencios.');
+  if (!info.audio && plan.silencios && !reel) avisos.push('El vídeo no tiene sonido: no he podido quitar pausas.');
   if (!info.audio && plan.subtitulos) avisos.push('El vídeo no tiene sonido: no hay subtítulos.');
-  let silencios = [];
-  if (plan.silencios && info.audio) {
-    await paso(12, 'Buscando silencios');
-    silencios = (await V.buscarSilencios(bruto, info.duracion)).silencios;
-  }
-  const tramos = V.calcularTramos(plan, info.duracion, silencios);
-  const duracion = V.duracionTramos(tramos) / plan.velocidad;
-  const geo = V.geometria(plan, info);
-  log(`Plan: ${tramos.length} trozo(s), ${silencios.length} silencio(s) → ${duracion.toFixed(1)} s, ${geo.W}x${geo.H}`);
+  const base = V.tramosBase(plan, info.duracion);
 
-  // 3. Subtítulos (si falla, sigue sin ellos)
-  let ass = null, srt = null;
-  if (plan.subtitulos && info.audio && plan.velocidad <= 4 && !plan.sinAudio) {
+  // 3. Escuchar: cada palabra con su momento (para cortar los «eh» y para los subtítulos)
+  let palabras = null, todas = null;
+  if (info.audio && !plan.sinAudio && plan.velocidad <= 4 && (plan.silencios || plan.subtitulos)) {
     try {
-      await paso(15, 'Escuchando para los subtítulos', true);
-      const wav = await V.extraerVoz({ entrada: bruto, tramos, plan, salida: path.join(dir, 'voz.wav') });
-      const { palabras } = await S.transcribir({ wav, dir, idioma: plan.idioma === 'auto' ? '' : plan.idioma });
-      const grupos = S.agrupar(palabras, { maxCaracteres: geo.H > geo.W ? 22 : 38 });
-      if (grupos.length) {
-        ass = path.join(dir, 'subtitulos.ass');
-        srt = path.join(dir, 'subtitulos.srt');
-        fs.writeFileSync(ass, S.construirAss(grupos, geo));
-        fs.writeFileSync(srt, S.construirSrt(grupos));
-        log(`Subtítulos: ${grupos.length} frases`);
-      } else avisos.push('No he entendido ninguna palabra para los subtítulos.');
+      await paso(10, 'Escuchando lo que dices', true);
+      const wav = await V.extraerVoz({ entrada: bruto, tramos: base, plan: { velocidad: 1 }, salida: path.join(dir, 'voz.wav') });
+      const r = await S.transcribir({ wav, dir, idioma: plan.idioma === 'auto' ? '' : plan.idioma });
+      todas = C.marcarPalabras((r.palabras || []).map((p) => ({ t0: C.aOriginal(p.t0, base), t1: C.aOriginal(p.t1, base), w: p.w })));
+      palabras = todas.filter((p) => !p.fuera).map(({ t0, t1, w }) => ({ t0, t1, w }));
+      log(`Escuchado: ${palabras.length} palabras`);
     } catch (e) {
-      avisos.push('Subtítulos: ' + limpio(e.message));
+      avisos.push('No he podido escuchar el vídeo (' + limpio(e.message) + '): ' + (plan.subtitulos ? 'va sin subtítulos.' : 'he cortado solo los silencios.'));
     }
   } else if (plan.subtitulos && plan.velocidad > 4) avisos.push('A tanta velocidad no se entiende la voz: sin subtítulos.');
 
-  // 4. Editar
-  await paso(30, 'Editando', true);
+  // 4. Cortes: por palabras si se oye bien; si no, por silencios
+  let tramos;
+  if (plan.silencios && info.audio) {
+    if (palabras && C.hayVoz(palabras, V.duracionTramos(base))) tramos = V.limitarTramos(C.tramosPorPalabras(base, todas), plan);
+    else {
+      await paso(14, 'Buscando silencios');
+      tramos = V.calcularTramos(plan, info.duracion, (await V.buscarSilencios(bruto, info.duracion)).silencios);
+    }
+  } else tramos = V.calcularTramos(plan, info.duracion, []);
+  log(`Plan: ${tramos.length} trozo(s) → ${(V.duracionTramos(tramos) / plan.velocidad).toFixed(1)} s${museo ? ', formato museo' : ''}`);
+
+  // 5. Editar
+  await paso(18, 'Editando', true);
   const final = path.join(dir, 'final.mp4');
-  await V.codificar({
-    entrada: bruto, salida: final, duracionSalida: duracion,
-    grafo: V.construirGrafo({ tramos, plan, info, geo, ass, duracionSalida: duracion }),
-    alProgreso: (x) => paso(30 + 38 * x, 'Editando'),
-  });
+  let duracion, frases = [], portada = null, miniatura = null, capitulos = [], horizontal = null;
+  const alEditar = (desde, hasta) => (x) => paso(desde + (hasta - desde) * x, 'Editando');
+  let museoHecho = false;
+  if (museo) {
+    try {
+      const python = await S.pythonConDibujo(dir);
+      const lienzo = plan.formato === 'horizontal' ? 'horizontal' : 'vertical';
+      const m = await M.montar({ bruto, info, plan, tramos, palabras, dir, lienzo, conPortada: true, anio, salida: final, python, alProgreso: alEditar(18, 52) });
+      duracion = m.duracion; frases = m.srt; portada = m.portada; miniatura = m.miniatura; capitulos = m.capitulos;
+      museoHecho = true;
+      // YouTube: los verticales de menos de 3 minutos van como Shorts; los largos, en horizontal
+      if (plan.youtube.activo && lienzo === 'vertical' && duracion >= 180 && !(previo.youtube && previo.youtube.id)) {
+        try {
+          await paso(53, 'Haciendo la versión horizontal para YouTube', true);
+          horizontal = path.join(dir, 'final-horizontal.mp4');
+          const mh = await M.montar({ bruto, info, plan, tramos, palabras, dir, lienzo: 'horizontal', conPortada: false, anio, salida: horizontal, python, alProgreso: alEditar(53, 66) });
+          capitulos = mh.capitulos;
+        } catch (e) {
+          horizontal = null;
+          log('Versión horizontal: ' + limpio(e.message) + (e.detalle ? ' · ' + limpio(e.detalle) : ''));
+          avisos.push('No he podido hacer la versión horizontal: a YouTube va la vertical.');
+        }
+      }
+    } catch (e) {
+      // si el formato museo falla, mejor un vídeo editado normal que ninguno
+      log('Formato museo: ' + limpio(e.message) + (e.detalle ? ' · ' + limpio(e.detalle) : ''));
+      avisos.push('No he podido montar el formato museo (' + limpio(e.message) + '): te lo dejo editado normal.');
+      frases = []; portada = null; miniatura = null; capitulos = [];
+    }
+  }
+  if (!museoHecho) {
+    const geo = V.geometria(plan, info);
+    duracion = V.duracionTramos(tramos) / plan.velocidad;
+    let ass = null;
+    if (plan.subtitulos && palabras && palabras.length) {
+      const grupos = S.agrupar(C.palabrasEnSalida(palabras, tramos, plan.velocidad), { maxCaracteres: geo.H > geo.W ? 22 : 38 });
+      if (grupos.length) {
+        ass = path.join(dir, 'subtitulos.ass');
+        fs.writeFileSync(ass, S.construirAss(grupos, geo));
+        frases = grupos.map((g) => ({ t0: g.t0, t1: g.t1, texto: g.texto }));
+      }
+    }
+    await V.codificar({
+      entrada: bruto, salida: final, duracionSalida: duracion, dir,
+      grafo: V.construirGrafo({ tramos, plan, info, geo, ass, duracionSalida: duracion }),
+      alProgreso: alEditar(18, 66),
+    });
+  }
+  if (plan.subtitulos && info.audio && !frases.length && palabras) avisos.push('No he entendido ninguna palabra para los subtítulos.');
   fs.rmSync(bruto, { force: true });
   const tam = fs.statSync(final).size;
   resultados.info = { duracion: Math.round(duracion * 10) / 10, cortes: tramos.length, mb: Math.round(tam / 1e5) / 10 };
+  if (museoHecho) resultados.info.museo = true;
+  resultados.post = { texto: I.textoPost(plan, 2200) };
   log('Editado: ' + mb(tam));
+  const srt = frases.length ? path.join(dir, 'subtitulos.srt') : null;
+  if (srt) fs.writeFileSync(srt, S.construirSrt(frases));
 
-  // 5. Guardar en Drive › VideoBot › Listos (lo que vas a terminar tú)
-  const base = nombreArchivo(plan.titulo || t.trabajo.nombre);
+  // 6. Guardar en Drive › VideoBot › Listos (lo que vas a terminar tú)
+  const base_ = nombreArchivo(plan.titulo || t.trabajo.nombre);
   if (!(previo.listo && previo.listo.id)) {
     try {
-      await paso(70, 'Guardando en tu Drive', true);
-      resultados.listo = await G.subirADrive({ archivo: final, nombre: base + ' (editado).mp4', carpeta: t.carpetaListos, tipo: 'video/mp4', token });
-      if (srt) resultados.srt = await G.subirADrive({ archivo: srt, nombre: base + '.srt', carpeta: t.carpetaListos, tipo: 'application/x-subrip', token });
+      await paso(68, 'Guardando en tu Drive', true);
+      resultados.listo = await G.subirADrive({ archivo: final, nombre: base_ + ' (editado).mp4', carpeta: t.carpetaListos, tipo: 'video/mp4', token });
+      if (srt) resultados.srt = await G.subirADrive({ archivo: srt, nombre: base_ + '.srt', carpeta: t.carpetaListos, tipo: 'application/x-subrip', token });
+      if (portada) resultados.portada = await G.subirADrive({ archivo: portada, nombre: base_ + ' (portada).jpg', carpeta: t.carpetaListos, tipo: 'image/jpeg', token });
       await api.progreso({ resultados }, true);
     } catch (e) {
       avisos.push('No he podido guardarlo en tu Drive: ' + limpio(e.message));
     }
   }
 
-  // 6. YouTube
+  // 7. YouTube
   if (plan.youtube.activo && !(previo.youtube && previo.youtube.id)) {
     try {
-      await paso(75, 'Subiendo a YouTube', true);
-      resultados.youtube = await G.subirAYoutube({ archivo: final, plan, fecha: ahoraEs, token, alProgreso: (a, b) => paso(75 + 10 * a / b, 'Subiendo a YouTube') });
+      await paso(74, 'Subiendo a YouTube', true);
+      resultados.youtube = await G.subirAYoutube({ archivo: horizontal || final, plan, fecha: ahoraEs, token, capitulos, alProgreso: (a, b) => paso(74 + 10 * a / b, 'Subiendo a YouTube') });
       if (resultados.youtube.aviso) avisos.push(resultados.youtube.aviso);
       delete resultados.youtube.aviso;
+      if (horizontal) resultados.youtube.horizontal = true;
+      if (miniatura) {
+        try { await G.ponerMiniatura({ videoId: resultados.youtube.id, archivo: miniatura, token }); resultados.youtube.miniatura = true; } catch (e) { avisos.push(limpio(e.message)); }
+      }
       await api.progreso({ resultados }, true);
       log('YouTube: subido (' + resultados.youtube.privacidad + ')');
     } catch (e) {
@@ -133,9 +197,9 @@ async function procesar({ api, t, dir }) {
     }
   }
 
-  // 7. Instagram
+  // 8. Instagram
   if (plan.instagram.activo && !(previo.instagram && previo.instagram.id)) {
-    const preparado = (fallo) => ({ preparado: true, texto: I.textoPost(plan, 2200), fallo: !!fallo });
+    const preparado = (fallo) => ({ preparado: true, fallo: !!fallo });
     if (plan.instagram.modo === 'preparar') resultados.instagram = preparado(false);
     else if (!t.instagram) { errores.push('Instagram: falta la llave de Instagram en ⚙️ Ajustes.'); resultados.instagram = preparado(true); }
     else if (duracion < 3 || duracion > 900) {
@@ -143,12 +207,34 @@ async function procesar({ api, t, dir }) {
       resultados.instagram = preparado(true);
     } else {
       try {
-        await paso(87, 'Publicando en Instagram', true);
-        resultados.instagram = await IG.publicar({ archivo: final, plan, token: t.instagram, exponer: (a) => exponer(a, { dir }), alPaso: (x) => paso(90, x) });
+        await paso(86, 'Publicando en Instagram', true);
+        resultados.instagram = await IG.publicar({ archivo: final, plan, token: t.instagram, exponer: (a) => exponer(a, { dir }), alPaso: (x) => paso(88, x) });
         log('Instagram: publicado');
       } catch (e) {
         errores.push('Instagram: ' + limpio(e.message) + ' Te lo dejo preparado en Drive para publicarlo tú.');
         resultados.instagram = preparado(true);
+      }
+    }
+    await api.progreso({ resultados }, true);
+  }
+
+  // 9. TikTok: te llega como borrador (o te lo dejo preparado)
+  if (plan.tiktok.activo && !(previo.tiktok && previo.tiktok.borrador)) {
+    resultados.tiktok = { preparado: true };
+    if (plan.tiktok.modo === 'borrador') {
+      let tt = '';
+      try { tt = await api.tokenTiktok(); } catch (e) { tt = ''; }
+      ocultar(tt);
+      if (tt) {
+        try {
+          await paso(93, 'Mandándolo a tu TikTok', true);
+          const r = await TT.subirBorrador({ archivo: final, token: tt, alProgreso: (a, b) => paso(93 + 4 * a / b, 'Mandándolo a tu TikTok') });
+          resultados.tiktok = { borrador: true, estado: r.estado };
+          log('TikTok: enviado a la bandeja');
+        } catch (e) {
+          resultados.tiktok = { preparado: true, fallo: true };
+          avisos.push('TikTok: ' + limpio(e.message) + ' Te lo dejo listo para subirlo tú.');
+        }
       }
     }
   }

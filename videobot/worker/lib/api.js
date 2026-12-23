@@ -21,6 +21,8 @@ function crearApi({ url, llave, trabajo }) {
   return {
     trabajo: (ejecucion) => llamar('trabajo', { ejecucion }),
     token: async () => (await llamar('token')).google,
+    /** La llave de TikTok recién mirada ('' si no está conectado). */
+    tokenTiktok: async () => (await llamar('token', { que: 'tiktok' })).tiktok || '',
     /** Cuenta cómo va. Sin `forzar`, como mucho cada 8 s y sin parar si falla. */
     async progreso(datos, forzar) {
       const ahora = Date.now();

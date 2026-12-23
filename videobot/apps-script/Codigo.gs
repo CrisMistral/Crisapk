@@ -6,13 +6,18 @@
    3. doPost: el robot pregunta y cuenta cómo va, con mensajes sellados con tu llave
       (VIDEOBOT_KEY): sin la llave no se puede leer ni falsificar nada.
    Ajustes guardados en «Propiedades del script»: VIDEOBOT_KEY, GITHUB_TOKEN, GITHUB_REPO,
-   INSTAGRAM_TOKEN, API_URL y las carpetas de Drive. Nunca en el código. */
+   INSTAGRAM_TOKEN, API_URL, TIKTOK_* y las carpetas de Drive. Nunca en el código.
+   4. TikTok: «Conectar TikTok» abre el permiso oficial de TikTok, que vuelve a la dirección
+      del robot (doGet con ?code=…&state=…) y aquí se guarda la llave. */
 
 var VB = {
   REPO: 'CrisMistral/Crisapk',
   FLUJO: 'videobot.yml',
   RAMA: 'main',
   IG: 'https://graph.instagram.com',
+  TT: 'https://open.tiktokapis.com',
+  TT_PERMISO: 'https://www.tiktok.com/v2/auth/authorize/',
+  TT_ALCANCE: 'user.info.basic,video.upload',
   MAX_TRABAJOS: 30,
   DIAS_ORIGINAL: 7,
   VENTANA_MS: 10 * 60 * 1000,      // un mensaje del robot vale 10 minutos
@@ -22,7 +27,9 @@ var VB = {
 
 /* ══════════ Pantalla ══════════ */
 
-function doGet() {
+function doGet(e) {
+  var q = (e && e.parameter) || {};
+  if (q.state && (q.code || q.error)) return volverDeTiktok_(q);
   if (!soyYo_()) return ContentService.createTextOutput('VideoBot');
   return HtmlService.createHtmlOutputFromFile('App')
     .setTitle('VideoBot')
@@ -37,11 +44,11 @@ function soyYo_() {
 }
 function soloYo_() { if (!soyYo_()) throw new Error('No autorizado'); }
 
-/** Al abrir la pantalla: prepara lo que falte y devuelve ajustes y trabajos. */
+/** Al abrir la pantalla: prepara lo que falte y devuelve ajustes, trabajos y tus últimas opciones. */
 function inicio() {
   soloYo_();
   preparar_();
-  return { ajustes: resumenAjustes_(), trabajos: listar_() };
+  return { ajustes: resumenAjustes_(), trabajos: listar_(), preferencias: preferencias_() };
 }
 
 /** Permiso para que el móvil suba el vídeo directamente a tu Drive (caduca en menos de 1 h). */
@@ -50,30 +57,42 @@ function permisoSubida() {
   return { token: ScriptApp.getOAuthToken(), carpeta: carpetas_(true).originales };
 }
 
-/** El vídeo ya está en Drive: crea el trabajo y despierta al robot. */
+/** El vídeo ya está en Drive (o es un reel de tu Instagram): crea el trabajo y despierta al robot. */
 function enviar(d) {
   soloYo_();
   d = d || {};
   var cfg = config_();
   if (!cfg.github) throw new Error('Falta la llave de GitHub: ve a ⚙️ Ajustes.');
   if (!cfg.api) throw new Error('Falta la dirección del robot: ve a ⚙️ Ajustes.');
-  var fileId = String(d.fileId || '');
-  if (!/^[\w-]{10,}$/.test(fileId)) throw new Error('No encuentro el vídeo subido.');
-  var f = Drive.Files.get(fileId, { fields: 'id,name,mimeType,size,trashed' });
-  if (f.trashed) throw new Error('Ese vídeo está en la papelera de Drive.');
-  if (!/^video\//.test(f.mimeType || '')) throw new Error('Eso no parece un vídeo (' + f.mimeType + ').');
   var j = {
     id: nuevoId_(),
     creado: Date.now(),
-    nombre: String(d.nombre || f.name || 'vídeo').slice(0, 120),
-    tamano: Number(f.size) || 0,
     duracion: Number(d.duracion) || 0,
-    fileId: f.id,
     indicaciones: String(d.indicaciones || '').slice(0, 1500),
     plan: (d.plan && typeof d.plan === 'object') ? d.plan : {},
     estado: 'en cola', progreso: 0, paso: 'Despertando al robot…',
     resultados: {}, avisos: [], intentos: 0
   };
+  if (d.instagram) {
+    // un reel que ya está en tu Instagram: el robot lo baja de ahí
+    var mid = String(d.instagram);
+    if (!/^\d{5,30}$/.test(mid)) throw new Error('No encuentro ese reel.');
+    if (!cfg.instagram) throw new Error('Falta la llave de Instagram: ve a ⚙️ Ajustes.');
+    j.origen = { instagram: mid };
+    j.nombre = String(d.nombre || 'Reel de Instagram').slice(0, 120);
+    j.tamano = 0;
+    marcarReel_(mid);
+  } else {
+    var fileId = String(d.fileId || '');
+    if (!/^[\w-]{10,}$/.test(fileId)) throw new Error('No encuentro el vídeo subido.');
+    var f = Drive.Files.get(fileId, { fields: 'id,name,mimeType,size,trashed' });
+    if (f.trashed) throw new Error('Ese vídeo está en la papelera de Drive.');
+    if (!/^video\//.test(f.mimeType || '')) throw new Error('Eso no parece un vídeo (' + f.mimeType + ').');
+    j.fileId = f.id;
+    j.nombre = String(d.nombre || f.name || 'vídeo').slice(0, 120);
+    j.tamano = Number(f.size) || 0;
+  }
+  if (d.preferencias && typeof d.preferencias === 'object') guardarPreferencias_(d.preferencias);
   conCandado_(function () {
     guardar_(j);
     var ids = indice_();
@@ -128,7 +147,148 @@ function guardarAjustes(d) {
     if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/.test(u)) throw new Error('La dirección del robot tiene que ser la del despliegue, la que acaba en /exec.');
     p.setProperty('API_URL', u);
   }
+  if (limpio(d.ttClave) && limpio(d.ttClave) !== p.getProperty('TIKTOK_CLAVE')) {
+    // otra app de TikTok: la conexión anterior ya no sirve
+    p.setProperty('TIKTOK_CLAVE', limpio(d.ttClave));
+    ['TIKTOK_TOKEN', 'TIKTOK_HASTA', 'TIKTOK_RENOVAR', 'TIKTOK_RENOVAR_HASTA', 'TIKTOK_AVISO'].forEach(function (k) { p.deleteProperty(k); });
+  }
+  if (limpio(d.ttSecreto)) p.setProperty('TIKTOK_SECRETO', limpio(d.ttSecreto));
   return comprobar();
+}
+
+/* ══════════ TikTok (permiso oficial) ══════════ */
+
+/** El enlace para darle permiso a VideoBot en tu TikTok (vale 30 minutos y una sola vez). */
+function enlaceTiktok() {
+  soloYo_();
+  var cfg = config_();
+  if (!cfg.ttClave || !cfg.ttSecreto) throw new Error('Primero pega la clave y el secreto de TikTok y dale a «Guardar y comprobar».');
+  if (!cfg.api) throw new Error('Falta la dirección del robot: TikTok te devuelve a ella.');
+  var estado = b64_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + '|' + Math.random() + '|' + Date.now())).slice(0, 32);
+  PropertiesService.getScriptProperties().setProperty('TIKTOK_ESTADO', JSON.stringify({ v: estado, hasta: Date.now() + 30 * 60e3 }));
+  return VB.TT_PERMISO + '?' + [
+    ['client_key', cfg.ttClave], ['scope', VB.TT_ALCANCE], ['response_type', 'code'],
+    ['redirect_uri', cfg.api], ['state', estado]
+  ].map(function (x) { return x[0] + '=' + encodeURIComponent(x[1]); }).join('&');
+}
+
+/** TikTok vuelve aquí (a la dirección del robot) con ?code=…&state=… */
+function volverDeTiktok_(q) {
+  var p = PropertiesService.getScriptProperties();
+  var g = jsonSeguro_(p.getProperty('TIKTOK_ESTADO'), null);
+  var bien = !!(g && g.v && g.hasta > Date.now() && iguales_(g.v, String(q.state)));
+  if (bien) p.deleteProperty('TIKTOK_ESTADO');
+  var m;
+  if (!bien) m = ['⏰', 'Este enlace ya no vale.', 'Vuelve a VideoBot › ⚙️ y dale otra vez a «Conectar TikTok».'];
+  else if (q.error) m = ['✋', 'TikTok no ha dado permiso.', 'Si quieres, vuelve a intentarlo desde VideoBot › ⚙️.'];
+  else {
+    var r = pedirTokenTiktok_({ code: String(q.code), grant_type: 'authorization_code', redirect_uri: config_().api });
+    m = r.ok ? ['✅', 'TikTok conectado.', 'Ya puedes cerrar esta pestaña y volver a VideoBot.'] : ['❌', 'No he podido conectar TikTok.', r.error];
+  }
+  return HtmlService.createHtmlOutput(paginaSimple_(m)).setTitle('VideoBot')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function paginaSimple_(m) {
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  return '<div style="font:18px/1.5 system-ui,sans-serif;max-width:420px;margin:15vh auto;padding:24px;text-align:center">' +
+    '<div style="font-size:56px">' + esc(m[0]) + '</div><h2>' + esc(m[1]) + '</h2><p>' + esc(m[2]) + '</p></div>';
+}
+
+/** Pide (o renueva) la llave de TikTok y la guarda. */
+function pedirTokenTiktok_(datos) {
+  var cfg = config_(), p = PropertiesService.getScriptProperties();
+  var cuerpo = { client_key: cfg.ttClave, client_secret: cfg.ttSecreto };
+  Object.keys(datos).forEach(function (k) { cuerpo[k] = datos[k]; });
+  var r = UrlFetchApp.fetch(VB.TT + '/v2/oauth/token/', { method: 'post', payload: cuerpo, muteHttpExceptions: true });
+  var j = jsonSeguro_(r.getContentText());
+  if (r.getResponseCode() !== 200 || !j.access_token) {
+    return { ok: false, error: 'TikTok dice: ' + (j.error_description || j.error || ('error ' + r.getResponseCode())) };
+  }
+  var ahora = Date.now(), nuevo = {
+    TIKTOK_TOKEN: j.access_token,
+    TIKTOK_HASTA: String(ahora + (Number(j.expires_in) || 86400) * 1000)
+  };
+  if (j.refresh_token) nuevo.TIKTOK_RENOVAR = j.refresh_token;
+  if (j.refresh_expires_in) nuevo.TIKTOK_RENOVAR_HASTA = String(ahora + Number(j.refresh_expires_in) * 1000);
+  p.setProperties(nuevo);
+  p.deleteProperty('TIKTOK_AVISO');
+  if (j.scope && String(j.scope).indexOf('video.upload') < 0) {
+    return { ok: false, error: 'Falta el permiso de subir vídeos: vuelve a conectar y deja marcadas todas las casillas.' };
+  }
+  return { ok: true };
+}
+
+/** La llave de TikTok lista para usar (la renueva si le queda poco). '' si no hay. */
+function tokenTiktok_() {
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('TIKTOK_TOKEN')) return '';
+  if (Number(p.getProperty('TIKTOK_HASTA')) - Date.now() > 15 * 60e3) return p.getProperty('TIKTOK_TOKEN');
+  return renovarTiktok_().ok ? p.getProperty('TIKTOK_TOKEN') : '';
+}
+
+function renovarTiktok_() {
+  var p = PropertiesService.getScriptProperties();
+  return conCandado_(function () {
+    var ref = p.getProperty('TIKTOK_RENOVAR');
+    if (!ref) return { ok: false };
+    var r = pedirTokenTiktok_({ grant_type: 'refresh_token', refresh_token: ref });
+    if (!r.ok) p.setProperty('TIKTOK_AVISO', 'TikTok se ha desconectado: dale a «Conectar TikTok» en ⚙️ Ajustes.');
+    return r;
+  });
+}
+
+function iguales_(a, b) {
+  a = String(a); b = String(b);
+  if (a.length !== b.length) return false;
+  var d = 0;
+  for (var i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+/* ══════════ Tu Instagram → el resto de plataformas ══════════ */
+
+/** Tus últimos vídeos de Instagram, para llevarlos a YouTube y TikTok. */
+function reelsInstagram() {
+  soloYo_();
+  var cfg = config_();
+  if (!cfg.instagram) throw new Error('Falta la llave de Instagram: ve a ⚙️ Ajustes.');
+  var r = UrlFetchApp.fetch(VB.IG + '/me/media?fields=id,caption,media_type,thumbnail_url,permalink,timestamp&limit=30&access_token=' + encodeURIComponent(cfg.instagram), { muteHttpExceptions: true });
+  var j = jsonSeguro_(r.getContentText());
+  if (r.getResponseCode() !== 200) throw new Error('Instagram dice: ' + ((j.error && j.error.message) || ('error ' + r.getResponseCode())));
+  var enviados = jsonSeguro_(PropertiesService.getScriptProperties().getProperty('IG_ENVIADOS'), {});
+  return (j.data || []).filter(function (m) { return m.media_type === 'VIDEO'; }).slice(0, 24).map(function (m) {
+    return {
+      id: String(m.id), texto: String(m.caption || '').slice(0, 2200), miniatura: m.thumbnail_url || '',
+      enlace: m.permalink || '', fecha: m.timestamp || '', enviado: enviados[m.id] || 0
+    };
+  });
+}
+
+function marcarReel_(id) {
+  var p = PropertiesService.getScriptProperties();
+  var e = jsonSeguro_(p.getProperty('IG_ENVIADOS'), {});
+  e[id] = Date.now();
+  var ids = Object.keys(e).sort(function (a, b) { return e[b] - e[a]; }).slice(0, 200), x = {};
+  ids.forEach(function (k) { x[k] = e[k]; });
+  p.setProperty('IG_ENVIADOS', JSON.stringify(x));
+}
+
+/* ══════════ Tus opciones de «Dónde» (se recuerdan para la próxima vez) ══════════ */
+
+function preferencias_() { return jsonSeguro_(PropertiesService.getScriptProperties().getProperty('PREFERENCIAS'), {}); }
+
+function guardarPreferencias_(d) {
+  var p = preferencias_(), sitio = { youtube: ['activo', 'privacidad'], instagram: ['activo', 'modo'], tiktok: ['activo', 'modo'] };
+  Object.keys(sitio).forEach(function (k) {
+    if (!d[k] || typeof d[k] !== 'object') return;
+    p[k] = p[k] || {};
+    sitio[k].forEach(function (c) {
+      var v = d[k][c];
+      if (typeof v === 'boolean' || (typeof v === 'string' && /^[a-z]{3,12}$/.test(v))) p[k][c] = v;
+    });
+  });
+  PropertiesService.getScriptProperties().setProperty('PREFERENCIAS', JSON.stringify(p));
 }
 
 /** Mira que todo esté conectado y lo cuenta en palabras sencillas. */
@@ -168,6 +328,20 @@ function comprobar() {
     r.api = ok ? { ok: true, texto: 'El robot puede hablar con tu Google.' }
       : { ok: false, texto: 'Esa dirección no contesta como debe: en su despliegue, «Quién tiene acceso» tiene que ser «Cualquier usuario».' };
   }
+
+  // TikTok es opcional: sin conectar, te deja los vídeos preparados para subirlos tú
+  if (!cfg.ttClave) r.tiktok = { ok: null, texto: 'Sin conectar (no hace falta): te dejaré los vídeos listos para subirlos tú.' };
+  else if (!cfg.ttToken) r.tiktok = { ok: false, texto: 'Falta darle a «Conectar TikTok».' };
+  else {
+    var tk = tokenTiktok_(), u = null, uj = {};
+    if (tk) {
+      u = UrlFetchApp.fetch(VB.TT + '/v2/user/info/?fields=display_name', { headers: { Authorization: 'Bearer ' + tk }, muteHttpExceptions: true });
+      uj = jsonSeguro_(u.getContentText());
+    }
+    r.tiktok = (u && u.getResponseCode() === 200 && uj.data && uj.data.user) ? { ok: true, texto: 'Conectado como ' + (uj.data.user.display_name || 'tu cuenta') + '.' }
+      : { ok: false, texto: 'TikTok no me deja entrar' + (uj.error && uj.error.message ? ' (' + uj.error.message + ')' : '') + ': dale otra vez a «Conectar TikTok».' };
+  }
+  r.ajustes = resumenAjustes_();
   return r;
 }
 
@@ -186,6 +360,11 @@ function tareaDiaria() {
     } else {
       p.setProperty('INSTAGRAM_AVISO', 'No he podido renovar la llave de Instagram: ' + ((j.error && j.error.message) || r.getResponseCode()));
     }
+  }
+  if (p.getProperty('TIKTOK_RENOVAR')) {
+    renovarTiktok_();   // la llave de TikTok dura un día: se renueva cada noche
+    var hasta = Number(p.getProperty('TIKTOK_RENOVAR_HASTA')) || 0;
+    if (hasta && hasta - Date.now() < 7 * 864e5) p.setProperty('TIKTOK_AVISO', 'La conexión con TikTok caduca pronto: dale otra vez a «Conectar TikTok» en ⚙️ Ajustes.');
   }
   listar_();   // marca los parados
   conCandado_(function () {
@@ -222,7 +401,7 @@ function atender_(m) {
   if (m.accion === 'hola') return { hola: true };
   var id = String(m.trabajo || '');
   if (!/^[a-z0-9]{6,32}$/.test(id)) throw new Error('Trabajo no válido');
-  if (m.accion === 'token') return { google: ScriptApp.getOAuthToken() };
+  if (m.accion === 'token') return m.que === 'tiktok' ? { tiktok: tokenTiktok_() } : { google: ScriptApp.getOAuthToken() };
   return conCandado_(function () {
     var j = leer_(id);
     if (!j) throw new Error('Ese trabajo ya no existe');
@@ -232,7 +411,7 @@ function atender_(m) {
       j.ejecucion = String(m.ejecucion || '').slice(0, 200);
       guardar_(j);
       return {
-        trabajo: { id: j.id, nombre: j.nombre, fileId: j.fileId, plan: j.plan, resultados: j.resultados || {} },
+        trabajo: { id: j.id, nombre: j.nombre, fileId: j.fileId || '', origen: j.origen || null, plan: j.plan, resultados: j.resultados || {} },
         google: ScriptApp.getOAuthToken(),
         instagram: config_().instagram,
         carpetaListos: carpetas_(false).listos
@@ -301,6 +480,12 @@ function guardar_(j) {
     if (j.plan && j.plan.texto) j.plan.texto = String(j.plan.texto).slice(0, 1800);
     txt = JSON.stringify(j);
   }
+  if (Utilities.newBlob(txt).getBytes().length > 8500) {
+    if (j.plan && j.plan.texto) j.plan.texto = String(j.plan.texto).slice(0, 600);
+    var r = j.resultados || {};
+    ['post', 'instagram', 'tiktok'].forEach(function (k) { if (r[k] && r[k].texto) r[k].texto = String(r[k].texto).slice(0, 900); });
+    txt = JSON.stringify(j);
+  }
   PropertiesService.getScriptProperties().setProperty('T_' + j.id, txt);
 }
 
@@ -329,7 +514,7 @@ function vista_(j) {
     id: j.id, creado: j.creado, nombre: j.nombre, tamano: j.tamano, duracion: j.duracion,
     estado: j.estado, progreso: j.progreso, paso: j.paso, error: j.error || null,
     avisos: j.avisos || [], resultados: j.resultados || {}, plan: j.plan || {},
-    indicaciones: j.indicaciones || '', fileId: j.fileId, originalBorrado: !!j.originalBorrado,
+    indicaciones: j.indicaciones || '', fileId: j.fileId || '', origen: j.origen || null, originalBorrado: !!j.originalBorrado,
     ejecucion: j.ejecucion || ''
   };
 }
@@ -357,7 +542,8 @@ function config_() {
   var p = PropertiesService.getScriptProperties().getProperties();
   return {
     github: p.GITHUB_TOKEN || '', repo: p.GITHUB_REPO || VB.REPO, instagram: p.INSTAGRAM_TOKEN || '',
-    api: p.API_URL || '', llave: p.VIDEOBOT_KEY || '', avisoInstagram: p.INSTAGRAM_AVISO || ''
+    api: p.API_URL || '', llave: p.VIDEOBOT_KEY || '', avisoInstagram: p.INSTAGRAM_AVISO || '',
+    ttClave: p.TIKTOK_CLAVE || '', ttSecreto: p.TIKTOK_SECRETO || '', ttToken: p.TIKTOK_TOKEN || '', avisoTiktok: p.TIKTOK_AVISO || ''
   };
 }
 
@@ -367,6 +553,7 @@ function resumenAjustes_() {
     llave: c.llave, repo: c.repo, api: c.api,
     hayGithub: !!c.github, hayInstagram: !!c.instagram,
     avisoInstagram: c.avisoInstagram,
+    hayTiktokApp: !!(c.ttClave && c.ttSecreto), tiktokConectado: !!c.ttToken, avisoTiktok: c.avisoTiktok,
     listo: !!(c.github && c.api && c.llave)
   };
 }

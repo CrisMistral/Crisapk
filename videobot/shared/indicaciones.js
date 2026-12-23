@@ -18,8 +18,18 @@
   const PLAN_DEFECTO = Object.freeze({
     recorte: { inicio: 0, fin: 0, desde: null, hasta: null, maxDuracion: null },
     quitarTramos: [],            // [[desde, hasta], …] en segundos del vídeo original
-    silencios: false,            // quitar pausas y silencios
-    subtitulos: false,           // subtítulos automáticos grabados en el vídeo
+    estilo: 'museo',             // museo (marco, pared, cartelita, música) | normal
+    museo: {
+      pared: 'auto',             // auto | rosa | menta | cielo | mostaza | lila
+      musica: 'vals',            // vals | tictac | ninguna
+      espejo: 'auto',            // auto (si el móvil dice que es la cámara de delante) | true | false
+      cartela: null,             // { l1, l2 }: la cartelita de siempre (si no: título y «Técnica mixta»)
+      cartelas: [],              // [{ t, l1, l2 }]: cambia la cartelita en ese segundo del vídeo original
+      capitulos: [],             // [{ t, titulo }]: cartela de capítulo antes de ese segundo
+      portada: '',               // frase corta para la portada y la miniatura
+    },
+    silencios: true,             // quitar pausas, «eh» y palabras repetidas
+    subtitulos: true,            // subtítulos automáticos grabados en el vídeo
     idioma: 'es',                // idioma de los subtítulos (auto = que lo adivine)
     formato: 'vertical',         // vertical | horizontal | cuadrado | original
     encuadre: 'difuminado',      // difuminado | recortar | negro (cuando cambia la forma)
@@ -32,7 +42,10 @@
     hashtags: [],
     youtube: { activo: true, privacidad: 'private' },   // private | unlisted | public
     instagram: { activo: true, modo: 'publicar' },      // publicar | preparar
+    tiktok: { activo: true, modo: 'borrador' },         // borrador (te llega a TikTok) | preparar (lo subes tú)
   });
+  const PAREDES = ['rosa', 'menta', 'cielo', 'mostaza', 'lila'];
+  const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
   /* ── Utilidades de texto ── */
   const quitarAcentos = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -121,9 +134,35 @@
   const R_HASHTAG = /(^|[^\p{L}\p{N}_&#])#([\p{L}\p{N}_]{1,60})/gu;
   const R_LISTA_TAGS = /(?:^|[\s,;(])(?:hashtags?|etiquetas)\s*[:=]\s*([^\n]+)/i;
 
+  /* «cartela: VIRGINIA WOOLF / Una habitación propia, 1929», «en el 0:35 cartela: …»,
+     «capítulo en 1:20: ¿Quién firma?», «portada: Nadie firma las ideas». Una por línea (o «;»). */
+  const T_MARCA = '(\\d{1,2}:\\d{2}(?::\\d{2})?|\\d+(?:[.,]\\d+)?\\s*(?:segundos?|segs?|s|minutos?|mins?)\\b|(?:segundo|minuto)\\s+\\d+(?:[.,]\\d+)?)';
+  const R_MARCA = new RegExp('(^|[\\n;]|\\.\\s)\\s*(?:(?:en|a)\\s+(?:el\\s+|los\\s+)?' + T_MARCA + '\\s*,?\\s*)?' +
+    '(?:(?:la|el|una|un|otra|otro)\\s+)?(cartel(?:it)?as?|cap[ií]tulos?|portada)(?:\\s+(\\d{1,2}|[ivxIVX]{1,5})\\b)?' +
+    '(?:\\s+(?:en|a|desde)\\s+(?:el\\s+|los\\s+)?' + T_MARCA + ')?\\s*[:=]\\s*([^\\n;]+)', 'gi');
+  const segundosDe = (s) => { const x = s ? tiempos(numerosEnPalabras(normal(s))) : []; return x.length ? x[0].v : null; };
+  const limpiaMarca = (s) => String(s || '').replace(/^[\s"'«“]+|[\s"'»”]+$/g, '').replace(/\s+/g, ' ').trim();
+
+  function sacarMarcas(t, out) {
+    return t.replace(R_MARCA, (todo, pre, t1, tipo, num, t2, valor) => {
+      const seg = segundosDe(t1 || t2);
+      const v = limpiaMarca(valor);
+      const k = normal(tipo);
+      if (!v) return todo;
+      if (k.startsWith('portada')) out.portada = v.slice(0, 80);
+      else if (k.startsWith('capitulo')) out.capitulos.push({ t: seg == null ? 0 : seg, titulo: v.slice(0, 80) });
+      else {
+        const [l1, ...resto] = v.split(/\s+[\/|·—–]\s+|\s*\/\s*/);
+        const c = { l1: limpiaMarca(l1).slice(0, 60), l2: limpiaMarca(resto.join(' · ')).slice(0, 80) };
+        if (seg == null) out.cartela = c; else out.cartelas.push(Object.assign({ t: seg }, c));
+      }
+      return pre + ' ';
+    });
+  }
+
   function sacarTextos(original) {
-    let t = String(original || '');
-    const out = { titulo: null, texto: null, hashtags: [] };
+    const out = { titulo: null, texto: null, hashtags: [], cartela: null, cartelas: [], capitulos: [], portada: '' };
+    let t = sacarMarcas(String(original || ''), out);
     let m = t.match(R_TITULO);
     if (m) {
       let v = m[1] || m[2] || m[3] || m[4], fin = m.index + m[0].length;
@@ -160,6 +199,11 @@
     if (textos.titulo) cambios.titulo = textos.titulo;
     if (textos.texto) cambios.texto = textos.texto;
     if (textos.hashtags.length) cambios.hashtags = textos.hashtags;
+    const mu = {};
+    if (textos.cartela) mu.cartela = textos.cartela;
+    if (textos.cartelas.length) mu.cartelas = textos.cartelas;
+    if (textos.capitulos.length) mu.capitulos = textos.capitulos;
+    if (textos.portada) mu.portada = textos.portada;
 
     // formatos de pantalla, y fuera antes de buscar tiempos: «9:16» es la forma de la pantalla,
     // no 9 minutos (salvo detrás de «del», «al», «desde», «hasta»… : «del 8:00 al 9:16»)
@@ -262,17 +306,36 @@
     if (/\b(?:quita|quitale|elimina|limpia|reduce|baja)\s+(?:el\s+)?ruido\b|\bsin ruido\b/.test(t)) cambios.ruido = true;
     if (/\b(?:quita|quitale|elimina|sin|borra)\s+(?:el\s+)?(?:audio|sonido)\b|\bsilencial[oa]\b|\bmuteal[oa]\b|\ben silencio\b|\bmudo\b/.test(t)) cambios.sinAudio = true;
 
+    // formato museo: marco, pared, cartelita, música
+    if (/\bsin\s+(?:el\s+)?(?:marco|museo|formato\s+museo|estilo|decorar|decoracion)\b|\b(?:estilo|formato)\s+normal\b|\bnormalito\b/.test(t)) cambios.estilo = 'normal';
+    else if (/\b(?:formato|estilo)\s+(?:de\s+)?museo\b|\bcon\s+(?:el\s+)?marco\b|\ben\s+(?:el\s+)?marco\b/.test(t)) cambios.estilo = 'museo';
+    const mPared = t.match(/\b(?:pared|fondo|color)\s+(?:de\s+color\s+|en\s+|de\s+)?(rosa|rosita|menta|verde|azul|celeste|cielo|mostaza|amarill[oa]|lila|morad[oa]|lavanda)\b/);
+    if (mPared) mu.pared = { rosita: 'rosa', verde: 'menta', azul: 'cielo', celeste: 'cielo', amarillo: 'mostaza', amarilla: 'mostaza', morado: 'lila', morada: 'lila', lavanda: 'lila' }[mPared[1]] || mPared[1];
+    if (/\bsin\s+musica\b|\bmusica\s+no\b|\bno\s+(?:le\s+)?(?:pongas|metas)\s+musica\b|\bquita(?:le)?\s+la\s+musica\b/.test(t)) mu.musica = 'ninguna';
+    else if (/\btic[\s-]?tac\b|\breloj\b/.test(t)) mu.musica = 'tictac';
+    else if (/\bvals\b|\bclavecin\b|\bcon\s+musica\b/.test(t)) mu.musica = 'vals';
+    if (/\bsin\s+espejo\b|\bno\s+(?:lo\s+|la\s+)?(?:espejes|voltees|des\s+la\s+vuelta)\b/.test(t)) mu.espejo = false;
+    else if (/\bespejal[oa]\b|\ben\s+espejo\b|\bespejad[oa]\b|\bdale\s+la\s+vuelta\b|\bvoltea(?:lo|la)?\b|\binvierte\s+(?:la\s+)?imagen\b/.test(t)) mu.espejo = true;
+    if (Object.keys(mu).length) cambios.museo = mu;
+
     // dónde se sube
-    const yt = {}, ig = {};
+    const yt = {}, ig = {}, tt = {};
+    const TT = '(?:tik\\s?tok)';
     if (/\b(?:sube(?:lo)?|subir|publica(?:lo)?|ponlo|mandalo|en|a)\s+(?:youtube|you tube|yt)\b/.test(t)) yt.activo = true;
     if (/\b(?:sube(?:lo)?|subir|publica(?:lo)?|ponlo|mandalo|en|a)\s+(?:instagram|insta|ig)\b/.test(t)) ig.activo = true;
+    if (new RegExp('\\b(?:sube(?:lo)?|subir|publica(?:lo)?|ponlo|mandalo|en|a|para|y)\\s+' + TT + '\\b').test(t)) tt.activo = true;
     if (/\b(?:en|a)\s+(?:los dos|las dos|ambos|ambas)\b/.test(t)) { yt.activo = true; ig.activo = true; }
-    if (/\b(?:solo|solamente|unicamente|nada mas)\s+(?:en\s+|a\s+|para\s+|por\s+)?(?:youtube|you tube|yt|shorts?)\b/.test(t)) { yt.activo = true; ig.activo = false; }
-    if (/\b(?:solo|solamente|unicamente|nada mas)\s+(?:en\s+|a\s+|para\s+|por\s+)?(?:instagram|insta|ig|reels?)\b/.test(t)) { ig.activo = true; yt.activo = false; }
-    if (/\bno\s+(?:lo\s+)?(?:subas|publiques|pongas|mandes|envies)\s+(?:a|en)\s+(?:instagram|insta|ig)\b|\bsin\s+(?:instagram|insta)\b|\b(?:instagram|insta)\s+no\b|\bni\s+(?:en\s+)?instagram\b/.test(t)) ig.activo = false;
-    if (/\bno\s+(?:lo\s+)?(?:subas|publiques|pongas|mandes|envies)\s+(?:a|en)\s+(?:youtube|yt)\b|\bsin\s+youtube\b|\byoutube\s+no\b|\bni\s+(?:en\s+)?youtube\b/.test(t)) yt.activo = false;
+    if (/\b(?:en|a)\s+(?:todas?\s+(?:partes|las\s+redes|las\s+plataformas|los\s+sitios)|todos\s+(?:lados|los\s+sitios)|los\s+tres|las\s+tres)\b/.test(t)) { yt.activo = true; ig.activo = true; tt.activo = true; }
+    const SOLO = '\\b(?:solo|solamente|unicamente|nada mas)\\s+(?:en\\s+|a\\s+|para\\s+|por\\s+)?';
+    if (new RegExp(SOLO + '(?:youtube|you tube|yt|shorts?)\\b').test(t)) { yt.activo = true; ig.activo = false; tt.activo = false; }
+    if (new RegExp(SOLO + '(?:instagram|insta|ig|reels?)\\b').test(t)) { ig.activo = true; yt.activo = false; tt.activo = false; }
+    if (new RegExp(SOLO + TT + '\\b').test(t)) { tt.activo = true; yt.activo = false; ig.activo = false; }
+    const NO = '\\bno\\s+(?:lo\\s+)?(?:subas|publiques|pongas|mandes|envies)\\s+(?:a|en)\\s+';
+    if (new RegExp(NO + '(?:instagram|insta|ig)\\b|\\bsin\\s+(?:instagram|insta)\\b|\\b(?:instagram|insta)\\s+no\\b|\\bni\\s+(?:en\\s+|a\\s+)?instagram\\b').test(t)) ig.activo = false;
+    if (new RegExp(NO + '(?:youtube|yt)\\b|\\bsin\\s+youtube\\b|\\byoutube\\s+no\\b|\\bni\\s+(?:en\\s+|a\\s+)?youtube\\b').test(t)) yt.activo = false;
+    if (new RegExp(NO + TT + '\\b|\\bsin\\s+' + TT + '\\b|\\b' + TT + '\\s+no\\b|\\bni\\s+(?:en\\s+|a\\s+)?' + TT + '\\b').test(t)) tt.activo = false;
     // «no subas nada», «solo editarlo», «solo guárdalo en Drive»: se edita y se queda en tu Drive
-    if (/\bno\s+(?:lo\s+)?(?:subas|publiques)\s+(?:a\s+)?(?:nada|ningun\w*)\b|\bsolo\s+(?:editar(?:lo)?|editalo|guardal[oa]|guardar(?:lo)?)\b|\bsolo\s+(?:en\s+)?(?:el\s+|mi\s+)?drive\b/.test(t)) { yt.activo = false; ig.activo = false; }
+    if (/\bno\s+(?:lo\s+)?(?:subas|publiques)\s+(?:a\s+)?(?:nada|ningun\w*)\b|\bsolo\s+(?:editar(?:lo)?|editalo|guardal[oa]|guardar(?:lo)?)\b|\bsolo\s+(?:en\s+)?(?:el\s+|mi\s+)?drive\b/.test(t)) { yt.activo = false; ig.activo = false; tt.activo = false; }
 
     // YouTube: privado / oculto / público
     if (/\b(?:privad[oa]|en privado)\b/.test(t) && !/\bno\s+(?:lo\s+)?(?:pongas\s+)?(?:en\s+)?privad/.test(t)) yt.privacidad = 'private';
@@ -280,12 +343,20 @@
     if (/\b(?:que sea|ponlo|ponla|dejalo|dejala|hazlo|en|como|modo|visibilidad|video)\s+public[oa]\b|\b(?:youtube|yt)\s+public[oa]\b|\bpublic[oa]\s+(?:en|para)\s+(?:youtube|yt)\b|\bque lo vea todo el mundo\b|\bpara todo el mundo\b/.test(t)) yt.privacidad = 'public';
     if (!yt.privacidad && /\b(?:ya\s+)?(?:lo|la)\s+(?:termino|acabo|reviso|retoco|remato)\s+yo\b/.test(t)) yt.privacidad = 'private';
 
-    // Instagram: publicar ya o dejarlo preparado
-    if (/\bborrador\b|\bno\s+lo\s+publiques\b|\bdejal[oa]\s+(?:preparad[oa]|list[oa])\b|\bpreparal[oa]\b|\blo\s+publico\s+yo\b|\blo\s+subo\s+yo\b/.test(t)) ig.modo = 'preparar';
-    else if (/\bpublical[oa]\b|\bpublica\s+(?:ya|directamente)\b|\bcompartel[oa]\b|\bdirectamente\s+(?:en|a)\s+(?:instagram|insta)\b/.test(t)) ig.modo = 'publicar';
+    // Instagram: publicar ya o dejarlo preparado · TikTok: borrador en tu TikTok o lo subes tú.
+    // Frase a frase: si la frase habla de TikTok, es para TikTok; si no, para Instagram.
+    const R_PREPARAR = /\bborrador\b|\bno\s+lo\s+publiques\b|\bdejal[oa]\s+(?:preparad[oa]|list[oa])\b|\bpreparal[oa]\b|\bpreparad[oa]\b|\blo\s+publico\s+yo\b|\blo\s+subo\s+yo\b/;
+    for (const c of clausulas(t)) {
+      if (new RegExp('\\b' + TT + '\\b').test(c)) {
+        if (/\blo\s+(?:publico|subo|pongo)\s+yo\b|\bpreparal[oa]\b|\bpreparad[oa]\b|\bdejal[oa]\s+(?:preparad[oa]|list[oa])\b|\bno\s+lo\s+(?:publiques|mandes)\b/.test(c)) tt.modo = 'preparar';
+        else if (/\bborrador(?:es)?\b|\bbandeja\b|\bbuzon\b|\bmandal[oa]\b|\benvial[oa]\b/.test(c)) tt.modo = 'borrador';
+      } else if (R_PREPARAR.test(c)) ig.modo = 'preparar';
+      else if (/\bpublical[oa]\b|\bpublica\s+(?:ya|directamente)\b|\bcompartel[oa]\b|\bdirectamente\s+(?:en|a)\s+(?:instagram|insta)\b/.test(c)) ig.modo = 'publicar';
+    }
 
     if (Object.keys(yt).length) cambios.youtube = yt;
     if (Object.keys(ig).length) cambios.instagram = ig;
+    if (Object.keys(tt).length) cambios.tiktok = tt;
 
     const entendido = describirCambios(cambios);
     if (String(original || '').trim() && !entendido.length) avisos.push('No he reconocido ninguna instrucción: usaré las opciones de abajo.');
@@ -297,7 +368,7 @@
     const p = copia(plan || PLAN_DEFECTO);
     const c = cambios || {};
     for (const k of Object.keys(c)) {
-      if (k === 'recorte' || k === 'youtube' || k === 'instagram') p[k] = Object.assign({}, p[k] || {}, c[k]);
+      if (['recorte', 'youtube', 'instagram', 'tiktok', 'museo'].includes(k)) p[k] = Object.assign({}, copia(p[k] || {}), copia(c[k]));
       else if (k === 'hashtags') p.hashtags = Array.from(new Set([...(p.hashtags || []), ...c.hashtags]));
       else p[k] = copia(c[k]);
     }
@@ -345,9 +416,40 @@
         activo: bool(e.instagram && e.instagram.activo, d.instagram.activo),
         modo: una(e.instagram && e.instagram.modo, ['publicar', 'preparar'], d.instagram.modo),
       },
+      tiktok: {
+        activo: bool(e.tiktok && e.tiktok.activo, d.tiktok.activo),
+        modo: una(e.tiktok && e.tiktok.modo, ['borrador', 'preparar'], d.tiktok.modo),
+      },
+      estilo: una(e.estilo, ['museo', 'normal'], d.estilo),
+      museo: normalizarMuseo(e.museo, d.museo, num),
     };
     if (p.recorte.desde != null && p.recorte.hasta != null && p.recorte.hasta <= p.recorte.desde) p.recorte.hasta = null;
     return p;
+  }
+
+  function normalizarMuseo(entrada, d, num) {
+    const m = entrada && typeof entrada === 'object' ? entrada : {};
+    const txt = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
+    const lista = (x) => (Array.isArray(x) ? x : []);
+    const cartela = (c) => (c && typeof c === 'object' && (txt(c.l1, 60) || txt(c.l2, 80)) ? { l1: txt(c.l1, 60), l2: txt(c.l2, 80) } : null);
+    return {
+      pared: ['auto'].concat(PAREDES).includes(m.pared) ? m.pared : d.pared,
+      musica: ['vals', 'tictac', 'ninguna'].includes(m.musica) ? m.musica : d.musica,
+      espejo: m.espejo === true || m.espejo === false ? m.espejo : 'auto',
+      cartela: cartela(m.cartela),
+      cartelas: lista(m.cartelas).map((c) => Object.assign({ t: num(c && c.t, 0, 36000) }, cartela(c)))
+        .filter((c) => c.t != null && (c.l1 || c.l2)).sort((a, b) => a.t - b.t).slice(0, 30),
+      capitulos: lista(m.capitulos).map((c) => ({ t: num(c && c.t, 0, 36000) || 0, titulo: txt(c && c.titulo, 80) }))
+        .filter((c) => c.titulo).sort((a, b) => a.t - b.t).slice(0, ROMANOS.length),
+      portada: txt(m.portada, 80),
+    };
+  }
+
+  /** La cartelita de siempre: lo que hayas dicho, o el título y «Técnica mixta, <año>». */
+  function cartelaInicial(plan, anio) {
+    const p = normalizarPlan(plan);
+    if (p.museo.cartela) return p.museo.cartela;
+    return { l1: (p.titulo || 'Sin título').slice(0, 60), l2: 'Técnica mixta, ' + (anio || new Date().getFullYear()) };
   }
 
   /* ── Frases para enseñar ── */
@@ -397,15 +499,48 @@
       else if (c.instagram.modo === 'publicar') f.push('📸 Instagram: publicarlo directamente');
       else if (c.instagram.activo) f.push('📸 Subir a Instagram');
     }
+    if (c.tiktok) {
+      if (c.tiktok.activo === false) f.push('🎵 No subir a TikTok');
+      else if (c.tiktok.modo === 'preparar') f.push('🎵 TikTok: te lo dejo preparado para que lo subas tú');
+      else if (c.tiktok.modo === 'borrador') f.push('🎵 TikTok: te llega como borrador');
+      else if (c.tiktok.activo) f.push('🎵 Subir a TikTok');
+    }
+    if (c.estilo === 'normal') f.push('🖼️ Sin marco (estilo normal)');
+    if (c.estilo === 'museo') f.push('🖼️ Formato museo');
+    f.push(...frasesMuseo(c.museo || {}));
+    return f;
+  }
+
+  const MUSICA = { vals: 'vals de clavecín', tictac: 'tic-tac de reloj', ninguna: 'sin música' };
+  function frasesMuseo(m) {
+    const f = [];
+    if (m.pared) f.push('🎨 Pared ' + m.pared);
+    if (m.musica) f.push('🎻 Música: ' + MUSICA[m.musica]);
+    if (m.espejo === true) f.push('🪞 En espejo');
+    if (m.espejo === false) f.push('🪞 Sin espejo');
+    if (m.cartela) f.push('🪧 Cartelita: ' + [m.cartela.l1, m.cartela.l2].filter(Boolean).join(' · '));
+    for (const c of m.cartelas || []) f.push('🪧 En ' + fmtT(c.t) + ': ' + [c.l1, c.l2].filter(Boolean).join(' · '));
+    (m.capitulos || []).forEach((c, i) => f.push('📖 Capítulo ' + ROMANOS[i] + (c.t ? ' (en ' + fmtT(c.t) + ')' : '') + ': ' + c.titulo));
+    if (m.portada) f.push('🖼️ Portada: «' + m.portada + '»');
     return f;
   }
 
   function describirPlan(plan) {
     const p = normalizarPlan(plan);
     const f = frasesRecorte(p.recorte, p.quitarTramos);
-    if (p.silencios) f.push('🔇 Quitar silencios y pausas');
-    if (p.subtitulos) f.push('💬 Subtítulos automáticos' + (p.idioma !== 'es' ? ' (' + NOMBRE_IDIOMA[p.idioma] + ')' : ''));
-    f.push('📐 ' + FORM[p.formato] + (p.formato !== 'original' ? ' · ' + ENC[p.encuadre] : ''));
+    const museo = p.estilo === 'museo';
+    if (p.silencios) f.push(museo || p.subtitulos ? '🔇 Quitar pausas, «eh» y palabras repetidas' : '🔇 Quitar silencios y pausas');
+    if (p.subtitulos) f.push('💬 Subtítulos' + (museo ? ' en caja granate' : ' automáticos') + (p.idioma !== 'es' ? ' (' + NOMBRE_IDIOMA[p.idioma] + ')' : ''));
+    if (museo) {
+      const m = p.museo;
+      f.push('🖼️ Formato museo: marco dorado, pared ' + (m.pared === 'auto' ? 'pastel' : m.pared) + ' y cartelita');
+      if (m.musica !== 'ninguna') f.push('🎻 Música: ' + MUSICA[m.musica] + ' (baja cuando hablas)');
+      if (m.espejo === true) f.push('🪞 En espejo');
+      if (m.cartela) f.push('🪧 Cartelita: ' + [m.cartela.l1, m.cartela.l2].filter(Boolean).join(' · '));
+      for (const c of m.cartelas) f.push('🪧 En ' + fmtT(c.t) + ': ' + [c.l1, c.l2].filter(Boolean).join(' · '));
+      m.capitulos.forEach((c, i) => f.push('📖 Capítulo ' + ROMANOS[i] + (c.t ? ' (en ' + fmtT(c.t) + ')' : '') + ': ' + c.titulo));
+      if (m.portada) f.push('🖼️ Portada: «' + m.portada + '»');
+    } else f.push('📐 ' + FORM[p.formato] + (p.formato !== 'original' ? ' · ' + ENC[p.encuadre] : ''));
     if (p.velocidad !== 1) f.push('⏩ Velocidad x' + String(p.velocidad).replace('.', ','));
     if (p.sinAudio) f.push('🔈 Sin sonido');
     else {
@@ -414,9 +549,13 @@
     }
     if (p.youtube.activo) f.push('▶️ YouTube: ' + PRIV[p.youtube.privacidad]);
     if (p.instagram.activo) f.push(p.instagram.modo === 'preparar' ? '📸 Instagram: te lo dejo preparado' : '📸 Instagram: publicar directamente');
-    if (p.hashtags.length && (p.youtube.activo || p.instagram.activo)) f.push('#️⃣ ' + p.hashtags.join(' '));
+    if (p.tiktok.activo) f.push(p.tiktok.modo === 'preparar' ? '🎵 TikTok: te lo dejo preparado' : '🎵 TikTok: te llega como borrador');
+    if (p.hashtags.length && (p.youtube.activo || p.instagram.activo || p.tiktok.activo)) f.push('#️⃣ ' + p.hashtags.join(' '));
     return f;
   }
+
+  /** Cómo se ve en «Mis vídeos» y en el robot el número de un capítulo. */
+  const romano = (i) => ROMANOS[i] || String(i + 1);
 
   /* Texto final del post: texto + hashtags (Instagram: máx. 2200 caracteres y 30 hashtags) */
   function textoPost(plan, max) {
@@ -428,5 +567,8 @@
     return [base, tags].filter(Boolean).join('\n\n');
   }
 
-  return { PLAN_DEFECTO, parseIndicaciones, aplicar, normalizarPlan, describirPlan, describirCambios, textoPost, _interno: { normal, tiempos, clausulas, numerosEnPalabras, fmtT } };
+  return {
+    PLAN_DEFECTO, PAREDES, parseIndicaciones, aplicar, normalizarPlan, describirPlan, describirCambios, textoPost,
+    cartelaInicial, romano, _interno: { normal, tiempos, clausulas, numerosEnPalabras, fmtT },
+  };
 });

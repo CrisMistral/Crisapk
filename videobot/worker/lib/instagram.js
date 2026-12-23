@@ -4,7 +4,7 @@
    Pasos: quién soy → contenedor REELS → esperar a que lo procese → publicar → enlace. */
 'use strict';
 const I = require('../../shared/indicaciones.js');
-const { pedir, espera } = require('./red.js');
+const { pedir, espera, descargar } = require('./red.js');
 
 const BASE = () => process.env.VB_BASE_IG || 'https://graph.instagram.com';
 
@@ -71,4 +71,16 @@ async function publicar({ archivo, plan, token, exponer, alPaso }) {
   return { id: media.id, permalink, usuario: yo.username || '' };
 }
 
-module.exports = { publicar, errorIg };
+/** Baja un vídeo que ya está en tu Instagram (para llevarlo a YouTube y TikTok). */
+async function bajarReel({ id, token, destino, alProgreso }) {
+  const m = await ig('GET', '/' + id, { fields: 'media_type,media_url', access_token: token });
+  if (m.media_type && m.media_type !== 'VIDEO') throw new Error('Eso no es un vídeo de Instagram.');
+  if (!m.media_url) throw new Error('Instagram no deja bajar este vídeo (suele pasar con los que llevan música con derechos de autor).');
+  try {
+    return await descargar(m.media_url, destino, { alProgreso });
+  } catch (e) {
+    throw new Error('No he podido bajar el vídeo de Instagram: prueba otra vez con «Reintentar».');
+  }
+}
+
+module.exports = { publicar, bajarReel, errorIg };
