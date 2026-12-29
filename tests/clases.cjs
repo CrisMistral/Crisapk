@@ -69,6 +69,13 @@ module.exports = async ({ browser, base, fail }) => {
   igual(fail, 'títulos del semestre nuevo, cada uno a su asignatura', [await sub('Seminarios de Dibujo II. Profesora Invitada. Ana Prueba'), await sub('Prácticas de grabado. Luis Prueba'),
     await sub('Prácticas de grabado II. Pepa Prueba, Ana Prueba y Eva Prueba'), await sub('La pintura en la práctica')],
   ['Seminarios de dibujo II', 'Prácticas de grabado', 'Prácticas de grabado II', 'La pintura en la práctica']);
+  // pegar el enlace dentro de Clases (si el móvil lo abrió en otro navegador)
+  await page.goto('about:blank'); await page.goto(base + 'modules/clases.html'); await page.waitForTimeout(300);
+  const PEG = { mine: true, subjects: ['Taller de prueba'], ev: [['20261120', '1000', '1200', 'Taller de prueba', 'Ana Prueba']] };
+  await page.evaluate((v) => { toggleSec('cfg'); document.getElementById('c-paste').value = v; pasteSetup(); }, 'https://ejemplo.invalid/Crisapk/#clases=a.' + b64(PEG));
+  igual(fail, 'pegar el enlace en Clases lo pone (y añade la asignatura)', await page.evaluate(() => [QCLASES.hasManual(), QCLASES.cfg().subjects.includes('Taller de prueba')]), [true, true]);
+  await page.evaluate(() => { document.getElementById('c-paste').value = 'hola'; pasteSetup(); });
+  cierto(fail, 'un texto que no es un enlace avisa sin romper nada', await page.evaluate(() => /no es de un horario/.test(document.getElementById('toast').textContent) && QCLASES.hasManual()));
   if (errs.length) fail('errores: ' + errs.join(' | '));
   await ctx.close();
 };
