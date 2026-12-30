@@ -18,7 +18,7 @@ async function sendOrderEmail(session, lineItems) {
     console.log('Email no enviado: falta RESEND_API_KEY u ORDER_EMAIL');
     return;
   }
-  const from = process.env.FROM_EMAIL || 'What Maria Paints <onboarding@resend.dev>';
+  const from = process.env.FROM_EMAIL || 'Artdequé <onboarding@resend.dev>';
 
   const c = session.customer_details || {};
   const ship = session.shipping_details || {};
@@ -31,7 +31,7 @@ async function sendOrderEmail(session, lineItems) {
 
   const html = `
   <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">
-    <h2 style="font-family:Georgia,serif">🎨 Nuevo pedido en What Maria Paints</h2>
+    <h2 style="font-family:Georgia,serif">🎨 Nuevo pedido en Artdequé</h2>
     <p>Has recibido un pedido nuevo. Aquí tienes los detalles:</p>
     <table style="width:100%;border-collapse:collapse;font-size:14px">${itemsRows}
       <tr>

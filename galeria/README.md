@@ -77,7 +77,7 @@ netlify dev
 ```
 
 **Flujos:**
-- *Coleccionista:* obra del día → *Comprar* → Stripe → vuelve a la galería. O *Explorar* para
+- *Coleccionista:* obra del día → *Comprar* → Stripe → `success.html`. O *Explorar* para
   el catálogo, o *Archivo* para días pasados.
 - *Artista:* *Subir una obra* → introduce su **código de invitación** → cinco pantallas →
   *Publicar* → su obra entra en la cola de moderación (o se publica sola, según las reglas).

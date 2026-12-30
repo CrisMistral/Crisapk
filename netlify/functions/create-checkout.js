@@ -31,7 +31,7 @@ exports.handler = async (event) => {
         quantity: item.qty,
       })),
       mode: 'payment',
-      success_url: `${process.env.URL}/galeria/index.html`,
+      success_url: `${process.env.URL}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.URL}/#shop`,
       shipping_address_collection: {
         allowed_countries: [
@@ -66,7 +66,7 @@ exports.handler = async (event) => {
       ],
       phone_number_collection: { enabled: false },
       metadata: {
-        source: 'whatmariapaints',
+        source: 'artdeque',
         item_count: String(items.length),
       },
     });

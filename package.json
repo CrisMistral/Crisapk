@@ -1,8 +1,8 @@
 {
-  "name": "what-maria-paints",
+  "name": "artdeque",
   "version": "1.0.0",
   "private": true,
-  "description": "Art shop for What Maria Paints",
+  "description": "Art shop for Artdequé",
   "scripts": {
     "test": "node tests/run.cjs"
   },
