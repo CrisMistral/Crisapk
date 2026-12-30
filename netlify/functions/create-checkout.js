@@ -31,7 +31,7 @@ exports.handler = async (event) => {
         quantity: item.qty,
       })),
       mode: 'payment',
-      success_url: `${process.env.URL}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${process.env.URL}/galeria/index.html`,
       cancel_url: `${process.env.URL}/#shop`,
       shipping_address_collection: {
         allowed_countries: [
